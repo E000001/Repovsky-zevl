@@ -1,0 +1,260 @@
+// ---------- stojící auta, lampy, popelnice, přechod ----------
+let parkuje = [];
+function mobiliar() {
+  const o = { p: [], c: [] },
+    oD = { p: [], c: [] },
+    lam = [],
+    I = new THREE.Matrix4(),
+    o0 = o;
+  let R = 77;
+  const r = () => (R = (R * 16807) % 2147483647) / 2147483647;
+  D.brany.forEach(([x, z], i) => {
+    if (i % 3 == 0) {
+      const y = vyska(x, z),
+        b = ['#2c3134', '#2c3134', '#2f4a36', '#6a4a34'][i % 4];
+      dil(o, 'k', b, x, y + 0.52, z, 0.5, 0.95, 0.52, I);
+      dil(o, 'k', b, x, y + 1.03, z, 0.56, 0.09, 0.6, I);
+    }
+  });
+  const vol = (x, z, l) => {
+      for (let a = -l; a <= l; a += 0.6) if (!volno(x[0] + x[2] * a, x[1] + x[3] * a)) return false;
+      return true;
+    },
+    body = [];
+  let s = 0,
+    k = 0;
+  D.ulice.forEach((l, ui) => {
+    if (ui < 2) return;
+    let d = 0;
+    for (let i = 2; i < l.length; i += 2) {
+      const X = l[i],
+        Z = l[i + 1],
+        dx = X - l[i - 2],
+        dz = Z - l[i - 1],
+        L = Math.hypot(dx, dz) || 1,
+        nx = -dz / L,
+        nz = dx / L;
+      d += L;
+      if (d > 30 && Math.hypot(X - 118, Z - 20) > 25) {
+        d = 0;
+        const st = k++ % 2 ? 1 : -1;
+        for (const w of [3.3, 2.9]) {
+          const x = X + nx * w * st,
+            z = Z + nz * w * st;
+          if (!volno(x, z)) continue;
+          const y = vyska(x, z),
+            M = new THREE.Matrix4().makeRotationY(Math.atan2(nz * st, -nx * st)).setPosition(x, y, z),
+            dn =
+              [0, 1, -1, 1.7, -1.7].some(k => plM[ix(x + k, z) + 3] > 20 || plM[ix(x, z + k) + 3] > 20) ||
+              D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
+            o = dn ? oD : o0;
+          lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn]);
+          dil(o, 'v', '#3f7f82', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
+          dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);
+          dil(o, 'k', '#a7acad', 0.55, 5.95, 0, 1.2, 0.06, 0.06, M);
+          dil(o, 'k', '#8d9294', 1.15, 5.92, 0, 0.6, 0.1, 0.22, M);
+          break;
+        }
+      }
+      if ((s += L) > 19) {
+        s = r() * 9;
+        const st = r() < 0.5 ? 1 : -1,
+          x = X + nx * 2.95 * st,
+          z = Z + nz * 2.95 * st;
+        if (
+          ![cesty.s3, cesty.s1, cesty.vych].some(
+            t => Math.hypot(bod(t, blizko(t, x, z)).x - x, bod(t, blizko(t, x, z)).z - z) < 6,
+          ) &&
+          Math.hypot(X - 118, Z - 20) > 30 &&
+          !body.some(b => Math.hypot(b[0] - x, b[1] - z) < 7) &&
+          vol([x, z, dx / L, dz / L], 0, 2.6) &&
+          [-2, 0, 2].every(a => volno(x + nx * st * 0.95 + (dx / L) * a, z + nz * st * 0.95 + (dz / L) * a)) &&
+          !D.ulice.some((q, j) => j != ui && q.some((v, e) => e % 2 == 0 && Math.hypot(v - x, q[e + 1] - z) < 9))
+        )
+          body.push([x, z, Math.atan2(-dz * st, dx * st)]);
+      }
+    }
+  });
+  // k plotům, ať průjezd zůstane volný
+  const B = ['#a9adaf', '#8f9396', '#dfe1e0', '#1f2a44', '#8d1f1c', '#2b2e30', '#5a4a42', '#2d5f9e', '#c8362c', '#e9e9e6'],
+    T = ['kombi', 'hatch', 'kombi', 'suv', 'hatch', 'kombi', 'van'];
+  body.slice(0, mobil ? 26 : 60).forEach(([x, z, a], i) => {
+    const t = T[(i * 5 + 2) % 7],
+      q = vuz(B[(i * 7 + 3) % 10], t);
+    q.rotation.y = a;
+    q.position.set(x, vyska(x, z) + 0.04, z);
+    q.userData = { l: t == 'van' ? 5.2 : 4.5, park: 1, v: 0, dom: [x, z, a] };
+    q.frustumCulled = true;
+    scene.add(q);
+    parkuje.push(q);
+  });
+  // stávající přechod a značky u obecního úřadu
+  const c = cesty.s3 || trasa(D.cesty.s3),
+    q = bod(c, blizko(c, 52, 50)),
+    tp = [],
+    e = vpredG(q.r);
+  for (let i = -3; i <= 3; i++) {
+    const u = i * 0.95,
+      w = 0.26,
+      y = (a, b) => {
+        const X = q.x + e[0] * a - e[1] * -b * -1,
+          Z = q.z + e[1] * a + e[0] * b * -1;
+        return [X, vyska(X, Z) + 0.05, Z];
+      },
+      A = y(-1.6, u - w),
+      C = y(1.6, u - w),
+      E = y(1.6, u + w),
+      F = y(-1.6, u + w);
+    tp.push(...A, ...C, ...E, ...A, ...E, ...F);
+  }
+  const zb = new THREE.Mesh(
+    geo(tp),
+    new THREE.MeshStandardMaterial({
+      color: barva('#e9e8e2'),
+      side: 2,
+      roughness: 0.8,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    }),
+  );
+  zb.receiveShadow = true;
+  scene.add(zb);
+  for (const s of [-1, 1]) {
+    const X = q.x + Math.sin(q.r) * 4 * s + e[0] * 2 * s,
+      Z = q.z + Math.cos(q.r) * 4 * s + e[1] * 2 * s,
+      M = new THREE.Matrix4().makeRotationY(q.r).setPosition(X, vyska(X, Z), Z);
+    dil(o, 'v', '#9ba0a2', 0, 1.3, 0, 0.03, 2.6, 0.03, M);
+    dil(o, 'k', '#1d58a8', 0.03 * s, 2.35, 0, 0.03, 0.62, 0.62, M);
+    dil(o, 'k', '#f4f4f0', 0.05 * s, 2.33, 0, 0.02, 0.36, 0.42, M);
+  }
+  for (const d of [0, 1]) {
+    const o = d ? oD : o0;
+    if (!o.p.length) continue;
+    const m = new THREE.Mesh(
+      geo(o.p, { col: o.c, no: o.no }),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
+    );
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    if (d) jenDnes.push(m);
+    const l = lam.filter(q => !!q[1] == !!d);
+    if (!l.length) continue;
+    const a = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.05, 0.2), matLampa, l.length),
+      b = new THREE.InstancedMesh(skup.zar.geometry, skup.zar.material, l.length),
+      M = new THREE.Matrix4();
+    l.forEach(([v], i) => {
+      a.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z));
+      b.setMatrixAt(i, M.makeTranslation(v.x, vyska(v.x, v.z) + 0.25, v.z));
+    });
+    a.frustumCulled = b.frustumCulled = false;
+    scene.add(a, b);
+    if (d) jenDnes.push(a, b);
+  }
+}
+// koleje a výstražníky se světly
+let vystr = [];
+function prejezd() {
+  const t = cesty.rail,
+    o = { p: [], c: [] },
+    M = new THREE.Matrix4(),
+    st = [],
+    sp = [];
+  for (let s = 14; s < t.L - 14; s += 0.65) {
+    const b = bod(t, s);
+    if (Math.abs(s - PREJV) > 4.5) sp.push([b.x, b.y + 0.09, b.z, b.r]);
+  }
+  const pr = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.24, 0.12, 2.5),
+      new THREE.MeshStandardMaterial({ color: barva('#8b8780'), roughness: 0.95 }),
+      sp.length,
+    ),
+    E = new THREE.Matrix4();
+  sp.forEach(([x, y, z, r], i) => pr.setMatrixAt(i, E.makeRotationY(r).setPosition(x, y, z)));
+  pr.frustumCulled = false;
+  pr.receiveShadow = true;
+  scene.add(pr);
+  let a = null;
+  for (let s = 14; s <= t.L - 14; s += 2) {
+    const b = bod(t, s),
+      c = [b, Math.sin(b.r), Math.cos(b.r)];
+    if (a) {
+      const pas = (k1, k2, h1, h2, p) => {
+        const V = (q, k, h) => [q[0].x + q[1] * k, q[0].y + h, q[0].z + q[2] * k];
+        p.push(...V(a, k1, h1), ...V(c, k1, h1), ...V(c, k2, h2), ...V(a, k1, h1), ...V(c, k2, h2), ...V(a, k2, h2));
+      };
+      for (const k of [-0.72, 0.72]) {
+        pas(k - 0.04, k + 0.04, 0.26, 0.26, o.p);
+        pas(k - 0.04, k - 0.04, 0.1, 0.26, o.p);
+        pas(k + 0.04, k + 0.04, 0.1, 0.26, o.p);
+      }
+      if (Math.abs(s - PREJV) > 5) {
+        pas(-2.1, -1.5, -0.12, 0.12, st);
+        pas(-1.5, 1.5, 0.12, 0.12, st);
+        pas(1.5, 2.1, 0.12, -0.12, st);
+      }
+    }
+    a = c;
+  }
+  const k = new THREE.Mesh(
+    geo(o.p),
+    new THREE.MeshStandardMaterial({ color: barva('#8f8a86'), metalness: 0.75, roughness: 0.35, side: 2 }),
+  );
+  k.receiveShadow = true;
+  scene.add(k);
+  const su = [];
+  for (let i = 0; i < st.length; i += 3) su.push(st[i] / 2.2, st[i + 2] / 2.2);
+  const sm = platno(128, 128, (x, w) => {
+      x.fillStyle = '#6d6862';
+      x.fillRect(0, 0, w, w);
+      for (let i = 0; i < 900; i++) {
+        const l = (70 + rnd() * 95) | 0;
+        x.fillStyle = `rgb(${l},${l - 4},${l - 10})`;
+        x.beginPath();
+        x.arc(rnd() * w, rnd() * w, 1 + rnd() * 2.4, 0, 7);
+        x.fill();
+      }
+    }),
+    n = new THREE.Mesh(geo(st, { uv: su }), new THREE.MeshStandardMaterial({ map: sm, roughness: 1, side: 2 }));
+  n.receiveShadow = true;
+  scene.add(n);
+  const q = bod(cesty.s3, PREJ - 9),
+    w = bod(cesty.s3, PREJ + 9),
+    g = { p: [], c: [] };
+  for (const [b, n] of [
+    [q, -1],
+    [w, 1],
+  ]) {
+    const x = b.x - Math.sin(b.r) * 4.4 * n,
+      z = b.z - Math.cos(b.r) * 4.4 * n,
+      B = new THREE.Matrix4().makeRotationY(b.r + Math.PI / 2 + (n > 0 ? Math.PI : 0)).setPosition(x, vyska(x, z), z),
+      d = (...a) => dil(g, ...a, B);
+    d('v', '#d8d8d4', 0, 1.75, 0, 0.06, 3.5, 0.06);
+    d('k', '#15191b', 0, 2.15, -0.08, 1, 0.62, 0.1);
+    for (const u of [-1, 1]) {
+      const R = new THREE.Matrix4()
+        .makeRotationZ(u * 0.62)
+        .setPosition(0, 3.15, -0.08 - 0.02 * u)
+        .premultiply(B);
+      dil(g, 'k', '#f2f1ec', 0, 0, 0, 1.5, 0.2, 0.03, R);
+      for (const e of [-0.62, 0, 0.62]) dil(g, 'k', '#c4231c', e, 0, -0.004, 0.3, 0.2, 0.032, R);
+    }
+    for (const u of [-1, 1]) {
+      const l = new THREE.Mesh(
+        new THREE.CircleGeometry(0.17, 20).rotateY(Math.PI),
+        new THREE.MeshBasicMaterial({ color: 0x3a0c0a, side: 2 }),
+      );
+      l.position.set(u * 0.26, 2.15, -0.15).applyMatrix4(B);
+      l.rotation.y = b.r + Math.PI / 2 + (n > 0 ? Math.PI : 0);
+      scene.add(l);
+      vystr.push([l, u]);
+    }
+  }
+  const h = new THREE.Mesh(
+    geo(g.p, { col: g.c, no: g.no }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
+  );
+  h.castShadow = true;
+  scene.add(h);
+}
+const vpredG = r => [Math.cos(r), -Math.sin(r)];

@@ -1,0 +1,603 @@
+// ---------- hra: chůze, jízda a úkoly ----------
+let hra = null,
+  moje,
+  pan,
+  maj,
+  vlakZ = false,
+  graf,
+  cestM,
+  kmeny,
+  stoji = [],
+  kour = [],
+  zvuk = null,
+  cUl;
+const UKOLY = [
+  ['Rozvoz balíků', 'Pět zásilek po obci, než vyprší čas. V kruhu vždy zastav.'],
+  ['Na fotbal', 'Vyzvedni tři lidi na návsi a odvez je na hřiště. Každý náraz stojí spropitné.'],
+  ['Za přejezd', 'Buď za kolejemi dřív, než se rozsvítí výstraha.'],
+  ['Okruh Řepovem', 'Šest bran na čas. Nejlepší čas se pamatuje.'],
+  ['Drift u Preymesseru', 'Minuta smyků na prázdném parkovišti. Náraz bere kombo.'],
+];
+const uloz = (k, v) => {
+  try {
+    if (v === undefined) return +localStorage.getItem('repov-' + k) || 0;
+    localStorage.setItem('repov-' + k, v);
+  } catch (e) {
+    return 0;
+  }
+};
+const kc = n => n.toLocaleString('cs') + ' Kč',
+  mmss = s => {
+    s = Math.max(0, s);
+    return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  };
+const vpred = r => [Math.cos(r), -Math.sin(r)],
+  uhel = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// silniční síť pro navigaci, návrat na silnici a povrch
+function hraPriprav() {
+  const N = [],
+    E = [],
+    L = [];
+  const c = document.createElement('canvas');
+  c.width = D.W;
+  c.height = D.H;
+  const x = c.getContext('2d');
+  x.lineWidth = 6.5;
+  x.lineCap = x.lineJoin = 'round';
+  x.strokeStyle = '#fff';
+  cUl = new Path2D();
+  for (const l of D.ulice) {
+    const a = [];
+    for (let i = 0; i < l.length; i += 2) {
+      const n = N.length;
+      N.push([l[i], l[i + 1]]);
+      E.push([]);
+      if (a.length) spoj(n, n - 1);
+      a.push(n);
+      const p = [l[i] + D.W / 2, l[i + 1] + D.H / 2];
+      i ? cUl.lineTo(...p) : cUl.moveTo(...p);
+    }
+    L.push(a);
+  }
+  function spoj(a, b) {
+    const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]);
+    E[a].push([b, d]);
+    E[b].push([a, d]);
+  }
+  L.forEach((a, k) => {
+    for (const n of [a[0], a[a.length - 1]]) {
+      let m = 9,
+        q = -1;
+      L.forEach((b, j) => {
+        if (j != k)
+          for (const e of b) {
+            const d = Math.hypot(N[n][0] - N[e][0], N[n][1] - N[e][1]);
+            if (d < m) {
+              m = d;
+              q = e;
+            }
+          }
+      });
+      if (q >= 0) spoj(n, q);
+    }
+  });
+  x.stroke(cUl);
+  cestM = x.getImageData(0, 0, D.W, D.H).data;
+  // jen propojená část od návsi
+  graf = { N, E, ok: null };
+  const d = (graf.ok = delky(uzel(118, 20)).d);
+  graf.ok = d.map(v => v < 1e8);
+  kmeny = {};
+  const dej = (x, z, r, n) => {
+    if (n ? 0 : naCeste(x, z)) return;
+    (kmeny[Math.floor(x / 4) + ',' + Math.floor(z / 4)] ??= []).push([x, z, r, n]);
+  };
+  for (const [a, b, h] of D.stromy) if (h > 4) dej(a, b, Math.min(0.55, h * 0.02 + 0.12), 0);
+  for (const [t, a, , b] of D.prvky) if (!naCeste(a, b)) dej(a, b, 0.4, 1);
+}
+const ix = (x, z) =>
+  (Math.min(D.H - 1, Math.max(0, Math.floor(z + D.H / 2))) * D.W + Math.min(D.W - 1, Math.max(0, Math.floor(x + D.W / 2)))) * 4;
+const naCeste = (x, z) => cestM[ix(x, z) + 3] > 99;
+// mimo silnici zpomalí všechno kromě světlých zpevněných ploch a nových stezek
+const naTrave = (x, z) => {
+  if (naCeste(x, z) || naDrift(x, z) || (navrh && plM[ix(x, z) + 3] > 99)) return false;
+  const q = ix(x, z),
+    A = oBarva[q],
+    B = oBarva[q + 1],
+    C = oBarva[q + 2];
+  return !(A + B + C > 330 && Math.max(A, B, C) - Math.min(A, B, C) < 26);
+};
+let ceka = [],
+  balik,
+  svet;
+function uzel(x, z) {
+  let m = 1e12,
+    n = 0;
+  graf.N.forEach((p, i) => {
+    if (graf.ok && !graf.ok[i]) return;
+    const d = (p[0] - x) ** 2 + (p[1] - z) ** 2;
+    if (d < m) {
+      m = d;
+      n = i;
+    }
+  });
+  return n;
+}
+function delky(k) {
+  const n = graf.N.length,
+    d = Array(n).fill(1e9),
+    p = Array(n).fill(-1),
+    F = [[0, k]];
+  d[k] = 0;
+  while (F.length) {
+    let b = 0;
+    for (let i = 1; i < F.length; i++) if (F[i][0] < F[b][0]) b = i;
+    const [c, u] = F.splice(b, 1)[0];
+    if (c > d[u]) continue;
+    for (const [v, w] of graf.E[u])
+      if (c + w < d[v]) {
+        d[v] = c + w;
+        p[v] = u;
+        F.push([c + w, v]);
+      }
+  }
+  return { d, p };
+}
+const kmen = (x, z, r) => {
+  const a = Math.floor(x / 4),
+    b = Math.floor(z / 4);
+  for (let i = -1; i < 2; i++)
+    for (let j = -1; j < 2; j++)
+      for (const k of kmeny[a + i + ',' + (b + j)] || [])
+        if ((!k[3] || navrh) && Math.hypot(k[0] - x, k[1] - z) < k[2] + r) return true;
+  return false;
+};
+
+// ---- start a konec
+function hraStart() {
+  if (hra) return;
+  if (!graf) hraPriprav();
+  if (pes) chodit(false);
+  txt('hst', navrh ? 'Návrh' : 'Dnes');
+  let_ = null;
+  orb.enabled = false;
+  document.body.classList.add('hra');
+  const byl = provoz;
+  if (!provoz) $('prov').click();
+  if (!moje) {
+    moje = vuz('#c30f71', 'hatch');
+    moje.userData = { l: 4.5, moje: 1 };
+    scene.add(moje);
+    svet = new THREE.SpotLight(0xfff0cf, 0, 60, 0.5, 0.6, 1);
+    svet.visible = false;
+    scene.add(svet, svet.target);
+    ceka = [
+      postava(5, '#2f5f96', '#33424a', '#3b2a1f', '#dba98a'),
+      postava(1, '#c79a3a', '#2b3a55', '#8a5a33', '#e6bc9f'),
+      postava(2, '#a8483a', '#5b5148', '#1d1815', '#c98f6e'),
+    ];
+    for (const q of ceka) {
+      q.visible = false;
+      scene.add(q);
+    }
+    balik = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.6, 0.6),
+      new THREE.MeshStandardMaterial({ color: barva('#b98a55'), roughness: 0.9 }),
+    );
+    balik.add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.77, 0.62, 0.1), new THREE.MeshStandardMaterial({ color: barva('#e6d6b0') })),
+    );
+    balik.castShadow = true;
+    balik.visible = false;
+    scene.add(balik);
+    pan = postava(4, '#c30f71', '#2b3444', '#3b2a1f', '#dba98a');
+    scene.add(pan);
+    const t = platno(4, 64, (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(1, 'rgba(255,255,255,.75)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, w, h);
+    });
+    maj = new THREE.Group();
+    maj.add(
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(5, 5, 26, 40, 1, true).translate(0, 13, 0),
+        new THREE.MeshBasicMaterial({
+          map: t,
+          color: barva('#ff2f9a'),
+          transparent: true,
+          side: 2,
+          depthWrite: false,
+          fog: false,
+        }),
+      ),
+    );
+    scene.add(maj);
+    const k = platno(64, 64, x => {
+      const g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,255,255,.8)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, 64, 64);
+    });
+    for (let i = 0; i < 22; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: k, transparent: true, depthWrite: false, opacity: 0 }));
+      s.visible = false;
+      s.t = 9;
+      scene.add(s);
+      kour.push(s);
+    }
+  }
+  if (!zab) zabavaInit();
+  zab.visible = smyk.visible = true;
+  moje.visible = pan.visible = true;
+  stoji = [moje, ...parkuje];
+  hra = {
+    au: null,
+    x: 0,
+    z: 0,
+    r: 0,
+    vx: 0,
+    vz: 0,
+    st: 0,
+    px: 0,
+    pz: 0,
+    pr: 0,
+    cr: 0,
+    cp: 0.0,
+    co: 0,
+    ct: 9,
+    cd: 6,
+    pen: uloz('kc'),
+    mise: null,
+    cil: null,
+    zpr: '',
+    zt: 0,
+    rad: 0,
+    mapa: 0,
+    faze: 0,
+    ot: 0,
+    byl,
+    dech: 0,
+    prom: uloz('prom'),
+    kouri: 0,
+    sil: 0,
+    tma: 0,
+    inv: { v: uloz('vod'), c: uloz('cig') },
+    akt: null,
+  };
+  const n = uzel(118, 14);
+  naSilnici(moje, n);
+  const [c, s] = vpred(moje.rotation.y);
+  let x = moje.position.x,
+    z = moje.position.z;
+  for (const k of [2.4, -2.4])
+    if (volno(x - s * -k, z - c * k)) {
+      x -= s * -k;
+      z -= c * k;
+      break;
+    }
+  hra.px = x;
+  hra.pz = z;
+  hra.pr = hra.cr = moje.rotation.y;
+  hra.jinit = 1;
+  zvukStart();
+  panel(true);
+  hraHud(1, x, z);
+}
+function hraKonec() {
+  if (!hra) return;
+  letKonec();
+  konecAkt();
+  hra.nab = null;
+  ulozInv();
+  zab.visible = smyk.visible = false;
+  if (vrat) vrat.visible = false;
+  if (bubL) bubL.visible = false;
+  mluvi = null;
+  rad = -1;
+  txt('hrad', 'Rádio vypnuto');
+  if (sipky) sipky.visible = false;
+  kruhy.forEach(q => (q.visible = false));
+  window.speechSynthesis?.cancel();
+  cam.up.set(0, 1, 0);
+  $('tma').style.opacity = 0;
+  if (!hra.byl && provoz) $('prov').click();
+  if (hra.au) vystup(true);
+  for (const q of [...stoji]) if (q.userData.t) vratit(q);
+  for (const q of parkuje) {
+    const [x, z, r] = q.userData.dom;
+    q.rotation.set(0, r, 0);
+    q.position.set(x, vyska(x, z) + 0.04, z);
+  }
+  moje.visible = pan.visible = maj.visible = false;
+  kour.forEach(s => (s.visible = false));
+  for (const q of ceka) q.visible = false;
+  balik.visible = false;
+  svetlomet(null);
+  hra = null;
+  stoji = [];
+  document.body.classList.remove('hra');
+  for (const k in kl) delete kl[k];
+  cam.fov = 50;
+  velikost();
+  orb.enabled = true;
+  trX = 1e9;
+  zvuk?.ctx.suspend();
+  pohled(misto, true);
+}
+function akce() {
+  if (!hra) return;
+  if (hra.let) return letat();
+  if (hra.akt) return konecAkt();
+  if (hra.au) return vystup();
+  const q = nejblizsi(),
+    b = bodBlizko();
+  if (b && !(q && hra.prom <= 0.05)) return b[4]();
+  if (q) {
+    if (hra.prom > 0.05) return zprava('Pil jsi. Auto nech stát, vyspi se na Rku.', 4);
+    nastup(q);
+  } else zprava(mysl() ? 'Poblíž není auto. R přivolá tvoje.' : 'Poblíž není auto. Zpět přivolá tvoje.');
+}
+const zprava = (t, s = 3) => {
+  if (hra) {
+    hra.zpr = t;
+    hra.zt = s;
+  }
+};
+
+// ---- krok hry
+// klávesy dávají 0 nebo 1, koule plynule; v autě drží plyn i při čistém zatáčení
+const kx_ = () => Math.sign(kou.x) * Math.min(1, Math.abs(kou.x) * 1.35) ** 1.4,
+  plyn = () =>
+    kl.ArrowUp ||
+    kl.KeyW ||
+    (hra?.au ? (kou.y > -0.2 ? Math.max(Math.min(1, kou.y * 1.35), Math.abs(kou.x) * 0.4) : 0) : Math.max(0, kou.y)),
+  brzda = () =>
+    kl.ArrowDown || kl.KeyS || (hra?.au ? (kou.y < -0.2 ? Math.min(1, (-kou.y - 0.2) * 1.8) : 0) : Math.max(0, -kou.y)),
+  vlevo = () => (kl.ArrowLeft || kl.KeyA || 0) - (kl.ArrowRight || kl.KeyD || 0) - (hra?.au ? kx_() : kou.x);
+const uvnitr = (x, z) =>
+  [...stoji, ...auta].some(q => {
+    const dx = x - q.position.x,
+      dz = z - q.position.z;
+    if (Math.abs(dx) > 8 || Math.abs(dz) > 8) return false;
+    const [c, n] = vpred(q.rotation.y);
+    return Math.abs(dx * c + dz * n) < q.userData.l / 2 + 0.3 && Math.abs(dx * n - dz * c) < 1.2;
+  });
+function hraKrok(dt) {
+  const h = hra;
+  h.ct += dt;
+  h.nt = (h.nt || 0) - dt;
+  if (h.let) return letKrok(dt);
+  if (dt > 0) {
+    if (h.au) autoKrok(dt);
+    else if (!h.akt?.vl) pesKrok(dt);
+  }
+  zabavaKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
+  if (!hra) return;
+  if (dt > 0) vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
+  const X = h.au ? h.x : h.px,
+    Z = h.au ? h.z : h.pz;
+  for (const q of [...stoji]) if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90) vratit(q);
+  for (const s of kour)
+    if (s.t <= 1) {
+      s.t += dt * 1.1;
+      s.visible = s.t < 1;
+      s.scale.setScalar(1 + s.t * 3.2);
+      s.position.y += dt * 0.8;
+      s.material.opacity = 0.4 * (1 - s.t);
+    }
+  // vlak má přednost
+  for (const w of vlak)
+    if (w.visible) {
+      const [c, n] = vpred(w.rotation.y),
+        dx = X - w.position.x,
+        dz = Z - w.position.z,
+        l = h.au ? h.au.userData.l / 2 : 0.3;
+      if (Math.abs(dx * c + dz * n) < 12 + l * 0.5 && Math.abs(dx * n - dz * c) < 1.6 + l) {
+        zv('bum', 20);
+        h.tres = 0.6;
+        const s = PREJ + (Z < bod(cesty.s3, PREJ).z ? -30 : 30),
+          b = bod(cesty.s3, s);
+        if (h.au) naSilnici(h.au, uzel(b.x, b.z));
+        else {
+          h.px = b.x + 3;
+          h.pz = b.z;
+        }
+        if (h.mise) konecUkolu(false, 'Vlak nezastaví. Na výstraze se čeká.');
+        else zprava('Vlak nezastaví. Na výstraze se čeká.', 5);
+        break;
+      }
+    }
+  ukolKrok(dt, X, Z);
+  // radar na návsi
+  h.rad -= dt;
+  if (h.au && h.rad < 0 && Math.abs(h.v) * 3.6 > 58 && naCeste(X, Z) && Math.hypot(X - 118, Z - 15) < 35) {
+    h.rad = 25;
+    h.blesk = 1;
+    h.pen -= 200;
+    uloz('kc', h.pen);
+    zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
+  }
+  // kamera
+  const kam = h.au?.userData.l > 6,
+    R = h.au ? h.r : h.pr,
+    vz = h.au
+      ? kam
+        ? 15
+        : 6.4 + Math.abs(h.v) * 0.05 + (h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * Math.min(1, dt * 2)) * 2
+      : 4.4,
+    vy = h.au ? (kam ? 5.4 : 2.3 + (h.zad || 0) * 1.2) : 1.75;
+  if (h.au) {
+    if (h.ct > 1.6) h.co *= Math.exp(-dt * 2.5);
+    h.cr += uhel(R - h.cr) * (1 - Math.exp(-dt * 4.2));
+  }
+  const u = h.cr + h.co,
+    [c, n] = vpred(u);
+  let d = vz;
+  for (let i = 1; i <= vz; i += 0.5)
+    if (!volno(X - c * i, Z - n * i)) {
+      d = Math.max(1.6, i - 0.7);
+      break;
+    }
+  h.cd += (d - h.cd) * (d < h.cd ? 1 : Math.min(1, dt * 3));
+  const y = vyska(X, Z) + 1.1,
+    q = h.cd * Math.cos(h.cp);
+  h.tres = Math.max(0, (h.tres || 0) - dt);
+  const t = klid ? 0 : h.tres * 0.5;
+  cam.position.set(
+    X - c * q + (Math.random() - 0.5) * t,
+    y + vy - 1.1 + Math.sin(h.cp) * h.cd + (h.cd < vz * 0.6 ? 0.5 : 0),
+    Z - n * q + (Math.random() - 0.5) * t,
+  );
+  cam.position.y = Math.max(cam.position.y, vyska(cam.position.x, cam.position.z) + 0.7);
+  {
+    const o = klid
+      ? 0
+      : Math.min(0.16, h.prom * 0.06) * Math.sin((h.dech || 0) * 1.1) + (h.toc > 0 ? Math.sin(h.dech * 4) * 0.05 * h.toc : 0);
+    cam.up.set(Math.sin(o) * -n, Math.cos(o), Math.sin(o) * c);
+  }
+  cam.lookAt(X + c * (h.au ? 4 : 1.5), y + (h.au ? 0.3 : 0.45), Z + n * (h.au ? 4 : 1.5));
+  const fv = (innerWidth < innerHeight ? 68 : 56) + (h.au && !klid ? Math.abs(h.v) * 0.45 : 0);
+  if (Math.abs(cam.fov - fv) > 0.2) {
+    cam.fov += (fv - cam.fov) * Math.min(1, dt * 4 + 0.02);
+    cam.updateProjectionMatrix();
+  }
+  smerKrok(dt, X, Z);
+  mluvKrok(dt);
+  radioKrok();
+  svetlomet(h.au);
+  zvukKrok();
+  hraHud(dt, X, Z);
+}
+let hTxt = {};
+const txt = (i, t) => {
+  if (hTxt[i] !== t) {
+    hTxt[i] = t;
+    $(i).textContent = t;
+  }
+};
+const mysl = () => !document.body.classList.contains('dotyk');
+let uC = [1e9, 1e9, 0];
+const uzelR = (x, z) => {
+  if (Math.hypot(x - uC[0], z - uC[1]) > 4) uC = [x, z, uzel(x, z)];
+  return uC[2];
+};
+function hraOvladani() {
+  if (matchMedia('(pointer:coarse)').matches || (mobil && navigator.maxTouchPoints > 0)) document.body.classList.add('dotyk');
+  addEventListener('touchstart', () => document.body.classList.add('dotyk'), { passive: true, once: true });
+  $('hbtn').onclick = () => {
+    $('ov').classList.remove('on');
+    hraStart();
+  };
+  $('hkon').onclick = hraKonec;
+  $('hlet').onclick = () => letat();
+  $('pol').onclick = () => {
+    $('ov').classList.remove('on');
+    prochazka();
+    hra.cr = hra.pr = Math.PI / 2;
+    letat(45);
+  };
+  $('hrad').onclick = () => radio();
+  $('walk').onclick = () => {
+    $('ov').classList.remove('on');
+    prochazka();
+  };
+  $('hzpr').onclick = () => {
+    if (hra && /E:|Akce:/.test($('hzpr').textContent)) akce();
+  };
+  $('ubtn').onclick = () => {
+    hra.nab = null;
+    panel($('pan').hidden);
+  };
+  $('pu').onclick = e => {
+    const n = e.target.closest('[data-n]');
+    if (n) return hra.nab?.(n.dataset.n);
+    const m = e.target.closest('[data-m]');
+    if (m) return kamDal(+m.dataset.m);
+    if (e.target.closest('[data-z]')) {
+      const f = hra.znovu;
+      panel(false);
+      return f?.();
+    }
+    const k = e.target.closest('[data-k]');
+    if (k) {
+      panel(false);
+      return k.dataset.k == 'v' ? vypij() : zapal();
+    }
+    const b = e.target.closest('[data-u]');
+    if (!b) return;
+    const u = b.dataset.u;
+    if (u == 'v') {
+      konecAkt();
+      hra.mise = hra.cil = hra.nav = hra.kam = null;
+      panel(false);
+    } else if (u == 'x') {
+      hra.mise = hra.cil = hra.nav = null;
+      hra.zt = 0;
+      hra.kam = null;
+      panel(false);
+    } else ukol(+u);
+  };
+  document
+    .querySelectorAll('#dot [data-n]')
+    .forEach(
+      b =>
+        (b.innerHTML = `<span class="au">${b.dataset.n.split('|')[0]}</span><span class="pe">${b.dataset.n.split('|')[1]}</span><span class="le">${b.dataset.n.split('|')[2]}</span>`),
+    );
+  $('hst').onclick = () => {
+    stav(!navrh);
+    zprava(navrh ? 'Obec po úpravách' : 'Obec dnes');
+  };
+  $('hzv').onclick = () => {
+    if (!zvuk) return;
+    zvuk.on = !zvuk.on;
+    zvuk.on ? zvuk.ctx.resume() : zvuk.ctx.suspend();
+    $('hzv').setAttribute('aria-pressed', !!zvuk.on);
+  };
+  document.querySelectorAll('#hud button').forEach(b =>
+    b.addEventListener('click', e => {
+      if (e.detail) b.blur();
+    }),
+  );
+  document.querySelectorAll('#dot [data-k]').forEach(b => {
+    b.onpointerdown = e => {
+      b.setPointerCapture(e.pointerId);
+      const k = b.dataset.k;
+      if (!$('pan').hidden) return;
+      if (k == 'KeyE') akce();
+      else if (k == 'KeyR') hra?.let ? (kl.Dolu = 1) : navrat();
+      else kl[k] = 1;
+    };
+    b.onpointerup = b.onpointercancel = () => {
+      delete kl[b.dataset.k];
+      if (b.dataset.k == 'KeyR') delete kl.Dolu;
+    };
+    b.oncontextmenu = e => e.preventDefault();
+  });
+  addEventListener('keydown', e => {
+    if (e.code == 'Escape' && pes && !hra) return chodit(false);
+    if (!hra || e.repeat || e.ctrlKey || e.metaKey) return;
+    const k = e.code;
+    if (k == 'Escape') return ((hra.nab = null), panel($('pan').hidden));
+    if (!$('pan').hidden) {
+      const n = +e.key;
+      if (n >= 1 && n <= 5) hra.nab ? hra.nab(n - 1) : ukol(n - 1);
+      return;
+    }
+    if (k == 'KeyL') return letat();
+    if (hra.let && /Key[VCRF]/.test(k)) return;
+    if (k == 'KeyV') vypij();
+    if (k == 'KeyC') zapal();
+    if (k == 'KeyE' || k == 'KeyF') akce();
+    if (k == 'KeyR') navrat();
+    if (k == 'KeyB' && hra.au) radio();
+    if (k == 'KeyH') zv('tut');
+    if (k == 'KeyN') $('hst').click();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (zvuk) document.hidden || !hra || !zvuk.on ? zvuk.ctx.suspend() : zvuk.ctx.resume();
+  });
+}

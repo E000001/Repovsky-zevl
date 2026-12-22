@@ -1,0 +1,1369 @@
+// ---------- volný čas: krám, hospoda, prolézačky, basket, fotbálek, drift ----------
+const HR = { c: [47.2, -186], a: [0.986, 0.166], l: 20.6, w: 9.6 },
+  KU = {
+    kose: [
+      [78.9, -188.6],
+      [74.3, -162.6],
+    ],
+    c: [76.6, -175.6],
+  },
+  DRIFT = [
+    [197, -641],
+    [233, -636],
+    [223, -536],
+    [189, -536],
+  ],
+  VJEZD = [
+    [146, -549],
+    [194, -549],
+    [194, -533],
+    [144, -533],
+  ];
+const MISTA2 = [
+  ['Potraviny', 'vodka, cigára, svačina na návsi', ...KRAMB],
+  ['Restaurace Radnice', 'na Rko na točenou Plzeň', ...HOSP],
+  ['Prolézačky', 'blbnutí s dětmi v parku', 91, -55],
+  ['Basket', 'červený kurt u Klenice', 76, -172],
+  ['Fotbálek', 'umělka u Klenice', 60, -176],
+  ['Drift', 'parkoviště u Preymesseru', 206, -545],
+];
+const uvPoly = (P, x, z) => {
+  let k = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const A = P[i],
+      B = P[j];
+    if (A[1] > z != B[1] > z && x < ((B[0] - A[0]) * (z - A[1])) / (B[1] - A[1]) + A[0]) k = !k;
+  }
+  return k;
+};
+const naDrift = (x, z) => uvPoly(DRIFT, x, z) || uvPoly(VJEZD, x, z);
+let zab = null,
+  deti = [],
+  hraci = [],
+  houp,
+  kolo_,
+  koule_,
+  smyk,
+  stamgasti = [];
+const nah = (a, b) => a + Math.random() * (b - a),
+  k2 = (x, z, a, b) => Math.hypot(x - a, z - b),
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const doHr = (u, v) => [HR.c[0] + HR.a[0] * u - HR.a[1] * v, HR.c[1] + HR.a[1] * u + HR.a[0] * v],
+  zHr = (x, z) => {
+    const a = x - HR.c[0],
+      b = z - HR.c[1];
+    return [a * HR.a[0] + b * HR.a[1], -a * HR.a[1] + b * HR.a[0]];
+  };
+function cedule(t, x, z, r, v = 2.6, b = '#c30f71') {
+  const m = platno(512, 128, (c, w, h) => {
+      c.fillStyle = b;
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#fff';
+      c.lineWidth = 8;
+      c.strokeRect(8, 8, w - 16, h - 16);
+      c.fillStyle = '#fff';
+      c.font = '800 74px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(t, w / 2, h / 2 + 4);
+    }),
+    q = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 0.65),
+      new THREE.MeshStandardMaterial({
+        map: m,
+        side: 2,
+        roughness: 0.7,
+        emissive: 0xffffff,
+        emissiveMap: m,
+        emissiveIntensity: 0.25,
+      }),
+    );
+  q.position.set(x, vyska(x, z) + v, z);
+  q.rotation.y = r;
+  q.material.side = 0;
+  const g = new THREE.Group(),
+    e = q.clone();
+  e.rotation.y = r + Math.PI;
+  g.add(q, e);
+  return g;
+}
+function zabavaInit() {
+  zab = new THREE.Group();
+  scene.add(zab);
+  const o = { p: [], c: [] },
+    M = new THREE.Matrix4(),
+    na = (x, z, r) => M.makeRotationY(r).setPosition(x, vyska(x, z), z).clone(),
+    pre = (x, z, r = 0.5) => (kmeny[Math.floor(x / 4) + ',' + Math.floor(z / 4)] ??= []).push([x, z, r, 0]);
+  for (const q of navesK) pre(...q);
+  // prolézačky: věž se skluzavkou, houpačka, kolotoč
+  {
+    const B = na(95, -61, -Math.PI / 2),
+      d = (...a) => dil(o, ...a, B);
+    for (const x of [-0.8, 0.8]) for (const z of [-0.8, 0.8]) d('k', '#9c6b3f', x, 1.5, z, 0.13, 3, 0.13);
+    d('k', '#b98a55', 0, 1.5, 0, 1.75, 0.09, 1.75);
+    for (const s of [-1, 1]) d('k', '#e0b03a', 0, 1.95, s * 0.8, 1.6, 0.7, 0.05);
+    for (const s of [-1, 1]) {
+      const R = new THREE.Matrix4()
+        .makeRotationX(s * 0.75)
+        .setPosition(0, 3.3, s * 0.5)
+        .premultiply(B);
+      dil(o, 'k', '#c30f71', 0, 0, 0, 2, 0.07, 1.4, R);
+    }
+    for (let i = 0; i < 6; i++) d('v', '#3f7a78', -0.95 - (5 - i) * 0.08, 0.25 + i * 0.25, 0, 0.03, 1, 0.03, new THREE.Matrix4());
+    for (let i = 0; i < 6; i++) {
+      const R = new THREE.Matrix4()
+        .makeRotationX(Math.PI / 2)
+        .setPosition(-1.3 + i * 0.07, 0.2 + i * 0.26, 0)
+        .premultiply(B);
+      dil(o, 'v', '#3f7a78', 0, 0, 0, 0.03, 1, 0.03, R);
+    }
+    const R = new THREE.Matrix4().makeRotationZ(-0.52).setPosition(2.15, 0.82, 0).premultiply(B);
+    dil(o, 'k', '#cfd6d8', 0, 0, 0, 3.1, 0.05, 0.6, R);
+    for (const s of [-1, 1]) dil(o, 'k', '#c8362c', 0, 0.12, s * 0.32, 3.1, 0.26, 0.05, R);
+    pre(95, -61, 1);
+  }
+  {
+    const B = na(86, -61, 0),
+      d = (...a) => dil(o, ...a, B);
+    for (const x of [-1.9, 1.9])
+      for (const s of [-1, 1]) {
+        const R = new THREE.Matrix4()
+          .makeRotationX(-s * 0.28)
+          .setPosition(x, 1.35, s * 0.38)
+          .premultiply(B);
+        dil(o, 'v', '#3f7a78', 0, 0, 0, 0.055, 2.8, 0.055, R);
+      }
+    d('k', '#3f7a78', 0, 2.68, 0, 4, 0.1, 0.1);
+    houp = [-0.95, 0.95].map(x => {
+      const g = new THREE.Group(),
+        q = { p: [], c: [] },
+        I = new THREE.Matrix4();
+      dil(q, 'k', '#c30f71', 0, -2.1, 0, 0.55, 0.05, 0.26, I);
+      for (const s of [-1, 1]) dil(q, 'v', '#9aa0a2', s * 0.25, -1.05, 0, 0.012, 2.1, 0.012, I);
+      g.add(
+        new THREE.Mesh(geo(q.p, { col: q.c, no: q.no }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })),
+      );
+      g.position.set(86 + x, vyska(86, -61) + 2.65, -61);
+      zab.add(g);
+      g.a = 0;
+      g.v = 0;
+      return g;
+    });
+  }
+  {
+    const q = { p: [], c: [] },
+      I = new THREE.Matrix4();
+    dil(q, 'v', '#e0b03a', 0, 0.35, 0, 1.5, 0.08, 1.5, I);
+    dil(q, 'v', '#3a4348', 0, 0.6, 0, 0.07, 1.1, 0.07, I);
+    dil(q, 'v', '#c30f71', 0, 1.1, 0, 0.4, 0.06, 0.4, I);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      dil(q, 'v', '#3f7a78', Math.cos(a) * 1.15, 0.75, Math.sin(a) * 1.15, 0.03, 0.8, 0.03, I);
+    }
+    kolo_ = new THREE.Mesh(
+      geo(q.p, { col: q.c, no: q.no }),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
+    );
+    kolo_.castShadow = true;
+    kolo_.position.set(87.1, vyska(87.1, -53.1), -53.1);
+    kolo_.v = 0.8;
+    zab.add(kolo_);
+  }
+  deti = [
+    [1, '#c79a3a'],
+    [0, '#2f5f96'],
+    [3, '#a8483a'],
+    [0, '#55703f'],
+    [1, '#6b4a78'],
+  ].map(([t, b], i) => {
+    const p = postava(10 + t, b, KALH[i % 5], VLAS[(i * 2 + 1) % 4], PLET[i % 4]);
+    p.scale.setScalar(0.64 + i * 0.025);
+    p.x = 88 + i * 1.6;
+    p.z = -57 + (i % 2) * 2;
+    p.r = 0;
+    p.f = i;
+    p.am = 0;
+    zab.add(p);
+    return p;
+  });
+  // koše
+  KU.kose.forEach(([x, z], i) => {
+    const n = KU.kose[1 - i],
+      r = Math.atan2(-(n[1] - z), n[0] - x),
+      B = na(x, z, r),
+      d = (...a) => dil(o, ...a, B);
+    d('v', '#3a4348', -0.95, 1.7, 0, 0.07, 3.4, 0.07);
+    d('k', '#3a4348', -0.6, 3.35, 0, 0.75, 0.08, 0.08);
+    d('k', '#f4f2ea', -0.24, 3.45, 0, 0.04, 1.05, 1.8);
+    d('k', '#c8362c', -0.21, 3.3, 0, 0.02, 0.04, 0.6);
+    const k = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24, 0.017, 8, 24).rotateX(Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: barva('#e2622a') }),
+    );
+    k.position.set(x + Math.cos(r) * 0.05, vyska(x, z) + 3.05, z - Math.sin(r) * 0.05);
+    zab.add(k);
+    const s = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.23, 0.14, 0.42, 12, 3, true),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.6 }),
+    );
+    s.position.copy(k.position).y -= 0.21;
+    zab.add(s);
+    k.y0 = k.position;
+    KU.kose[i].p = k.position;
+    pre(x - Math.cos(r) * 0.95, z + Math.sin(r) * 0.95, 0.2);
+  });
+  // branky
+  for (const s of [-1, 1]) {
+    const [x, z] = doHr(s * (HR.l + 0.1), 0),
+      B = na(x, z, Math.atan2(-HR.a[1] * s, HR.a[0] * s)),
+      d = (...a) => dil(o, ...a, B);
+    for (const w of [-1.5, 1.5]) {
+      d('v', '#f4f2ea', 0, 1, w, 0.05, 2, 0.05);
+      d('v', '#c9ccd0', 0.9, 0.5, w, 0.025, 1, 0.025);
+    }
+    d('k', '#f4f2ea', 0, 2, 0, 0.09, 0.09, 3.1);
+    const n = new THREE.Mesh(
+      new THREE.PlaneGeometry(3, 2.1, 16, 11),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.35 }),
+    );
+    n.rotation.set(0, Math.atan2(-HR.a[1] * s, HR.a[0] * s) + Math.PI / 2, 0);
+    const e = doHr(s * (HR.l + 0.9), 0);
+    n.position.set(e[0], vyska(x, z) + 1, e[1]);
+    zab.add(n);
+  }
+  // prázdné parkoviště Preymesseru: asfalt, čáry, kužely
+  {
+    const plo = (P, h, c = '#b9b9bb') => {
+      const p = [],
+        K = 26,
+        L = (a, b, t) => a + (b - a) * t,
+        q = (u, v) => {
+          const x = L(L(P[0][0], P[1][0], u), L(P[3][0], P[2][0], u), v),
+            z = L(L(P[0][1], P[1][1], u), L(P[3][1], P[2][1], u), v);
+          return [x, vyska(x, z) + h, z];
+        };
+      for (let i = 0; i < K; i++)
+        for (let j = 0; j < K; j++) {
+          const a = q(i / K, j / K),
+            b = q((i + 1) / K, j / K),
+            e = q((i + 1) / K, (j + 1) / K),
+            f = q(i / K, (j + 1) / K);
+          p.push(...a, ...f, ...e, ...a, ...e, ...b);
+        }
+      const uv = [];
+      for (let i = 0; i < p.length; i += 3) uv.push(p[i] / 9, p[i + 2] / 9);
+      const t = platno(256, 256, (x, w) => {
+          x.fillStyle = '#c4c4c4';
+          x.fillRect(0, 0, w, w);
+          for (let i = 0; i < 5200; i++) {
+            const l = (165 + Math.random() * 75) | 0;
+            x.fillStyle = `rgba(${l},${l},${l + 2},.55)`;
+            x.fillRect(Math.random() * w, Math.random() * w, 2, 2);
+          }
+        }),
+        m = new THREE.Mesh(
+          geo(p, { uv }),
+          new THREE.MeshStandardMaterial({
+            map: t,
+            color: barva(c),
+            roughness: 0.95,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -4,
+          }),
+        );
+      m.receiveShadow = true;
+      zab.add(m);
+    };
+    plo(DRIFT, 0.07, '#77777a');
+    plo(VJEZD, 0.06, '#77777a');
+    plo(
+      [
+        [-22, -10.8],
+        [22, -10.8],
+        [22, 10.8],
+        [-22, 10.8],
+      ].map(q => doHr(...q)),
+      0.05,
+      '#5f8a6e',
+    );
+    plo(
+      [
+        [71, -193],
+        [88, -190.5],
+        [82.5, -158],
+        [66, -160.5],
+      ],
+      0.05,
+      '#b8604e',
+    );
+    {
+      const lp = [],
+        cr = (Q, w = 0.09) => {
+          for (let i = 1; i < Q.length; i++) {
+            const [a, b] = Q[i - 1],
+              [c, d] = Q[i],
+              l = Math.hypot(c - a, d - b),
+              u = ((-(d - b) / l) * w) / 2,
+              v = (((c - a) / l) * w) / 2,
+              m = Math.ceil(l / 2);
+            for (let e = 0; e < m; e++) {
+              const s = e / m,
+                t = (e + 1) / m,
+                P = (q, k) => {
+                  const x = a + (c - a) * q + u * k,
+                    z = b + (d - b) * q + v * k;
+                  return [x, vyska(x, z) + 0.1, z];
+                };
+              lp.push(...P(s, -1), ...P(s, 1), ...P(t, 1), ...P(s, -1), ...P(t, 1), ...P(t, -1));
+            }
+          }
+        },
+        ob = (f, a, b, c, d) =>
+          cr(
+            [
+              [a, b],
+              [c, b],
+              [c, d],
+              [a, d],
+              [a, b],
+            ].map(q => f(...q)),
+          ),
+        kz = (f, u, v, r, a = 0, b = 6.2832) =>
+          cr(
+            [...Array(33).keys()].map(i => f(u + Math.cos(a + ((b - a) * i) / 32) * r, v + Math.sin(a + ((b - a) * i) / 32) * r)),
+          );
+      ob(doHr, -HR.l, -HR.w, HR.l, HR.w);
+      cr([doHr(0, -HR.w), doHr(0, HR.w)]);
+      kz(doHr, 0, 0, 3);
+      for (const s of [-1, 1]) ob(doHr, s * HR.l, -4, s * (HR.l - 5), 4);
+      const [A, C] = KU.kose,
+        L = Math.hypot(C[0] - A[0], C[1] - A[1]),
+        e = [(C[0] - A[0]) / L, (C[1] - A[1]) / L],
+        ku = (u, v) => [KU.c[0] + e[0] * u - e[1] * v, KU.c[1] + e[1] * u + e[0] * v];
+      ob(ku, -14.4, -7.4, 14.4, 7.4);
+      cr([ku(0, -7.4), ku(0, 7.4)]);
+      kz(ku, 0, 0, 1.8);
+      for (const s of [-1, 1]) {
+        ob(ku, s * 14.4, -2.45, s * 8.6, 2.45);
+        kz(ku, s * 8.6, 0, 1.8);
+        kz(ku, s * 12.8, 0, 6.25, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2);
+      }
+      const q = new THREE.Mesh(
+        geo(lp),
+        new THREE.MeshStandardMaterial({
+          color: barva('#f2f1ea'),
+          side: 2,
+          roughness: 0.9,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -6,
+        }),
+      );
+      zab.add(q);
+    }
+    const p = [];
+    for (let i = 0; i < 28; i++)
+      for (const s of [0, 1]) {
+        const t = 0.04 + (i / 28) * 0.9,
+          x = s ? 233 - 10 * t - 5.2 : 197 - 8 * t + 0.4,
+          z = -640 + t * 103;
+        const c = [
+          [x, z],
+          [x, z + 0.12],
+          [x + 4.8, z + 0.55],
+          [x + 4.8, z + 0.43],
+        ].map(([a, b]) => [a, vyska(a, b) + 0.1, b]);
+        p.push(...c[0], ...c[1], ...c[2], ...c[0], ...c[2], ...c[3]);
+      }
+    const m = new THREE.Mesh(
+      geo(p),
+      new THREE.MeshStandardMaterial({
+        color: barva('#dcdcd6'),
+        side: 2,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -6,
+      }),
+    );
+    zab.add(m);
+    for (const [x, z] of [
+      [211, -610],
+      [210, -588],
+      [207, -566],
+    ]) {
+      const B = na(x, z, 0);
+      dil(o, 'k', '#e2622a', 0, 0.04, 0, 0.5, 0.06, 0.5, B);
+      const k = new THREE.Mesh(
+        new THREE.ConeGeometry(0.19, 0.75, 16),
+        new THREE.MeshStandardMaterial({ color: barva('#e2622a') }),
+      );
+      k.position.set(x, vyska(x, z) + 0.45, z);
+      k.castShadow = true;
+      zab.add(k);
+    }
+    for (const e of [-1.1, 1.1]) dil(o, 'v', '#6d7478', 0, 1.4, e, 0.04, 2.8, 0.04, na(188.05, -553.5, 0));
+    zab.add(cedule('PREYMESSER', 188, -553.5, -Math.PI / 2, 2.6, '#1f3f77'));
+  }
+  const m = new THREE.Mesh(
+    geo(o.p, { col: o.c, no: o.no }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }),
+  );
+  m.castShadow = m.receiveShadow = true;
+  zab.add(m);
+  const mt = b =>
+    platno(256, 128, (x, w, h) => {
+      x.fillStyle = b ? '#d2682a' : '#f4f4f0';
+      x.fillRect(0, 0, w, h);
+      x.strokeStyle = x.fillStyle = '#1c1c1c';
+      x.lineWidth = 4;
+      if (b) {
+        x.beginPath();
+        x.moveTo(0, h / 2);
+        x.lineTo(w, h / 2);
+        for (const k of [0, 0.25, 0.5, 0.75]) {
+          x.moveTo(w * k, 0);
+          x.lineTo(w * k, h);
+        }
+        x.stroke();
+      } else
+        for (let i = 0; i < 10; i++) {
+          x.beginPath();
+          x.arc((i % 5) * 52 + (i > 4 ? 40 : 14), i > 4 ? 92 : 36, 12, 0, 7);
+          x.fill();
+        }
+    });
+  koule_ = [0, 1].map(b => {
+    const q = new THREE.Mesh(
+      new THREE.SphereGeometry(b ? 0.12 : 0.11, 24, 16),
+      new THREE.MeshStandardMaterial({ map: mt(b), roughness: 0.7 }),
+    );
+    q.castShadow = true;
+    zab.add(q);
+    return q;
+  });
+  hraci = [0, 1, 2, 3, 4, 5, 6].map(i => {
+    const a = i < 3,
+      p = postava(i % 2 ? 10 : 0, i == 2 || i == 6 ? '#e0b03a' : a ? '#c30f71' : '#2f5f96', '#22262c', VLAS[i % 5], PLET[i % 4]);
+    p.visible = false;
+    p.tym = a ? 1 : -1;
+    p.gol = i == 2 || i == 6;
+    p.f = i;
+    zab.add(p);
+    return p;
+  });
+  // stopy pneumatik
+  smyk = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial({
+      color: 0x0b0b0b,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      side: 2,
+      polygonOffset: true,
+      polygonOffsetFactor: -6,
+      polygonOffsetUnits: -9,
+    }),
+  );
+  smyk.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(900 * 18), 3));
+  smyk.frustumCulled = false;
+  smyk.n = 0;
+  scene.add(smyk);
+}
+function stopy(h, c, n, L, on) {
+  for (const s of [0, 1]) {
+    const o = s ? 0.72 : -0.72,
+      x = h.x - c * L * 0.3 - n * o,
+      z = h.z - n * L * 0.3 + c * o,
+      p = h['sm' + s];
+    if (on && p && k2(x, z, p[0], p[1]) < 3) {
+      if (k2(x, z, p[0], p[1]) < 0.25) continue;
+      const dx = x - p[0],
+        dz = z - p[1],
+        l = Math.hypot(dx, dz) || 1,
+        u = (-dz / l) * 0.1,
+        v = (dx / l) * 0.1,
+        y = vyska(x, z) + 0.12,
+        y0 = vyska(p[0], p[1]) + 0.12,
+        a = smyk.geometry.attributes.position;
+      a.array.set(
+        [
+          p[0] - u,
+          y0,
+          p[1] - v,
+          x - u,
+          y,
+          z - v,
+          x + u,
+          y,
+          z + v,
+          p[0] - u,
+          y0,
+          p[1] - v,
+          x + u,
+          y,
+          z + v,
+          p[0] + u,
+          y0,
+          p[1] + v,
+        ],
+        (smyk.n++ % 900) * 18,
+      );
+      a.needsUpdate = true;
+    }
+    h['sm' + s] = on ? [x, z] : null;
+  }
+}
+const zaplat = c => {
+  if (hra.pen < c) {
+    nabZprava('Na to nemáš, chybí ti ' + kc(c - hra.pen) + '. Vydělej si úkolem, basketem nebo fotbálkem.');
+    return false;
+  }
+  hra.pen -= c;
+  uloz('kc', hra.pen);
+  return true;
+};
+let nabT = '';
+const nabZprava = t => {
+  nabT = t;
+};
+function nabidka(t, L) {
+  panel(true, t);
+  const e = $('pu');
+  const kr = () => {
+    e.innerHTML =
+      `<p class="nt">V peněžence ${kc(hra.pen)}</p>` +
+      (nabT ? `<p class="nt" role="status">${nabT}</p>` : '') +
+      L()
+        .map(
+          (q, i) =>
+            `<button data-n="${i}"${+(q[0].match(/, (\d+) Kč/) || [0, 0])[1] > hra.pen ? ' class="ne"' : ''}><b>${q[0]}</b><span>${q[1]}</span></button>`,
+        )
+        .join('') +
+      '<button data-n="x"><b>Odejít</b></button>';
+  };
+  nabT = '';
+  kr();
+  hra.nab = b => {
+    if (b == 'x') {
+      hra.nab = null;
+      return panel(false);
+    }
+    nabT = '';
+    const q = L()[+b];
+    if (!q) return;
+    q[2]();
+    ulozInv();
+    if (hra?.nab) kr();
+  };
+}
+const ulozInv = () => {
+  const h = hra;
+  if (h) {
+    uloz('vod', h.inv.v);
+    uloz('cig', h.inv.c);
+    uloz('prom', h.prom.toFixed(2));
+  }
+};
+const PROM = () =>
+    'V krvi ' +
+    hra.prom.toFixed(1).replace('.', ',') +
+    ' ‰' +
+    (hra.prom > 0.05 ? ', střízlivý asi za ' + Math.ceil(hra.prom / 0.0035 / 10) * 10 + ' s' : ''),
+  KOUR = () => hra.kouri > 0;
+function napij(d) {
+  hra.prom += d;
+  if (hra.prom > 2.6) okno();
+}
+function okno() {
+  const h = hra;
+  h.mise = h.cil = h.nav = h.kam = null;
+  h.nab = null;
+  panel(false);
+  konecAkt();
+  h.blesk = 0;
+  h.tma = 2.5;
+  h.prom = 0;
+  h.kouri = 0;
+  const b = kraj(118, 14);
+  h.px = b[0];
+  h.pz = b[1];
+  rano();
+  zprava('Přebral jsi. Budíš se ráno na návsi.', 6);
+}
+function rano() {
+  $('cas').value = 7.5;
+  cas(7.5);
+}
+function kram() {
+  nabidka('Potraviny', () => [
+    [
+      'Vodka, 180 Kč',
+      'Láhev na 8 panáků. Máš ' + hra.inv.v + ' panáků.',
+      () => {
+        if (zaplat(180)) {
+          hra.inv.v += 8;
+          nabZprava('Vodka je v kapse.');
+        }
+      },
+    ],
+    [
+      'Cigára, 140 Kč',
+      'Krabička. Máš ' + hra.inv.c + ' kusů.',
+      () => {
+        if (zaplat(140)) {
+          hra.inv.c += 20;
+          nabZprava('Krabička je v kapse.');
+        }
+      },
+    ],
+    [
+      'Rohlík a kofola, 35 Kč',
+      'Svačina. Chvíli běháš rychleji.',
+      () => {
+        if (zaplat(35)) {
+          hra.sil = 90;
+          nabZprava('Dobrá svačina.');
+        }
+      },
+    ],
+  ]);
+}
+const RECI = [
+  '„Zase kamiony přes náves, co?“',
+  '„Prý tu bude náměstí. No uvidíme.“',
+  '„V neděli hrajeme doma.“',
+  '„U Preymesseru se dá v neděli krásně driftovat.“',
+  '„Auto nech stát, jo?“',
+];
+function hospoda() {
+  nabidka('Restaurace Radnice', () => [
+    [
+      'Točená Plzeň, 55 Kč',
+      PROM(),
+      () => {
+        if (zaplat(55)) {
+          napij(0.25);
+          nabZprava('Štamgast: ' + RECI[(Math.random() * RECI.length) | 0]);
+        }
+      },
+    ],
+    [
+      'Rum, 40 Kč',
+      'Malý, ale poctivý.',
+      () => {
+        if (zaplat(40)) {
+          napij(0.4);
+          nabZprava('Hřeje.');
+        }
+      },
+    ],
+    [
+      'Guláš, 120 Kč',
+      'Zasytí a trochu srovná.',
+      () => {
+        if (zaplat(120)) {
+          hra.prom = Math.max(0, hra.prom - 0.3);
+          hra.sil = 120;
+          nabZprava('Se šesti.');
+        }
+      },
+    ],
+    [
+      'Vyspat se',
+      'Ráno střízlivý, zase můžeš řídit.',
+      () => {
+        hra.prom = 0;
+        hra.nab = null;
+        panel(false);
+        hra.tma = 2;
+        rano();
+        zprava('Dobré ráno. Hlava bolí, řídit můžeš.', 4);
+      },
+    ],
+  ]);
+}
+function vypij() {
+  const h = hra;
+  if (h.au) return zprava('Za volantem ne');
+  if (uDeti() || h.akt) return zprava('Tady a teď ne');
+  if (!h.inv.v) return zprava('Vodku mají v krámu');
+  h.inv.v--;
+  napij(0.35);
+  if (h.prom) zprava('Na zdraví. ' + PROM());
+  ulozInv();
+}
+function zapal() {
+  const h = hra;
+  if (h.au) return zprava('V autě se nekouří');
+  if (uDeti() || h.akt) return zprava('Tady a teď ne');
+  if (h.kouri > 0) {
+    h.kouri = 0;
+    return zprava('Típnuto');
+  }
+  if (!h.inv.c) return zprava('Cigára mají v krámu');
+  h.inv.c--;
+  h.kouri = 35;
+  zprava('Zapálil sis');
+  ulozInv();
+}
+const uDeti = () => k2(hra.px, hra.pz, 91, -56) < 17;
+// ---- aktivity
+function zacni(a) {
+  const h = hra;
+  h.akt = a;
+  document.body.classList.toggle('mic', !!a.mic);
+  for (const k in kl) delete kl[k];
+}
+function konecAkt(t) {
+  const h = hra,
+    a = h?.akt;
+  if (!a) return;
+  h.akt = null;
+  document.body.classList.remove('mic');
+  a.konec?.();
+  for (const p of hraci) p.visible = false;
+  $('sila').hidden = true;
+  if (t) {
+    h.posl = null;
+    h.znovu = a.znovu;
+    panel(true, t);
+    if (a.znovu) $('pu').insertAdjacentHTML('afterbegin', '<button data-z="1" class="zn"><b>Ještě jednou</b></button>');
+  } else a.nedohral?.();
+}
+function odmena(k) {
+  hra.pen += k;
+  uloz('kc', hra.pen);
+  return k ? ' +' + kc(k) : '';
+}
+function houpani(i) {
+  const g = houp[i];
+  zacni({
+    nazev: 'Houpačka',
+    vl: 1,
+    rada: 'Dopředu mačkej jen při zhoupnutí dopředu',
+    krok(dt) {
+      const h = hra;
+      g.v += (-4.4 * Math.sin(g.a) - g.v * 0.05 + (plyn() ? (g.v >= 0 ? 1.15 : -1.5) * plyn() : 0)) * dt;
+      g.a = clamp(g.a + g.v * dt, -1.35, 1.35);
+      this.m = Math.max(this.m || 0, Math.abs(g.a));
+      if (this.m > 0.95 && !this.k) {
+        this.k = 1;
+        zprava('Děti: „Výš! Výš!“', 3);
+        zv('cil');
+      }
+      const y = g.position.y - Math.cos(g.a) * 2.1,
+        z = g.position.z - Math.sin(g.a) * 2.1;
+      h.px = g.position.x;
+      h.pz = z;
+      h.pr = Math.PI / 2;
+      h.v = 0;
+      pan.position.set(g.position.x, y - 0.8 * Math.cos(g.a), z - 0.8 * Math.sin(g.a));
+      pan.quaternion
+        .setFromAxisAngle(new THREE.Vector3(1, 0, 0), g.a)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2));
+      pan.hyb(0, -1, 0);
+      g.rotation.x = g.a;
+    },
+    konec() {
+      hra.pz = -58.2;
+      pan.rotation.set(0, 0, 0);
+      zprava(this.k ? 'Vysoko! Děti tleskají.' : 'Seskočil jsi');
+    },
+  });
+  hra.cr = Math.PI / 2 + 0.5;
+  hra.ct = 0;
+}
+function sklouznout() {
+  let t = 0;
+  zacni({
+    nazev: 'Skluzavka',
+    vl: 1,
+    krok(dt) {
+      t += dt;
+      const h = hra,
+        y0 = vyska(95, -61),
+        q =
+          t < 1.4
+            ? [-62.5 + t * 0.45, (t / 1.4) * 1.55]
+            : t < 2
+              ? [-61.9 + (t - 1.4) * 2.1, 1.55]
+              : [-60.3 + Math.min(1, (t - 2) / 0.85) ** 1.6 * 2.7, 1.55 * (1 - Math.min(1, (t - 2) / 0.85) ** 1.6) + 0.08];
+      h.px = 95;
+      h.pz = q[0];
+      h.pr = -Math.PI / 2;
+      pan.position.set(95, y0 + q[1] - (t >= 2 ? 0.72 : 0), q[0]);
+      pan.rotation.set(0, -Math.PI / 2, 0);
+      pan.hyb(t * 9, t < 1.4 ? 0.8 : t < 2 ? 0 : -1, 0);
+      if (t > 3) konecAkt();
+    },
+    konec() {
+      hra.pz = -56.6;
+      pan.rotation.set(0, 0, 0);
+      zprava(['Jupí!', 'Děti: „Ještě jednou!“', 'Trochu tě přibrzdily kalhoty.'][(Math.random() * 3) | 0]);
+    },
+  });
+}
+function kolotoc() {
+  zacni({
+    nazev: 'Kolotoč',
+    vl: 1,
+    rada: 'Drž dopředu a roztáčej',
+    u: 0,
+    krok(dt) {
+      const h = hra;
+      kolo_.v = Math.min(7, kolo_.v + plyn() * 2.4 * dt);
+      this.m = Math.max(this.m || 0, kolo_.v);
+      const a = -kolo_.rotation.y;
+      h.px = 87.1 + Math.cos(a) * 1.05;
+      h.pz = -53.1 + Math.sin(a) * 1.05;
+      h.pr = kolo_.rotation.y - Math.PI / 2;
+      pan.position.set(h.px, kolo_.position.y + 0.39, h.pz);
+      pan.rotation.set(0, h.pr, 0);
+      pan.hyb(0, 0, 0, 1);
+      if (this.m > 6 && !this.k) {
+        this.k = 1;
+        zprava('Děti piští radostí', 3);
+      }
+    },
+    konec() {
+      const h = hra;
+      h.pz = -50.6;
+      h.px = 87.1;
+      if (this.m > 5) {
+        h.toc = 5;
+        zprava('Motá se ti hlava');
+      }
+    },
+  });
+}
+function baba() {
+  let t = 50;
+  deti.forEach(p => (p.chyt = 0));
+  zacni({
+    nazev: 'Na babu',
+    znovu: () => dt_(baba),
+    rada: () => 'Dohoň děti a dej jim babu.' + (mysl() ? ' Shift běží.' : ''),
+    baba: 1,
+    krok(dt) {
+      t -= dt;
+      const h = hra;
+      let n = 0;
+      for (const p of deti) {
+        if (!p.chyt && k2(p.x, p.z, h.px, h.pz) < 1.15) {
+          p.chyt = 1;
+          zv('cil');
+          zprava(['„Mám tě!“', '„To se nepočítá!“', '„Ty jo, ty seš rychlej!“'][(Math.random() * 3) | 0]);
+        }
+        n += p.chyt ? 1 : 0;
+      }
+      this.stav = n + '/5, ' + Math.ceil(t) + ' s';
+      if (n == 5 || t <= 0 || k2(h.px, h.pz, 91, -56) > 30)
+        konecAkt(
+          n == 5
+            ? 'Všechny jsi pochytal! Děti chtějí odvetu.' + odmena(hra.babT > 0 ? 10 : 50) + ((hra.babT = 180), '')
+            : 'Děti vyhrály, chytil jsi ' + n + ' z 5.',
+        );
+    },
+    konec() {
+      deti.forEach(p => (p.chyt = 0));
+    },
+  });
+}
+function silaKrok(a, dt, cil) {
+  const s = $('sila');
+  if (kl.Space) {
+    a.s = (a.s || 0) + dt * 0.75;
+    const v = 1 - Math.abs(1 - (a.s % 2));
+    a.v = v;
+    s.hidden = false;
+    s.style.setProperty('--v', v * 100 + '%');
+    s.style.setProperty('--c', cil * 100 + '%');
+    return null;
+  }
+  if (a.s) {
+    const v = a.v;
+    a.s = 0;
+    s.hidden = true;
+    return v;
+  }
+  s.hidden = true;
+  return null;
+}
+function basket() {
+  const m = koule_[1],
+    b = {};
+  let t = 60,
+    body = 0,
+    poc = 0;
+  zacni({
+    nazev: 'Basket',
+    mic: 1,
+    znovu: basket,
+    nedohral() {
+      zprava('Basket skončil, ' + body + ' bodů' + odmena(body * 5), 4);
+    },
+    rada: () => (mysl() ? 'Podrž mezerník' : 'Podrž Střela') + ' a pusť v zeleném poli. ' + (mysl() ? 'E' : 'Akce') + ' končí.',
+    krok(dt) {
+      t -= dt;
+      const h = hra,
+        sm_ = p => Math.cos(Math.atan2(-(p.p.z - h.pz), p.p.x - h.px) - h.cr),
+        k = (this.kos = kl.Space && this.kos ? this.kos : KU.kose.slice().sort((p, q) => sm_(q) - sm_(p))[0]),
+        o_ = KU.kose[k === KU.kose[0] ? 1 : 0],
+        vpr = (h.px - k.p.x) * (o_.p.x - k.p.x) + (h.pz - k.p.z) * (o_.p.z - k.p.z) > 0,
+        D = k2(h.px, h.pz, k.p.x, k.p.z),
+        cil = clamp(0.28 + D * 0.045, 0.3, 0.92);
+      const nejde = !vpr || D > 14;
+      if (!b.let) {
+        if (nejde && kl.Space) {
+          zprava(vpr ? 'Moc daleko, pojď blíž' : 'Zpoza desky to nejde', 1);
+          delete kl.Space;
+          this.s = 0;
+        }
+        const v = silaKrok(this, dt, cil),
+          [c, n] = vpred(h.pr);
+        if (kl.Space) {
+          h.pr = Math.atan2(-(k.p.z - h.pz), k.p.x - h.px);
+          h.cr += uhel(h.pr - h.cr) * Math.min(1, dt * 6);
+          pan.hyb(h.faze, 2, 0, 0);
+          pan.rotation.set(0, h.pr, 0);
+        }
+        const o = h.v > 0.5 ? Math.abs(Math.sin(h.faze * 1.2)) * 0.75 : 0.9;
+        m.position.set(h.px + c * 0.42 + n * -0.18, vyska(h.px, h.pz) + (kl.Space ? 1.95 : 0.15 + o), h.pz + n * 0.42 + c * 0.18);
+        if (v !== null) {
+          poc++;
+          const e = (v - cil) * 7,
+            dx = (k.p.x - h.px) / D,
+            dz = (k.p.z - h.pz) / D,
+            ok = Math.abs(v - cil) < Math.max(0.032, 0.075 - D * 0.003),
+            q = ok ? 0 : e + Math.sign(e) * 0.12,
+            T = 0.62 + D * 0.055,
+            tx = k.p.x + dx * q,
+            tz = k.p.z + dz * q,
+            y0 = vyska(h.px, h.pz) + 2.05;
+          m.position.y = y0;
+          Object.assign(b, {
+            let: 1,
+            t: 0,
+            vx: (tx - m.position.x) / T,
+            vz: (tz - m.position.z) / T,
+            vy: (k.p.y + 0.05 - y0 + 4.9 * T * T) / T,
+            k,
+            D,
+            ok,
+            hot: 0,
+          });
+          zv('bum', 4);
+        }
+      } else {
+        b.t += dt;
+        b.vy -= 9.8 * dt;
+        const p = m.position,
+          y1 = p.y;
+        p.x += b.vx * dt;
+        p.y += b.vy * dt;
+        p.z += b.vz * dt;
+        m.rotation.x += dt * 6;
+        const g = vyska(p.x, p.z) + 0.12,
+          d = k2(p.x, p.z, b.k.p.x, b.k.p.z);
+        if (!b.hot && b.vy < 0 && y1 >= b.k.p.y && p.y < b.k.p.y + 0.06) {
+          b.hot = 1;
+          if (b.ok) {
+            p.x = b.k.p.x;
+            p.z = b.k.p.z;
+            b.vx = b.vz = 0;
+            b.vy = -2;
+            const z = b.D > 6.25 ? 3 : 2;
+            body += z;
+            zv('cil');
+            zprava(z == 3 ? 'Trojka!' : 'Koš!', 1.5);
+          } else if (d < 0.75) {
+            b.vx *= -0.5;
+            b.vz *= -0.5;
+            b.vy = 2.4;
+            zv('bum', 4);
+            zprava('Obroučka', 1);
+          }
+        }
+        if (p.y < g) {
+          p.y = g;
+          b.vy = Math.abs(b.vy) * 0.62;
+          b.vx *= 0.7;
+          b.vz *= 0.7;
+        }
+        if (b.t > 2.1) b.let = 0;
+      }
+      this.stav = body + ' b., ' + Math.ceil(t) + ' s';
+      if (t <= 0 || k2(h.px, h.pz, ...KU.c) > 32) konecAkt('Basket: ' + body + ' bodů z ' + poc + ' hodů.' + odmena(body * 5));
+    },
+  });
+}
+function fotbal() {
+  const b = { u: 0, v: 0, y: 0.11, U: 0, V: 0, Y: 0, c: 0 },
+    m = koule_[0],
+    sk = [0, 0];
+  let t = 90,
+    pau = 1;
+  const h = hra,
+    roz = () => {
+      Object.assign(b, { u: 0, v: 0, y: 0.11, U: 0, V: 0, Y: 0 });
+      [
+        [-6, -5],
+        [-6, 5],
+        [-20, 0],
+        [5, -4],
+        [5, 4],
+        [10, 0],
+        [20, 0],
+      ].forEach(([u, v], i) => {
+        const p = hraci[i];
+        p.u = u;
+        p.v = v;
+        p.U = p.V = 0;
+        p.cd = 0;
+      });
+      const [x, z] = doHr(-4, 1.4);
+      h.px = x;
+      h.pz = z;
+      h.pr = h.cr = Math.atan2(-HR.a[1], HR.a[0]);
+      pau = 1;
+    };
+  hraci.forEach(p => (p.visible = true));
+  roz();
+  const kop = (U, V, Y = 0) => {
+    b.U = U;
+    b.V = V;
+    b.Y = Y;
+    zv('bum', 3);
+  };
+  zacni({
+    nazev: 'Fotbálek',
+    mic: 1,
+    znovu: fotbal,
+    nedohral() {
+      zprava('Zápas nedohrán, bez odměny', 3);
+    },
+    rada: () =>
+      'Míč vedeš tělem, ' +
+      (mysl() ? 'mezerník střílí' : 'Střela pálí') +
+      ' na branku před tebou. ' +
+      (mysl() ? 'E' : 'Akce') +
+      ' končí.',
+    krok(dt) {
+      pau -= dt;
+      if (pau <= 0) t -= dt;
+      let [u, v] = zHr(h.px, h.pz);
+      const u1 = clamp(u, -HR.l + 0.4, HR.l - 0.4),
+        v1 = clamp(v, -HR.w, HR.w);
+      if (u1 != u || v1 != v) {
+        u = u1;
+        v = v1;
+        [h.px, h.pz] = doHr(u, v);
+      }
+      const [c, n] = vpred(h.pr),
+        fu = c * HR.a[0] + n * HR.a[1],
+        fv = -c * HR.a[1] + n * HR.a[0],
+        D = Math.hypot(b.u - u, b.v - v);
+      this.cd = (this.cd || 0) - dt;
+      if (pau <= 0) {
+        if (D < 1.6 && kl.Space && this.cd <= 0) {
+          const gu = HR.l - u,
+            gv = nah(-1.1, 1.1) - v,
+            l = Math.hypot(gu, gv),
+            x = fu * 0.62 + (gu / l) * 0.38,
+            y = fv * 0.62 + (gv / l) * 0.38;
+          kop(x * 17, y * 17, nah(1, 3.4));
+          this.cd = 0.6;
+        } else if (D < 0.85 && b.y < 0.8 && this.cd <= 0) {
+          const s = Math.max(1.2, h.v * 1.22);
+          b.U = fu * s + (u + fu * 0.6 - b.u) * 4;
+          b.V = fv * s + (v + fv * 0.6 - b.v) * 4;
+        }
+        const pol = hraci.filter(p => !p.gol),
+          nej = T =>
+            pol.filter(p => p.tym == T).sort((p, q) => Math.hypot(p.u - b.u, p.v - b.v) - Math.hypot(q.u - b.u, q.v - b.v))[0],
+          N = [nej(1), nej(-1)];
+        hraci.forEach((p, i) => {
+          let tu,
+            tv,
+            s = 3.7;
+          if (p.gol) {
+            tu = p.tym * -19.6;
+            tv = clamp(b.v * 0.35, -1.3, 1.3);
+            s = 3.4;
+          } else if (N.includes(p) && !(p.tym == 1 && D < 2)) {
+            tu = b.u - p.tym * 0.35;
+            tv = b.v;
+            s = p.tym == 1 ? 3.6 : 4.4 + Math.max(0, Math.min(3, sk[0] - sk[1])) * 0.35;
+          } else {
+            tu = clamp(b.u + p.tym * (p.tym == 1 ? 6 : -6), -15, 15);
+            tv = (i % 2 ? 1 : -1) * 5 + b.v * 0.2;
+          }
+          const du = tu - p.u,
+            dv = tv - p.v,
+            l = Math.hypot(du, dv),
+            k = Math.min(s, l * 3) / (l || 1);
+          p.U += (du * k - p.U) * Math.min(1, dt * 5);
+          p.V += (dv * k - p.V) * Math.min(1, dt * 5);
+          for (const q of hraci)
+            if (q !== p) {
+              const a = p.u - q.u,
+                e = p.v - q.v,
+                r = Math.hypot(a, e);
+              if (r < 0.8 && r > 0.01) {
+                p.u += (a / r) * (0.8 - r) * 0.5;
+                p.v += (e / r) * (0.8 - r) * 0.5;
+              }
+            }
+          p.u += p.U * dt;
+          p.v += p.V * dt;
+          p.cd -= dt;
+          if (p.cd <= 0 && b.y < 1.6 && Math.hypot(p.u - b.u, p.v - b.v) < (p.gol ? 0.95 : 0.75)) {
+            p.cd = 0.55;
+            const g = p.tym * HR.l - p.u,
+              gl = Math.abs(g);
+            if (p.gol) {
+              if (Math.random() < 0.78) kop(p.tym * nah(8, 12), nah(-7, 7), 2.5);
+              else p.cd = 0.9;
+            } else if (gl < (p.tym == 1 ? 9 : 12)) kop(p.tym * nah(10, 14), ((nah(-2.2, 2.2) - p.v) / gl) * 12, nah(0.3, 2.5));
+            else if (Math.random() < 0.25) {
+              const w = p.tym == 1 ? { u, v } : pol.find(q => q.tym == p.tym && q !== p);
+              kop((w.u - p.u) * 1.4, (w.v - p.v) * 1.4);
+            } else {
+              b.U = p.tym * 5;
+              b.V = -p.v * 0.25 + nah(-1.5, 1.5);
+            }
+          }
+        });
+        b.Y -= 9.8 * dt;
+        b.u += b.U * dt;
+        b.v += b.V * dt;
+        b.y += b.Y * dt;
+        if (b.y < 0.11) {
+          b.y = 0.11;
+          b.Y = b.Y < -1.2 ? -b.Y * 0.5 : 0;
+        }
+        const f = Math.exp(-dt * (b.y < 0.2 ? 0.75 : 0.1));
+        b.U *= f;
+        b.V *= f;
+        if (Math.abs(b.v) > HR.w + 0.3) {
+          b.v = Math.sign(b.v) * (HR.w + 0.3);
+          b.V *= -0.7;
+        }
+        if (Math.abs(b.u) > HR.l) {
+          if (Math.abs(b.v) < 1.5 && b.y < 2) {
+            const g = b.u > 0 ? 0 : 1;
+            sk[g]++;
+            zv(g ? 'bum' : 'cil', 9);
+            zprava(g ? 'Gól soupeře' : 'GÓÓÓL!', 2);
+            roz();
+          } else {
+            b.u = Math.sign(b.u) * HR.l;
+            b.U *= -0.7;
+          }
+        }
+      }
+      for (const p of hraci) {
+        const [x, z] = doHr(p.u, p.v),
+          s = Math.hypot(p.U, p.V);
+        p.f += dt * s * 2.7;
+        p.am = (p.am || 0) + ((s > 0.4 ? 1 : 0) - (p.am || 0)) * Math.min(1, dt * 8);
+        p.position.set(x, vyska(x, z) + 0.05, z);
+        if (s > 0.4) p.rotation.y = Math.atan2(-(p.U * HR.a[1] + p.V * HR.a[0]), p.U * HR.a[0] - p.V * HR.a[1]);
+        p.hyb(p.f, p.am, s > 3 ? 1 : 0);
+      }
+      const [x, z] = doHr(b.u, b.v);
+      m.position.set(x, vyska(x, z) + b.y + 0.05, z);
+      m.rotation.z -= b.U * dt * 6;
+      m.rotation.x += b.V * dt * 6;
+      this.stav = sk.join(':') + ', ' + Math.ceil(t) + ' s';
+      if (t <= 0) {
+        const w = sk[0] > sk[1];
+        konecAkt(
+          'Fotbálek ' +
+            sk.join(':') +
+            (w ? ', výhra!' : sk[0] == sk[1] ? ', remíza.' : ', prohra.') +
+            odmena(sk[0] * 30 + (w ? 150 : 0)),
+        );
+      }
+    },
+  });
+  this_ = hra.akt;
+}
+let this_;
+// ---- co jde udělat na místě
+function bodBlizko() {
+  const h = hra,
+    x = h.px,
+    z = h.pz,
+    B = [
+      [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
+      [...HOSP, 3, 'na pivko na Radnici', hospoda, 1],
+    ];
+  if (!h.mise)
+    B.push(
+      [85.05, -60, 0.9, 'na houpačku', () => dt_(() => houpani(0)), 1],
+      [86.95, -60, 0.9, 'na druhou houpačku', () => dt_(() => houpani(1)), 1],
+      [95, -62.4, 1.1, 'na skluzavku', () => dt_(sklouznout), 1],
+      [87.1, -53.1, 1.9, 'na kolotoč', () => dt_(kolotoc), 1],
+      [91, -56, 2.2, 'hrát s dětmi na babu', () => dt_(baba), 1],
+    );
+  let o = null,
+    m = 1;
+  for (const b of B) {
+    const d = k2(x, z, b[0], b[1]) / b[2];
+    if (d < m) {
+      m = d;
+      o = b;
+    }
+  }
+  if (o || h.mise) return o;
+  if (
+    uvPoly(
+      [
+        [69.5, -194],
+        [88.5, -191.5],
+        [83.5, -157.5],
+        [64.8, -159.8],
+      ],
+      x,
+      z,
+    )
+  )
+    return [0, 0, 0, 'zahrát si basket', basket, 1];
+  const [u, v] = zHr(x, z);
+  return Math.abs(u) < HR.l + 2 && Math.abs(v) < HR.w + 2.5 ? [0, 0, 0, 'zahrát si fotbálek', fotbal, 1] : null;
+}
+const dt_ = f => {
+  const h = hra;
+  if (h.prom > 0.05) return zprava('Pil jsi. K dětem až střízlivý.');
+  if (h.kouri > 0) return zprava('Nejdřív típni cigáro');
+  f();
+};
+function kamDal(i) {
+  const h = hra,
+    [, , x, z] = MISTA2[i],
+    zr = h.mise ? 'Úkol zrušen. ' : '';
+  konecAkt();
+  h.mise = null;
+  h.kam = [x, z];
+  h.cil = [x, z];
+  h.nav = delky(uzel(x, z));
+  panel(false);
+  zprava(zr + 'Mapka tě vede: ' + MISTA2[i][0] + (i == 5 ? '. Vjeď tam autem.' : '. Vystup z auta a vejdi do kruhu.'), 4);
+}
+function kapsa() {
+  const h = hra;
+  return `<div class="ka"><button data-k="v"><b>Panák vodky</b><span>${h.inv.v} v láhvi${mysl() ? ', klávesa V' : ''}</span></button><button data-k="c"><b>${h.kouri > 0 ? 'Típnout' : 'Zapálit si'}</b><span>${h.inv.c} cigaret${mysl() ? ', klávesa C' : ''}</span></button></div>`;
+}
+let kourT = 0;
+function zabavaKrok(dt, X, Z) {
+  const h = hra;
+  if (!zab || dt <= 0) return;
+  const a = h.akt;
+  if (h.kam && k2(X, Z, ...h.kam) < (h.au ? 6 : 2)) {
+    h.kam = h.cil = h.nav = null;
+  }
+  if (k2(X, Z, 90, -56) < 160) {
+    for (const g of houp)
+      if (!(a?.nazev == 'Houpačka')) {
+        g.v += (-4.4 * Math.sin(g.a) - g.v * 0.35) * dt;
+        g.a += g.v * dt;
+      }
+    for (const g of houp) g.rotation.x = g.a;
+    kolo_.v *= Math.exp(-dt * 0.12);
+    kolo_.rotation.y += kolo_.v * dt;
+    deti.forEach((p, i) => {
+      p.t = (p.t || 0) - dt;
+      let tx = p.tx ?? p.x,
+        tz = p.tz ?? p.z,
+        s = 1.9;
+      const d = k2(p.x, p.z, X, Z);
+      if (a?.baba && !p.chyt) {
+        s = 4.1 + i * 0.22;
+        if (d < 8) {
+          let u = (p.x - X) / (d || 1),
+            v = (p.z - Z) / (d || 1);
+          const cx = 90 - p.x,
+            cz = -56 - p.z,
+            r = Math.hypot(cx, cz);
+          if (r > 6) {
+            const w = (r - 6) * 0.3;
+            u += (cx / r) * w;
+            v += (cz / r) * w;
+          }
+          tx = p.x + u * 4;
+          tz = p.z + v * 4;
+        }
+      } else if (h.prom > 0.05 && !h.au && d < 10 && !a) {
+        s = 4;
+        p.t = 0.5;
+        tx = p.x + ((p.x - X) / (d || 1)) * 5;
+        tz = p.z + ((p.z - Z) / (d || 1)) * 5;
+      } else if (p.t <= 0) {
+        p.t = nah(2, 6);
+        const w = nah(0, 6.28),
+          r = nah(1, 7);
+        p.tx = tx = 90 + Math.cos(w) * r;
+        p.tz = tz = -56 + Math.sin(w) * r;
+        s = i % 2 ? 3.2 : 1.7;
+      }
+      if (p.chyt) s = 0;
+      const dx = tx - p.x,
+        dz = tz - p.z,
+        l = Math.hypot(dx, dz),
+        v = l > 0.3 ? s : 0;
+      if (v) {
+        const x = p.x + (dx / l) * v * dt,
+          z = p.z + (dz / l) * v * dt;
+        if (volno(x, z) && !kmen(x, z, 0.25) && k2(x, z, 87.1, -53.1) > 1.8) {
+          p.x = x;
+          p.z = z;
+        } else p.t = Math.min(p.t, 0.2);
+        p.r += uhel(Math.atan2(-dz, dx) - p.r) * Math.min(1, dt * 8);
+      }
+      p.am += ((v ? 1 : 0) - p.am) * Math.min(1, dt * 8);
+      p.f += dt * v * (v > 3 ? 3.6 : 5.6);
+      p.position.set(p.x, vyska(p.x, p.z) + (p.chyt ? Math.abs(Math.sin(h.dech * 5 + i)) * 0.18 : 0), p.z);
+      p.rotation.y = p.r;
+      p.hyb(p.f, p.am, v > 3 ? 1 : 0);
+    });
+  }
+  if (!h.au && uDeti()) {
+    if (h.kouri > 0) {
+      h.kouri = 0;
+      zprava('U dětí se nekouří, típnuto');
+    }
+    if (h.prom > 0.05 && !h.odm) {
+      h.odm = 1;
+      zprava('Děti od tebe radši odešly. Přijď střízlivý.', 4);
+    }
+  } else h.odm = 0;
+  if ((h.ukl = (h.ukl || 0) + dt) > 2) {
+    h.ukl = 0;
+    ulozInv();
+  }
+  // alkohol vyprchává, cigáro kouří
+  h.dech = (h.dech || 0) + (h.au ? dt : 0);
+  h.prom = Math.max(0, h.prom - dt * 0.0035);
+  h.sil = Math.max(0, h.sil - dt);
+  h.babT = Math.max(0, (h.babT || 0) - dt);
+  h.toc = Math.max(0, (h.toc || 0) - dt);
+  if (h.kouri > 0) {
+    h.kouri -= dt;
+    if ((kourT -= dt) < 0) {
+      kourT = nah(0.8, 1.6);
+      const s = kour.find(s => s.t > 1);
+      if (s && !h.au) {
+        const [c, n] = vpred(h.pr);
+        s.t = 0.25;
+        s.position.set(h.px + c * 0.25, vyska(h.px, h.pz) + 1.6, h.pz + n * 0.25);
+        s.material.color.set(0xd9dadb);
+      }
+    }
+  }
+  if (a?.krok) {
+    a.krok(dt);
+  } else zonaKrok(X, Z);
+}

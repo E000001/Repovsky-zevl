@@ -1,0 +1,210 @@
+// ---------- vozidla ----------
+// karoserie tažená přes průřezy: [x, spodek, linie boku, střecha, půl šířky, půl šířky střechy, sloupek]
+const vozM = {};
+let vozH, vozB, vozT, vozN;
+// osobní auta z vozy.py: síť, výkres karoserie a maska (R lak, G lesk, B svítí)
+async function vozyNacti(b, t, m) {
+  vozB = await b.arrayBuffer();
+  const n = new DataView(vozB).getUint32(0, true);
+  vozH = JSON.parse(new TextDecoder().decode(new Uint8Array(vozB, 4, n)));
+  vozH.o = 4 + n;
+  vozT = t;
+  vozN = m;
+}
+function osobni(b, druh) {
+  const h = vozH[druh],
+    o = vozH.o;
+  h.g ??= (() => {
+    const v = new THREE.InterleavedBuffer(new Float32Array(vozB.slice(o + h.v, o + h.v + h.n * 36)), 9),
+      g = new THREE.BufferGeometry();
+    [
+      ['position', 3, 0],
+      ['uv', 2, 3],
+      ['normal', 3, 5],
+      ['dl', 1, 8],
+    ].forEach(([k, n, p]) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(v, n, p)));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(vozB.slice(o + h.i, o + h.i + h.t * 6)), 1));
+    g.computeBoundingSphere();
+    h.gd = h.d.map(q => {
+      const e = new THREE.BufferGeometry();
+      for (const k in g.attributes) e.setAttribute(k, g.attributes[k]);
+      e.setIndex(new THREE.BufferAttribute(new Uint16Array(vozB.slice(o + q.i, o + q.i + q.t * 6)), 1));
+      e.boundingSphere = g.boundingSphere;
+      return e;
+    });
+    return g;
+  })();
+  const mat = (vozM[b + druh] ??= (() => {
+    const m = new THREE.MeshStandardMaterial({ map: vozT, color: barva(b), envMapIntensity: 1.2 });
+    m.onBeforeCompile = q => {
+      q.uniforms.sviti = sviti;
+      q.uniforms.mk = { value: vozN };
+      q.uniforms.kol = { value: new THREE.Vector4(h.kola[0], h.kola[1], h.kola[2], h.r) };
+      q.vertexShader = q.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float dl;varying vec4 vO;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=vec4(position,dl);');
+      q.fragmentShader = q.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec4 vO;uniform float sviti;uniform sampler2D mk;uniform vec4 kol;',
+        )
+        .replace(
+          '#include <map_fragment>',
+          `if(vO.w<1.5&&abs(vO.z)>.42){vec2 d=vec2(min(abs(vO.x-kol.y),abs(vO.x-kol.z)),vO.y-kol.x);if(length(d)<kol.w)discard;}
+vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
+        )
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm.r>.5?.3:0.;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=tx.rgb*sviti*smoothstep(.5,.9,mm.b);');
+    };
+    m.customProgramCacheKey = () => 'vuz5';
+    return m;
+  })());
+  const m = new THREE.Mesh(h.g, mat);
+  m.lodH = h;
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+function profil(b, h, s) {
+  const S = new THREE.Shape();
+  b.forEach(([x, y], i) => (i ? S.lineTo(x, y) : S.moveTo(x, y)));
+  const g = new THREE.ExtrudeGeometry(S, {
+    depth: s - h * 2,
+    bevelEnabled: true,
+    bevelThickness: h,
+    bevelSize: h,
+    bevelSegments: 2,
+    curveSegments: 3,
+  });
+  g.translate(0, 0, -(s - h * 2) / 2);
+  return g.index ? g.toNonIndexed() : g;
+}
+let gK,
+  gPn,
+  gV,
+  gVo,
+  matVuz,
+  poradi = 0;
+const vuzG = {};
+const sviti = { value: 0 };
+function vuz(b, druh) {
+  if (druh == 'auto') druh = ['kombi', 'hatch', 'suv', 'kombi', 'hatch'][poradi++ % 5];
+  if (vozH[druh]) return osobni(b, druh);
+  const klic = b + druh;
+  matVuz ??= (() => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.15 });
+    m.onBeforeCompile = q => {
+      q.uniforms.sviti = sviti;
+      q.vertexShader = q.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float le;varying float vle;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvle=le;');
+      q.fragmentShader = q.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vle;uniform float sviti;')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-min(vle,1.)*.93;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vle>.55&&vle<.9?.35:vle>.95&&vle<1.5?.6:0.;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\nif(vle>1.5)totalEmissiveRadiance+=diffuseColor.rgb*sviti;',
+        );
+    };
+    return m;
+  })();
+  if (!vuzG[klic]) {
+    const o = { p: [], c: [], e: [] },
+      M = new THREE.Matrix4(),
+      d = (g, c, l, ...a) => {
+        lesk = l;
+        dil(o, g, c, ...a, M);
+        lesk = 0;
+      },
+      I = [0, 0, 0, 1, 1, 1];
+    gK ??= new THREE.CylinderGeometry(1, 1, 1, 28).rotateX(Math.PI / 2).toNonIndexed();
+    gPn ??= (() => {
+      const g = new THREE.LatheGeometry(
+        [
+          [0.66, -0.5],
+          [0.93, -0.5],
+          [1, -0.36],
+          [1, 0.36],
+          [0.93, 0.5],
+          [0.66, 0.5],
+        ].map(v => new THREE.Vector2(...v)),
+        28,
+      ).rotateX(Math.PI / 2);
+      return g.index ? g.toNonIndexed() : g;
+    })();
+    const kolo = (x, r, s, w, pl) => {
+      for (const z of [-s, s]) {
+        const v = Math.sign(z);
+        d(gPn, '#141517', 0.2, x, r, z, r, r, w);
+        d(gK, '#1c1e20', 0.2, x, r, z, r * 0.7, r * 0.7, w * 0.5);
+        if (pl) d(gK, '#a9aeb0', 0.7, x, r, z + v * w * 0.34, r * 0.62, r * 0.62, w * 0.2);
+        else
+          for (let i = 0; i < 5; i++) {
+            const a = i * 1.2566,
+              m = new THREE.Matrix4().makeRotationZ(a).setPosition(x, r, z + v * w * 0.36);
+            lesk = 0.97;
+            dil(o, 'k', '#b4b9bc', r * 0.36, 0, 0, r * 0.66, r * 0.19, w * 0.16, m);
+            lesk = 0;
+          }
+        d(gK, '#b4b9bc', 0.97, x, r, z + v * w * 0.36, r * 0.17, r * 0.17, w * 0.24);
+        const R = new THREE.TorusGeometry(0.68, 0.05, 6, 28);
+        d(R.index ? R.toNonIndexed() : R, '#b4b9bc', 0.97, x, r, z + v * w * 0.38, r, r, w * 0.6);
+      }
+    };
+    if (druh == 'kamion') {
+      gV ??= profil(
+        [
+          [4.0, 0.7],
+          [4.0, 3.2],
+          [4.5, 3.45],
+          [5.3, 3.3],
+          [5.95, 2.2],
+          [6.0, 0.6],
+        ],
+        0.08,
+        2.45,
+      );
+      d('k', b, 0.6, -1.4, 2.45, 0, 9.6, 2.75, 2.5);
+      for (let i = 0; i < 12; i++) d('k', '#000000', 0.1, -5.9 + i * 0.82, 2.45, 0, 0.025, 2.7, 2.515);
+      d('k', '#eceeed', 0.6, -1.4, 3.86, 0, 9.65, 0.08, 2.54);
+      d('k', '#33393d', 0.3, -1.4, 0.95, 0, 9.4, 0.25, 2.2);
+      d(gV, '#eceeed', 0.75, ...I);
+      d('k', '#10181d', 0.93, 5.68, 2.65, 0, 0.2, 0.8, 2.15);
+      d('k', '#10181d', 0.93, 5, 2.62, 0, 0.9, 0.62, 2.5);
+      d('k', '#22272a', 0.3, 6.05, 0.75, 0, 0.12, 0.5, 2.4);
+      for (const z of [-0.95, 0.95]) {
+        d('k', '#fdf6d8', 2, 6.1, 0.85, z, 0.06, 0.18, 0.4);
+        d('k', '#8c1512', 2, -6.22, 0.95, z, 0.05, 0.16, 0.45);
+        d('k', '#15191b', 0.4, 5.75, 2.7, z * 1.45, 0.12, 0.75, 0.16);
+      }
+      for (const x of [-5.2, -4, -2.8, 3.3, 5]) kolo(x, 0.5, 1.05, 0.34, 1);
+    } else if (druh == 'vagon') {
+      gVo ??= profil(
+        [
+          [-11.5, 1.0],
+          [-11.5, 3.4],
+          [-11.1, 3.8],
+          [11.1, 3.8],
+          [11.5, 3.4],
+          [11.5, 1.0],
+        ],
+        0.1,
+        2.8,
+      );
+      d(gVo, b, 0.7, ...I);
+      d('k', '#2f6db3', 0.7, 0, 1.55, 0, 23.3, 0.5, 2.88);
+      d('k', '#10181d', 0.93, 0, 2.75, 0, 21, 0.95, 2.87);
+      for (let i = 0; i < 10; i++) d('k', b, 0.7, -10.35 + i * 2.3, 2.75, 0, 0.5, 0.97, 2.89);
+      for (const x of [-10.6, 10.6]) d('k', '#d9b43a', 0.6, x, 2.3, 0, 0.95, 2.2, 2.9);
+      for (const x of [-8.8, -7, 7, 8.8]) kolo(x, 0.45, 0.75, 0.14);
+      d('k', '#8b9092', 0.3, 0, 3.98, 0, 14, 0.25, 1.7);
+    }
+    const g = geo(o.p, { col: o.c, no: o.no });
+    g.setAttribute('le', new THREE.Float32BufferAttribute(o.e, 1));
+    vuzG[klic] = g;
+  }
+  const m = new THREE.Mesh(vuzG[klic], matVuz);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
