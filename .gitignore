@@ -1,4 +1,4 @@
-node_modules
+/node_modules
 web/sim.js
 web/sim.dev.js
 web/index.html
