@@ -167,50 +167,6 @@ function hraPred(q, dt) {
   return u.obj ? Math.min(g0, 9) : g;
 }
 
-// lidé před autem vždy uskočí, srazit je nejde
-function hraUhyb(p, x, z, dt) {
-  p.ux ??= 0;
-  p.uz ??= 0;
-  const h = hra,
-    k = Math.exp(-dt * 0.9);
-  if (h.au) {
-    const [c, n] = vpred(h.r),
-      v = Math.abs(h.vx * c + h.vz * n),
-      zp = h.vx * c + h.vz * n < 0 ? -1 : 1,
-      l = h.au.userData.l / 2,
-      dx = x + p.ux - h.x,
-      dz = z + p.uz - h.z,
-      a = (dx * c + dz * n) * zp,
-      b = dx * n - dz * c,
-      s = b < 0 ? -1 : 1;
-    if (a > -l - 1 && a < l + 1.5 + v * 1.1 && Math.abs(b) < 2.7) {
-      const uv = a < l + 0.5 + v * 0.12 && Math.abs(b) < 1.5,
-        m = uv ? 1.5 - Math.abs(b) : Math.min(2.7 - Math.abs(b), dt * (4 + v * 0.35));
-      p.ux += n * s * m;
-      p.uz -= c * s * m;
-    } else {
-      p.ux *= k;
-      p.uz *= k;
-    }
-  } else if (h.let?.nad > 2.5) {
-    p.ux *= k;
-    p.uz *= k;
-  } else {
-    const dx = x + p.ux - h.px,
-      dz = z + p.uz - h.pz,
-      d = Math.hypot(dx, dz) || 1;
-    if (d < 0.7) {
-      p.ux += (dx / d) * (0.7 - d);
-      p.uz += (dz / d) * (0.7 - d);
-    } else {
-      p.ux *= k;
-      p.uz *= k;
-    }
-  }
-  pozdrav(p, x + p.ux, z + p.uz);
-  return [x + p.ux, z + p.uz];
-}
-
 function autoKrok(dt) {
   const h = hra,
     q = h.au,

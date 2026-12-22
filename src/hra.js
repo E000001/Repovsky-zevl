@@ -291,6 +291,7 @@ function hraKonec() {
   if (!hra) return;
   letKonec();
   konecAkt();
+  zakUklid();
   hra.nab = null;
   ulozInv();
   zab.visible = smyk.visible = false;
@@ -584,7 +585,7 @@ function hraOvladani() {
     if (k == 'Escape') return ((hra.nab = null), panel($('pan').hidden));
     if (!$('pan').hidden) {
       const n = +e.key;
-      if (n >= 1 && n <= 5) hra.nab ? hra.nab(n - 1) : ukol(n - 1);
+      if (n >= 1 && n <= 9) hra.nab ? hra.nab(n - 1) : document.querySelectorAll('#pu [data-u]:not([data-u=v]):not([data-u=x]):not(:disabled)')[n - 1]?.click();
       return;
     }
     if (k == 'KeyL') return letat();

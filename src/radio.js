@@ -239,9 +239,10 @@ function pozdrav(p, x, z) {
     mluvT = 3.4;
     const H = h.let ? LETHL : HLASKY,
       i = (h.hl = (h.hl ?? (Math.random() * 17) | 0) + 1) % H.length;
-    napisBub(bubL, H[i]);
+    const t = h.let ? H[i] : hlaska(p);
+    napisBub(bubL, t);
     bubL.position.set(x, vyska(x, z) + 2, z);
-    rekni(H[i].replace(/Rk/g, 'erk'), lide.indexOf(p) % 2 ? 1.25 : 0.85);
+    rekni(t.replace(/Rk/g, 'erk'), lide.indexOf(p) % 2 ? 1.25 : 0.85);
   }
 }
 function mluvKrok(dt) {

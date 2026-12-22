@@ -8,7 +8,6 @@ function panel(on, t) {
   for (const k in kl) delete kl[k];
   $('pt').textContent = t || 'Projeď se Řepovem';
   $('ph').hidden = !!t;
-  const r = uloz('okruh');
   $('pu').innerHTML =
     (hra?.mise
       ? '<button data-u="x"><b>Zrušit úkol</b></button>'
@@ -16,10 +15,7 @@ function panel(on, t) {
         ? `<button data-u="${hra.posl[1]}" class="zn"><b>${hra.posl[0] ? 'Ještě jednou' : 'Zkusit znovu'}</b></button>`
         : '') +
     '<button data-u="v"><b>Volně po obci</b><span>Bez úkolu, kam chceš.</span></button>' +
-    UKOLY.map(
-      (u, i) =>
-        `<button data-u="${i}"><b>${i + 1}. ${u[0]}</b><span>${u[1]}${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}</span></button>`,
-    ).join('') +
+    ukolySeznam() +
     (hra
       ? '<h3>Volný čas</h3><div class="ka">' +
         MISTA2.map((m, i) => `<button data-m="${i}"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('') +
@@ -44,6 +40,7 @@ function hraHud(dt = 0, X = 0, Z = 0) {
     if (Math.hypot(b.x - X, b.z - Z) < 130) p = 'Přejezd: výstraha, jede vlak';
   }
   if (!p && h.akt?.rada) p = typeof h.akt.rada == 'function' ? h.akt.rada() : h.akt.rada;
+  if (!p && m?.z?.rada) p = m.z.rada() || '';
   if (!p && !h.au && !h.akt && !h.let) {
     const q = h.prom > 0.05 ? null : nejblizsi(),
       b = bodBlizko();
@@ -65,6 +62,8 @@ function hraHud(dt = 0, X = 0, Z = 0) {
           ? 'Let ' + Math.round(h.let.nad) + ' m nad zemí'
           : h.kam && h.nav
             ? 'Cesta, ' + Math.round(h.nav.d[uzelR(X, Z)] / 10) * 10 + ' m'
+            : m?.z
+              ? m.z.stav
             : m
               ? UKOLY[m.i][0] +
                 (m.C.length > 1 ? ' ' + Math.min(m.f + 1, m.C.length) + '/' + m.C.length : '') +
@@ -179,6 +178,7 @@ function mapka(X, Z) {
     x.textBaseline = 'middle';
     x.fillText('S', Math.max(16, Math.min(w - 16, n[0])), Math.max(18, Math.min(w - 18, n[1])));
   }
+  mapaSvet(x, na, te, w);
   if (h.cil) {
     const q = na(...h.cil),
       r = 30,

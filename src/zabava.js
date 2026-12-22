@@ -210,6 +210,7 @@ function zabavaInit() {
     zab.add(s);
     k.y0 = k.position;
     KU.kose[i].p = k.position;
+    KU.kose[i].sit = s;
     pre(x - Math.cos(r) * 0.95, z + Math.sin(r) * 0.95, 0.2);
   });
   // branky
@@ -839,6 +840,7 @@ function kolotoc() {
   });
 }
 function baba() {
+  if (hodina() > 20.4 || hodina() < 7.5) return zprava('Děti už spí, přijď ve dne', 3);
   let t = 50;
   deti.forEach(p => (p.chyt = 0));
   zacni({
@@ -862,7 +864,7 @@ function baba() {
       if (n == 5 || t <= 0 || k2(h.px, h.pz, 91, -56) > 30)
         konecAkt(
           n == 5
-            ? 'Všechny jsi pochytal! Děti chtějí odvetu.' + odmena(hra.babT > 0 ? 10 : 50) + ((hra.babT = 180), '')
+            ? 'Všechny jsi pochytal, zbývalo ' + Math.floor(t) + ' s! Děti chtějí odvetu.' + zapisRekord('baba', Math.floor(t)) + odmena(hra.babT > 0 ? 10 : 50) + ((hra.babT = 180), '')
             : 'Děti vyhrály, chytil jsi ' + n + ' z 5.',
         );
     },
@@ -896,7 +898,9 @@ function basket() {
     b = {};
   let t = 60,
     body = 0,
-    poc = 0;
+    poc = 0,
+    ser = 0,
+    nejs = 0;
   zacni({
     nazev: 'Basket',
     mic: 1,
@@ -907,6 +911,10 @@ function basket() {
     rada: () => (mysl() ? 'Podrž mezerník' : 'Podrž Střela') + ' a pusť v zeleném poli. ' + (mysl() ? 'E' : 'Akce') + ' končí.',
     krok(dt) {
       t -= dt;
+      for (const q of KU.kose) {
+        q.vlni = Math.max(0, (q.vlni || 0) - dt);
+        q.sit.scale.set(1 + 0.25 * q.vlni * Math.sin(q.vlni * 22), 1 + 0.55 * q.vlni * Math.cos(q.vlni * 19), 1 + 0.25 * q.vlni * Math.sin(q.vlni * 22));
+      }
       const h = hra,
         sm_ = p => Math.cos(Math.atan2(-(p.p.z - h.pz), p.p.x - h.px) - h.cr),
         k = (this.kos = kl.Space && this.kos ? this.kos : KU.kose.slice().sort((p, q) => sm_(q) - sm_(p))[0]),
@@ -938,7 +946,8 @@ function basket() {
             dz = (k.p.z - h.pz) / D,
             ok = Math.abs(v - cil) < Math.max(0.032, 0.075 - D * 0.003),
             q = ok ? 0 : e + Math.sign(e) * 0.12,
-            T = 0.62 + D * 0.055,
+            // vyšší oblouk, z dálky delší let
+            T = 0.8 + D * 0.048,
             tx = k.p.x + dx * q,
             tz = k.p.z + dz * q,
             y0 = vyska(h.px, h.pz) + 2.05;
@@ -954,6 +963,10 @@ function basket() {
             ok,
             hot: 0,
           });
+          b.cis = Math.abs(v - cil) < 0.022;
+          // výskok při střele
+          h.vy = 2.5;
+          h.vys = 0.01;
           zv('bum', 4);
         }
       } else {
@@ -964,7 +977,7 @@ function basket() {
         p.x += b.vx * dt;
         p.y += b.vy * dt;
         p.z += b.vz * dt;
-        m.rotation.x += dt * 6;
+        m.rotation.x -= dt * 9;
         const g = vyska(p.x, p.z) + 0.12,
           d = k2(p.x, p.z, b.k.p.x, b.k.p.z);
         if (!b.hot && b.vy < 0 && y1 >= b.k.p.y && p.y < b.k.p.y + 0.06) {
@@ -974,16 +987,23 @@ function basket() {
             p.z = b.k.p.z;
             b.vx = b.vz = 0;
             b.vy = -2;
-            const z = b.D > 6.25 ? 3 : 2;
+            ser++;
+            nejs = Math.max(nejs, ser);
+            const z = (b.D > 6.25 ? 3 : 2) + (ser > 2 ? 1 : 0) + (b.cis ? 1 : 0);
             body += z;
+            b.k.vlni = 1;
             zv('cil');
-            zprava(z == 3 ? 'Trojka!' : 'Koš!', 1.5);
+            zprava((b.D > 6.25 ? 'Trojka!' : 'Koš!') + (b.cis ? ' Čistě do síťky.' : '') + (ser > 2 ? ' Série ' + ser + '!' : '') + ' +' + z, 1.6);
           } else if (d < 0.75) {
             b.vx *= -0.5;
             b.vz *= -0.5;
             b.vy = 2.4;
             zv('bum', 4);
-            zprava('Obroučka', 1);
+            zprava('Obroučka' + (ser > 2 ? ', konec série' : ''), 1);
+            ser = 0;
+          } else {
+            if (ser > 2) zprava('Vedle, konec série', 1);
+            ser = 0;
           }
         }
         if (p.y < g) {
@@ -994,8 +1014,8 @@ function basket() {
         }
         if (b.t > 2.1) b.let = 0;
       }
-      this.stav = body + ' b., ' + Math.ceil(t) + ' s';
-      if (t <= 0 || k2(h.px, h.pz, ...KU.c) > 32) konecAkt('Basket: ' + body + ' bodů z ' + poc + ' hodů.' + odmena(body * 5));
+      this.stav = body + ' b.' + (ser > 1 ? ' ×' + ser : '') + ', ' + Math.ceil(t) + ' s';
+      if (t <= 0 || k2(h.px, h.pz, ...KU.c) > 32) konecAkt('Basket: ' + body + ' bodů z ' + poc + ' hodů, nejdelší série ' + nejs + '.' + zapisRekord('basket', body) + odmena(body * 5));
     },
   });
 }
@@ -1004,7 +1024,8 @@ function fotbal() {
     m = koule_[0],
     sk = [0, 0];
   let t = 90,
-    pau = 1;
+    pau = 1,
+    rad_ = 0;
   const h = hra,
     roz = () => {
       Object.assign(b, { u: 0, v: 0, y: 0.11, U: 0, V: 0, Y: 0 });
@@ -1027,7 +1048,7 @@ function fotbal() {
       h.px = x;
       h.pz = z;
       h.pr = h.cr = Math.atan2(-HR.a[1], HR.a[0]);
-      pau = 1;
+      pau = 1.5;
     };
   hraci.forEach(p => (p.visible = true));
   roz();
@@ -1039,6 +1060,12 @@ function fotbal() {
   };
   zacni({
     nazev: 'Fotbálek',
+    strel(u, v, U, V, Y) {
+      b.u = u;
+      b.v = v;
+      this.cd = 0.6;
+      kop(U, V, Y);
+    },
     mic: 1,
     znovu: fotbal,
     nedohral() {
@@ -1046,13 +1073,27 @@ function fotbal() {
     },
     rada: () =>
       'Míč vedeš tělem, ' +
-      (mysl() ? 'mezerník střílí' : 'Střela pálí') +
-      ' na branku před tebou. ' +
+      (mysl() ? 'podrž mezerník a pusť' : 'podrž Střelu a pusť') +
+      ', čím déle, tím větší rána. ' +
       (mysl() ? 'E' : 'Akce') +
       ' končí.',
     krok(dt) {
       pau -= dt;
+      rad_ = Math.max(0, rad_ - dt);
       if (pau <= 0) t -= dt;
+      // nabíjení střely: poslední síla platí ještě chvilku, než míč doběhne k noze
+      if (kl.Space) this.s = Math.min(1, (this.s || 0) + dt * 1.5);
+      else if (this.s) {
+        this.pal = Math.max(0.15, this.s);
+        this.pt = 0.35;
+        this.s = 0;
+      }
+      if ((this.pt = (this.pt || 0) - dt) < 0) this.pal = 0;
+      $('sila').hidden = !this.s;
+      if (this.s) {
+        $('sila').style.setProperty('--v', this.s * 100 + '%');
+        $('sila').style.setProperty('--c', '72%');
+      }
       let [u, v] = zHr(h.px, h.pz);
       const u1 = clamp(u, -HR.l + 0.4, HR.l - 0.4),
         v1 = clamp(v, -HR.w, HR.w);
@@ -1067,13 +1108,17 @@ function fotbal() {
         D = Math.hypot(b.u - u, b.v - v);
       this.cd = (this.cd || 0) - dt;
       if (pau <= 0) {
-        if (D < 1.6 && kl.Space && this.cd <= 0) {
-          const gu = HR.l - u,
-            gv = nah(-1.1, 1.1) - v,
+        if (D < 1.7 && this.pal && this.cd <= 0) {
+          // míří se tělem, hra jen trochu pomůže; přepálená střela jde nad
+          const sp = this.pal,
+            gu = HR.l - u,
+            gv = clamp(v + (fu > 0.2 ? (fv / fu) * (HR.l - u) : 0), -1.35, 1.35) - v,
             l = Math.hypot(gu, gv),
             x = fu * 0.62 + (gu / l) * 0.38,
             y = fv * 0.62 + (gv / l) * 0.38;
-          kop(x * 17, y * 17, nah(1, 3.4));
+          const F = 10 + sp * 11;
+          kop(x * F, y * F, 0.8 + sp * 2.6 + (sp > 0.93 ? 2.2 : 0));
+          this.pal = 0;
           this.cd = 0.6;
         } else if (D < 0.85 && b.y < 0.8 && this.cd <= 0) {
           const s = Math.max(1.2, h.v * 1.22);
@@ -1092,6 +1137,18 @@ function fotbal() {
             tu = p.tym * -19.6;
             tv = clamp(b.v * 0.35, -1.3, 1.3);
             s = 3.4;
+            // letí střela: po krátké reakci skočí tam, kudy míč projde
+            const vb = -p.tym * b.U,
+              T = vb > 3 ? (HR.l + p.tym * b.u) / vb : 9;
+            if (T < 1) {
+              p.re = (p.re || 0) + dt;
+              if (p.re > 0.2) {
+                tv = clamp(b.v + b.V * T, -1.6, 1.6);
+                s = 5.4;
+                if (Math.abs(tv - p.v) > 0.35 && T < 0.6) p.sk = 0.5;
+              }
+            } else p.re = 0;
+            p.sk = Math.max(0, (p.sk || 0) - dt);
           } else if (N.includes(p) && !(p.tym == 1 && D < 2)) {
             tu = b.u - p.tym * 0.35;
             tv = b.v;
@@ -1118,14 +1175,24 @@ function fotbal() {
             }
           p.u += p.U * dt;
           p.v += p.V * dt;
+          const pu = p.u - u,
+            pv = p.v - v,
+            pr = Math.hypot(pu, pv) || 0.01;
+          if (pr < 0.75) {
+            p.u = u + (pu / pr) * 0.75;
+            p.v = v + (pv / pr) * 0.75;
+          }
           p.cd -= dt;
           if (p.cd <= 0 && b.y < 1.6 && Math.hypot(p.u - b.u, p.v - b.v) < (p.gol ? 0.95 : 0.75)) {
             p.cd = 0.55;
             const g = p.tym * HR.l - p.u,
               gl = Math.abs(g);
             if (p.gol) {
-              if (Math.random() < 0.78) kop(p.tym * nah(8, 12), nah(-7, 7), 2.5);
-              else p.cd = 0.9;
+              // prudkou střelu neudrží vždycky
+              if (Math.random() < clamp(1.35 - Math.hypot(b.U, b.V) * 0.043, 0.35, 0.9)) {
+                kop(p.tym * nah(8, 12), nah(-7, 7), 2.5);
+                if (p.tym < 0) zprava('Brankář to má', 1);
+              } else p.cd = 0.9;
             } else if (gl < (p.tym == 1 ? 9 : 12)) kop(p.tym * nah(10, 14), ((nah(-2.2, 2.2) - p.v) / gl) * 12, nah(0.3, 2.5));
             else if (Math.random() < 0.25) {
               const w = p.tym == 1 ? { u, v } : pol.find(q => q.tym == p.tym && q !== p);
@@ -1156,7 +1223,10 @@ function fotbal() {
             const g = b.u > 0 ? 0 : 1;
             sk[g]++;
             zv(g ? 'bum' : 'cil', 9);
-            zprava(g ? 'Gól soupeře' : 'GÓÓÓL!', 2);
+            zprava(g ? 'Gól soupeře' : ['GÓÓÓL!', 'Pod víko! GÓÓL!', 'Je tam! GÓL!'][(Math.random() * 3) | 0], 2);
+            if (!g) h.tres = 0.25;
+            rad_ = 1.5;
+            this.kdo = g ? -1 : 1;
             roz();
           } else {
             b.u = Math.sign(b.u) * HR.l;
@@ -1167,11 +1237,20 @@ function fotbal() {
       for (const p of hraci) {
         const [x, z] = doHr(p.u, p.v),
           s = Math.hypot(p.U, p.V);
-        p.f += dt * s * 2.7;
+        p.f += dt * krokFaze(s, p.am || 0.5, s > 3 ? 1 : 0);
         p.am = (p.am || 0) + ((s > 0.4 ? 1 : 0) - (p.am || 0)) * Math.min(1, dt * 8);
         p.position.set(x, vyska(x, z) + 0.05, z);
         if (s > 0.4) p.rotation.y = Math.atan2(-(p.U * HR.a[1] + p.V * HR.a[0]), p.U * HR.a[0] - p.V * HR.a[1]);
-        p.hyb(p.f, p.am, s > 3 ? 1 : 0);
+        const slavi = rad_ > 0 && p.tym === this.kdo && !p.gol,
+          sk = p.gol ? (p.sm = (p.sm || 0) + ((p.sk > 0 ? 1 : 0) - (p.sm || 0)) * Math.min(1, dt * 12)) : 0;
+        if (p.gol && s < 0.4) p.rotation.y = Math.atan2(-(m.position.z - z), m.position.x - x);
+        // robinzonáda: naklopí se za míčem
+        const bo = Math.sign(p.V || 1) * Math.sign(HR.a[0] * Math.cos(p.rotation.y) - HR.a[1] * Math.sin(p.rotation.y));
+        p.rotation.order = 'YXZ';
+        p.rotation.x = sk * 0.95 * bo;
+        if (sk > 0.05) p.position.y += sk * 0.25;
+        if (slavi) p.position.y += Math.abs(Math.sin(rad_ * 9)) * 0.2;
+        p.hyb(p.f, slavi || sk > 0.3 ? 2 : p.am, s > 3 ? 1 : 0);
       }
       const [x, z] = doHr(b.u, b.v);
       m.position.set(x, vyska(x, z) + b.y + 0.05, z);
@@ -1184,6 +1263,7 @@ function fotbal() {
           'Fotbálek ' +
             sk.join(':') +
             (w ? ', výhra!' : sk[0] == sk[1] ? ', remíza.' : ', prohra.') +
+            zapisRekord('fotbal', sk[0]) +
             odmena(sk[0] * 30 + (w ? 150 : 0)),
         );
       }
@@ -1196,8 +1276,9 @@ let this_;
 function bodBlizko() {
   const h = hra,
     x = h.px,
-    z = h.pz,
-    B = [
+    z = h.pz;
+  if (h.mise?.z) return null;
+  const B = [
       [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
       [...HOSP, 3, 'na pivko na Radnici', hospoda, 1],
     ];
@@ -1274,14 +1355,30 @@ function zabavaKrok(dt, X, Z) {
     for (const g of houp) g.rotation.x = g.a;
     kolo_.v *= Math.exp(-dt * 0.12);
     kolo_.rotation.y += kolo_.v * dt;
+    const spi = hodina() > 20.4 || hodina() < 7.5;
     deti.forEach((p, i) => {
+      p.visible = !spi || !!a?.baba;
+      if (!p.visible) return;
+      for (const q of deti)
+        if (q !== p) {
+          const e = k2(p.x, p.z, q.x, q.z) || 0.01;
+          if (e < 0.55) {
+            const k = Math.min(0.55 - e, dt * 2) / e,
+              x = p.x + (p.x - q.x) * k,
+              z = p.z + (p.z - q.z) * k;
+            if (volno(x, z)) {
+              p.x = x;
+              p.z = z;
+            }
+          }
+        }
       p.t = (p.t || 0) - dt;
       let tx = p.tx ?? p.x,
         tz = p.tz ?? p.z,
         s = 1.9;
       const d = k2(p.x, p.z, X, Z);
       if (a?.baba && !p.chyt) {
-        s = 4.1 + i * 0.22;
+        s = 4.7 + i * 0.3;
         if (d < 8) {
           let u = (p.x - X) / (d || 1),
             v = (p.z - Z) / (d || 1);
@@ -1324,7 +1421,7 @@ function zabavaKrok(dt, X, Z) {
         p.r += uhel(Math.atan2(-dz, dx) - p.r) * Math.min(1, dt * 8);
       }
       p.am += ((v ? 1 : 0) - p.am) * Math.min(1, dt * 8);
-      p.f += dt * v * (v > 3 ? 3.6 : 5.6);
+      p.f += (dt * krokFaze(v, p.am, v > 3 ? 1 : 0)) / 0.7;
       p.position.set(p.x, vyska(p.x, p.z) + (p.chyt ? Math.abs(Math.sin(h.dech * 5 + i)) * 0.18 : 0), p.z);
       p.rotation.y = p.r;
       p.hyb(p.f, p.am, v > 3 ? 1 : 0);

@@ -37,18 +37,18 @@ function postavaG(typ, lod) {
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(postB.slice(k + o.i, k + o.i + o.t * 6)), 1));
   return g;
 }
-// iA: fáze kroku, stav (0 stojí, 1 jde, 2 ruce nahoru, 3+ mává, záporné sedí), běh, dech
+// iA: fáze kroku, stav (0 stojí, 1 jde, 2 ruce nahoru, 3+ mává, záporné sedí), běh + otočení hlavy (viz hlava() v chuze.js), dech
 const OHYB = `attribute vec4 va,vb,iA;uniform vec2 kk[6];
 void tocZ(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.xy-=s;p.xy=vec2(c*p.x-q*p.y,q*p.x+c*p.y)+s;n.xy=vec2(c*n.x-q*n.y,q*n.x+c*n.y);}
 void tocX(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.zy-=s;p.zy=vec2(c*p.z-q*p.y,q*p.z+c*p.y)+s;n.zy=vec2(c*n.z-q*n.y,q*n.z+c*n.y);}
 void tocY(inout vec3 p,inout vec3 n,float a){float c=cos(a),q=sin(a);p.xz=vec2(c*p.x+q*p.z,c*p.z-q*p.x);n.xz=vec2(c*n.x+q*n.z,c*n.z-q*n.x);}
-void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.5,iA.y)*(1.-mv),am=mv>.5?iA.y-3.:max(iA.y,0.)*(1.-up),se=max(-iA.y,0.),be=iA.z,kr=am*(.44+.34*be),sg=vb.w>.5?clamp(-p.z/.06,-1.,1.):p.z<0.?1.:-1.,st=1.-min(1.,am+se);
- float K=se*1.35+am*(.09+(.70+.75*be)*max(0.,cos(f)*sg)),H=kr*sin(f)*sg+am*(.05+.12*be)+se*1.5;
+void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.5,iA.y)*(1.-mv),am=mv>.5?iA.y-3.:max(iA.y,0.)*(1.-up),se=max(-iA.y,0.),hq=floor(iA.z/2.),be=iA.z-2.*hq,hy=hq>0.?hq/50.-1.5:0.,sf=asin(.95*sin(f))/1.2532,kr=am*(.44+.34*be),sg=vb.w>.5?clamp(-p.z/.06,-1.,1.):p.z<0.?1.:-1.,st=1.-min(1.,am+se);
+ float K=se*1.35+am*(.09+(.70+.75*be)*max(0.,cos(f)*sg)),H=kr*sf*sg+am*(.05+.12*be)+se*1.5;
  tocZ(p,n,kk[0],va.z*clamp((K-H)*.7,-.6,.8));tocZ(p,n,kk[1],-va.y*K);tocZ(p,n,kk[2],va.x*H);
- if(vb.x>0.){tocZ(p,n,kk[3],vb.y*(.12+.16*am+1.15*be+se*.75+up*.2+(sg>0.?mv*.5:0.)));tocZ(p,n,kk[4],vb.x*(-am*(.40+.3*be)*sin(f)*sg+.015*iA.w+se*.5+up*2.45+(sg>0.?mv*(2.5+am*.4*sin(f)):0.)));if(mv>.5&&sg>0.)tocX(p,n,vec2(-.17,kk[4].y),vb.x*(.12+.14*sin(f*2.2+iA.w*3.)));}
- float tr=1.-va.x,vy=smoothstep(kk[2].y,kk[4].y,p.y)*tr;tocY(p,n,-am*(.10+.05*be)*sin(f)*vy+va.w*(am*.09*sin(f)+st*.28*sin(iA.w*.9+f)));
- tocZ(p,n,kk[2],tr*(-.035*am-.13*be));tocZ(p,n,kk[5],va.w*(.03*am+.1*be+st*.03*iA.w));p.z+=st*.012*sin(iA.w*.7+f)*smoothstep(0.,kk[2].y,p.y);p.y+=.004*iA.w*vy;
- p.y-=kk[2].y*.9*(1.-cos(kr*sin(f)))-.03*be*abs(cos(f));}`;
+ if(vb.x>0.){tocZ(p,n,kk[3],vb.y*(.12+.16*am+1.15*be+se*.45+up*.2+(sg>0.?mv*.5:0.)));tocZ(p,n,kk[4],vb.x*(-am*(.40+.3*be)*sin(f)*sg+.015*iA.w+se*.32+up*2.45+(sg>0.?mv*(2.5+am*.4*sin(f)):0.)));if(mv>.5&&sg>0.)tocX(p,n,vec2(-.17,kk[4].y),vb.x*(.12+.14*sin(f*2.2+iA.w*3.)));}
+ float tr=1.-va.x,vy=smoothstep(kk[2].y,kk[4].y,p.y)*tr;tocY(p,n,-am*(.10+.05*be)*sin(f)*vy+va.w*(am*.09*sin(f)+hy+st*.28*sin(iA.w*.9+f)*max(0.,1.-abs(hy)*4.)));
+ tocZ(p,n,kk[2],tr*(-.035*am-.13*be));tocZ(p,n,kk[5],va.w*(.03*am+.1*be+st*.03*iA.w));p.z+=st*.022*sin(iA.w*.7+f)*smoothstep(0.,kk[2].y,p.y);p.y+=.004*iA.w*vy;
+ p.y-=kk[2].y*.9*(1.-cos(kr*sf))-.03*be*abs(cos(f));}`;
 function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
   typ = TYPY(typ);
   if (mobil || !kvL) lod = 1;
@@ -89,7 +89,7 @@ else diffuseColor=vec4(tx.rgb,1.);`,
             'float roughnessFactor=vM<.5?.12:vM>2.5&&vM<3.5?.58:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava4';
+      m.customProgramCacheKey = () => 'postava5';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
@@ -100,7 +100,7 @@ else diffuseColor=vec4(tx.rgb,1.);`,
           .replace('#include <common>', '#include <common>\n' + OHYB)
           .replace('#include <begin_vertex>', 'vec3 transformed=position,nn=vec3(0.,1.,0.);postoj(transformed,nn);');
       };
-      m.customProgramCacheKey = () => 'postavaD4';
+      m.customProgramCacheKey = () => 'postavaD5';
       return m;
     })());
   const z = (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
@@ -207,7 +207,7 @@ function provozInit() {
         s: Math.random() * 300,
         v: v * (0.85 + Math.random() * 0.3),
         k: i % 2 ? 1 : -1,
-        o: (Math.random() - 0.5) * 0.9,
+        o: 0.2 + (i % 3) * 0.12,
       });
   };
   L('kraj2', 9, 'chod2');
@@ -217,15 +217,8 @@ function provozInit() {
   L(null, 4, 'nabr');
   L('east9', 3, 'east9');
   L(null, 14, 'naves', 0.7);
-  const N = D.naves;
-  lide.forEach((p, i) => {
-    if (p.n == 'naves') {
-      p.b = N;
-      p.a = N[(i * 5) % N.length];
-      p.c = N[(i * 11 + 3) % N.length];
-      p.f = Math.random();
-    }
-  });
+  // kdo nemá v Dnes svou trasu, žije v obci podle hodin (obyvatele.js)
+  for (const p of lide) p.volny = p.n == 'naves' ? 1 : 0;
   lide.forEach((p, i) => {
     p.h = 0.95 + ((i * 7) % 5) * 0.025;
   });
@@ -304,67 +297,5 @@ function krok(dt, ted) {
     q.position.set(b.x + Math.sin(b.r) * o, b.y + 0.05, b.z + Math.cos(b.r) * o);
     q.rotation.y = b.r + (u.dir < 0 ? Math.PI : 0);
   }
-  let kn = 0;
-  lide.forEach((p, i) => {
-    let x,
-      y,
-      z,
-      ok = provoz,
-      kr = false,
-      sm = 0,
-      jde = 1;
-    if (p.n == 'naves') {
-      ok = ok && navrh;
-      p.f += (dt * p.v) / Math.max(2, Math.hypot(p.c[0] - p.a[0], p.c[1] - p.a[1]));
-      if (p.f > 1 + (i % 4) * 0.8) {
-        p.a = p.c;
-        p.c = p.b[(Math.random() * p.b.length) | 0];
-        p.f = 0;
-      }
-      const f = Math.min(1, p.f);
-      jde = p.f < 1 ? 1 : 0;
-      sm = Math.atan2(-(p.c[1] - p.a[1]), p.c[0] - p.a[0]);
-      x = p.a[0] + (p.c[0] - p.a[0]) * f;
-      z = p.a[1] + (p.c[1] - p.a[1]) * f;
-      y = vyska(x, z) + 0.14;
-    } else {
-      const n = navrh ? p.n : p.d;
-      if (!n) ok = false;
-      const t = cesty[n || p.n];
-      p.s += p.v * p.k * dt;
-      if (p.s > t.L) {
-        p.s = t.L;
-        p.k = -1;
-      }
-      if (p.s < 0) {
-        p.s = 0;
-        p.k = 1;
-      }
-      const b = bod(t, p.s);
-      sm = b.r + (p.k < 0 ? Math.PI : 0);
-      x = b.x + Math.sin(b.r) * p.o;
-      z = b.z + Math.cos(b.r) * p.o;
-      y = b.y + (navrh ? 0.14 : 0);
-      kr = ok && /^kraj/.test(n);
-    }
-    if (hra) [x, z] = hraUhyb(p, x, z, dt);
-    const m = davy[i % POSTAVY],
-      k = (i / POSTAVY) | 0;
-    p.am = (p.am ?? jde) + (jde - (p.am ?? jde)) * Math.min(1, dt * 6);
-    O3.rotation.set(0, sm, 0, 'YXZ');
-    O3.scale.setScalar(ok ? p.h : 0);
-    O3.position.set(x, y, z);
-    O3.updateMatrix();
-    m.setMatrixAt(k, O3.matrix);
-    m.iA.setXYZW(k, ted * p.v * 4 + i, p.mav ? 3 + p.am : p.am, 0, Math.sin(ted * 1.7 + i));
-    O3.rotation.set(0, 0, 0);
-    O3.scale.setScalar(kr ? 1 : 0);
-    O3.position.set(x, y + 0.2, z);
-    O3.updateMatrix();
-    krouzky.setMatrixAt(i, O3.matrix);
-  });
-  for (const q of davy) {
-    q.instanceMatrix.needsUpdate = q.iA.needsUpdate = true;
-  }
-  krouzky.instanceMatrix.needsUpdate = true;
+  lideKrok(dt, ted);
 }

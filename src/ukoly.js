@@ -6,13 +6,17 @@ function ukol(i) {
     panel(false);
     return zprava('Pil jsi, řídit nemůžeš. Vyspi se na Rku.', 5);
   }
+  if (!UKOLY[i] || zamceno(i)) return;
   letKonec();
   konecAkt();
+  zakUklid();
+  h.album = null;
   h.kam = null;
   h.doj = 0;
   h.posl = null;
   panel(false);
   h.nar = 0;
+  if (i > 4) return zakStart(i);
   if (h.au && h.au !== moje) vystup(true);
   if (!h.au) nastup(moje);
   const starty = [
@@ -128,8 +132,15 @@ function rozestav(x, z) {
 function ukolKrok(dt, X, Z) {
   const h = hra,
     m = h.mise;
+  if (dt > 0) {
+    casKrok(dt);
+    napovedaKrok(dt, X, Z);
+    if (m && h.prom > 0.05) return konecUkolu(false, 'Pil jsi, zakázku dodělá někdo střízlivý.');
+  }
+  if (zakA && zakA !== m) zakUklid();
   maj.visible = !!m;
   balik.visible = m?.i == 0;
+  if (m?.z) return zakKrok(dt, X, Z);
   if (!m && h.kam) {
     const [x, z] = h.kam;
     maj.visible = true;
@@ -213,7 +224,9 @@ function ukolKrok(dt, X, Z) {
 
 function konecUkolu(ok, t) {
   const h = hra,
-    m = h.mise;
+    m = h.mise,
+    pred = povest();
+  let t2 = '';
   m.vyd = Math.max(0, m.vyd);
   h.doj = ok && m.i == 1;
   if (h.doj) rozestav(...h.cil);
@@ -223,7 +236,19 @@ function konecUkolu(ok, t) {
     h.pen += m.vyd;
     uloz('kc', h.pen);
     h.hotovo = (h.hotovo || 0) + 1;
+    const hv = m.hv ?? hvezdy(m, h.nar || 0),
+      n = hv > (postup.hv[m.i] || 0);
+    if (n) postup.hv[m.i] = hv;
+    postup.hot[m.i] = (postup.hot[m.i] || 0) + 1;
+    t2 = `<p class="nt hv">${hvezdicky(hv)}${hv < 3 ? (n ? '' : ' Nejlepší ' + hvezdicky(postup.hv[m.i])) : ' Na plný počet!'}</p>`;
+    const z = postupZmena(pred);
+    if (z) t2 += `<p class="nt">${z}</p>`;
+    if (m.z?.dal) t2 += `<p class="nt">${m.z.dal}</p>`;
+    if (m.al) t2 += '<div id="album"></div>';
   }
+  zakUklid();
   h.posl = [ok, m.i];
   panel(true, (ok ? 'Hotovo. ' : 'Nevyšlo to. ') + t + (ok ? ' +' + kc(m.vyd) : ''));
+  if (t2) $('pu').insertAdjacentHTML('afterbegin', t2);
+  if (m.al) doplnAlbum();
 }

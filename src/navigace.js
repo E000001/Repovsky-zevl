@@ -164,6 +164,7 @@ function smerKrok(dt, X, Z) {
   const a = Math.abs(u);
   txt('smert', acc > 950 ? (acc / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(5, Math.round(acc / 5) * 5) + ' m');
   const m_ = h.mise,
+    zs = m_?.z?.smer,
     j = m_?.i,
     f = m_ ? m_.f + 1 : 0,
     ka = h.kam && MISTA2.find(q => q[2] === h.kam[0]);
@@ -171,6 +172,8 @@ function smerKrok(dt, X, Z) {
     'smerp',
     a > 2.3
       ? 'Otoč se'
+      : zs
+      ? zs[0]
       : j == 0 || j == 1
         ? 'Zastav v kruhu'
         : j == 3
@@ -183,7 +186,9 @@ function smerKrok(dt, X, Z) {
   );
   txt(
     'smern',
-    m_
+    zs
+      ? zs[1]
+      : m_
       ? [
           'Doruč balík ' + f + ' z ' + m_.C.length,
           m_.f ? 'Odvez je na hřiště' : 'Vyzvedni tři lidi',
