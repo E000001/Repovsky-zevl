@@ -6,6 +6,12 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Souřadnice: x východ, y výška, z jih, metry. Sever −z. Směr r: vpřed = (cos r, −sin r).
 - `sim` na window je rozhraní pro testy. `hra` je stav hry, `kl` klávesy, `KV[kvL]` úroveň kvality.
 - InstancedMesh v r147 má frustumCulled=false.
+## Zvuk (`src/zvuk.js`, `src/radio.js`)
+- Vše je syntéza ve Web Audio. `zvukKrok` čte stav hry každý snímek (auto, kroky podle `h.faze`, peníze, let, míče, houpačky, vlak), takže většina dějů zní sama.
+- Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.
+- `h.blik` = 1, −1 nebo 0 ovládá blinkr; dokud není nastavené, cvaká sám při pomalém delším zatáčení.
+- Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.
+- `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
 ## Pravidla
 - Snímky Mapy.com Panorama (../data/most, ../data/naves, ../data/fasady; © Seznam.cz) jsou jen předloha pro oči. Do hry, do `web/` ani do gitu nesmí. Do hry jen vlastní výtvor nebo CC0 / ČÚZK CC BY 4.0, zdroj zapiš.
 - Klíč k api.mapy.com přidává proxy sama. Nikdy ho nehledej a nikam nepiš.

@@ -574,6 +574,7 @@ const PROM = () =>
   KOUR = () => hra.kouri > 0;
 function napij(d) {
   hra.prom += d;
+  zv(d < 0.3 ? 'pivo' : 'panak');
   if (hra.prom > 2.6) okno();
 }
 function okno() {
