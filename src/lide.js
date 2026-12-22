@@ -182,21 +182,26 @@ function provozInit() {
     }
   }
   const C = ['#b8322a', '#e9ebea', '#2f5f8f', '#7d868a', '#23292c', '#d98a2b', '#4d7a4a'];
-  const pr = (t, dir, n, v, ka) => {
+  // zvl: poslední vůz řady je zvláštní [druh, barva, délka]
+  const pr = (t, dir, n, v, ka, zvl) => {
     for (let i = 0; i < n; i++) {
       const k = ka && i % ka == 0,
-        q = vuz(k ? ['#2f5f8f', '#d9dcda'][i % 2] : C[(i * 3 + dir + 2) % 7], k ? 'kamion' : 'auto');
-      q.userData = { t, dir, s: ((i + 0.4) * t.L) / n, v: 0, v0: v * (0.9 + (i % 3) * 0.08), l: k ? 12 : 4.5 };
+        jine = i == n - 1 && zvl,
+        q = vuz(
+          jine ? zvl[1] : k ? ['#2f5f8f', '#a8322c'][i % 2] : C[(i * 3 + dir + 2) % 7],
+          jine ? zvl[0] : k ? 'kamion' : 'auto',
+        );
+      q.userData = { t, dir, s: ((i + 0.4) * t.L) / n, v: 0, v0: v * (0.9 + (i % 3) * 0.08), l: jine ? zvl[2] : k ? 12 : 4.5 };
       scene.add(q);
       auta.push(q);
     }
   };
-  pr(s3, 1, 7, 13, 4);
+  pr(s3, 1, 7, 13, 4, ['bus', '#2f6db3', 11]);
   pr(s3, -1, 8, 13, 5);
   pr(cesty.s1, 1, 9, 20, 3);
   pr(cesty.s1, -1, 8, 20, 4);
   pr(cesty.vych, 1, 1, 8, 0);
-  pr(cesty.vych, -1, 1, 8, 0);
+  pr(cesty.vych, -1, 1, 8, 0, ['traktor', '#b8322a', 4.6]);
   vlak = [0, 1, 2].map(i => vuz(i ? '#e2e6e4' : '#2f6db3', 'vagon'));
   vlak.forEach(v => scene.add(v));
   const L = (d, n, t, v = 1.3) => {

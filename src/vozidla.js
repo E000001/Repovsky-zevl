@@ -3,6 +3,7 @@
 const vozM = {};
 let vozH, vozB, vozT, vozN;
 // osobní auta z vozy.py: síť, výkres karoserie a maska (R lak, G lesk, B svítí)
+// t, m: výkresy a masky podle atlasu ('' osobní auta, '2' kamion a autobus, '3' traktor)
 async function vozyNacti(b, t, m) {
   vozB = await b.arrayBuffer();
   const n = new DataView(vozB).getUint32(0, true);
@@ -35,29 +36,21 @@ function osobni(b, druh) {
     return g;
   })();
   const mat = (vozM[b + druh] ??= (() => {
-    const m = new THREE.MeshStandardMaterial({ map: vozT, color: barva(b), envMapIntensity: 1.2 });
+    const m = new THREE.MeshStandardMaterial({ map: vozT[h.a || ''], color: barva(b), envMapIntensity: 1.2 });
     m.onBeforeCompile = q => {
       q.uniforms.sviti = sviti;
-      q.uniforms.mk = { value: vozN };
-      q.uniforms.kol = { value: new THREE.Vector4(h.kola[0], h.kola[1], h.kola[2], h.r) };
-      q.vertexShader = q.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float dl;varying vec4 vO;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=vec4(position,dl);');
+      q.uniforms.mk = { value: vozN[h.a || ''] };
       q.fragmentShader = q.fragmentShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nvarying vec4 vO;uniform float sviti;uniform sampler2D mk;uniform vec4 kol;',
-        )
+        .replace('#include <common>', '#include <common>\nuniform float sviti;uniform sampler2D mk;')
         .replace(
           '#include <map_fragment>',
-          `if(vO.w<1.5&&abs(vO.z)>.42){vec2 d=vec2(min(abs(vO.x-kol.y),abs(vO.x-kol.z)),vO.y-kol.x);if(length(d)<kol.w)discard;}
-vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
+          `vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm.r>.5?.3:0.;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=tx.rgb*sviti*smoothstep(.5,.9,mm.b);');
     };
-    m.customProgramCacheKey = () => 'vuz5';
+    m.customProgramCacheKey = () => 'vuz6';
     return m;
   })());
   const m = new THREE.Mesh(h.g, mat);
@@ -81,7 +74,6 @@ function profil(b, h, s) {
 }
 let gK,
   gPn,
-  gV,
   gVo,
   matVuz,
   poradi = 0;
@@ -152,34 +144,7 @@ function vuz(b, druh) {
         d(R.index ? R.toNonIndexed() : R, '#b4b9bc', 0.97, x, r, z + v * w * 0.38, r, r, w * 0.6);
       }
     };
-    if (druh == 'kamion') {
-      gV ??= profil(
-        [
-          [4.0, 0.7],
-          [4.0, 3.2],
-          [4.5, 3.45],
-          [5.3, 3.3],
-          [5.95, 2.2],
-          [6.0, 0.6],
-        ],
-        0.08,
-        2.45,
-      );
-      d('k', b, 0.6, -1.4, 2.45, 0, 9.6, 2.75, 2.5);
-      for (let i = 0; i < 12; i++) d('k', '#000000', 0.1, -5.9 + i * 0.82, 2.45, 0, 0.025, 2.7, 2.515);
-      d('k', '#eceeed', 0.6, -1.4, 3.86, 0, 9.65, 0.08, 2.54);
-      d('k', '#33393d', 0.3, -1.4, 0.95, 0, 9.4, 0.25, 2.2);
-      d(gV, '#eceeed', 0.75, ...I);
-      d('k', '#10181d', 0.93, 5.68, 2.65, 0, 0.2, 0.8, 2.15);
-      d('k', '#10181d', 0.93, 5, 2.62, 0, 0.9, 0.62, 2.5);
-      d('k', '#22272a', 0.3, 6.05, 0.75, 0, 0.12, 0.5, 2.4);
-      for (const z of [-0.95, 0.95]) {
-        d('k', '#fdf6d8', 2, 6.1, 0.85, z, 0.06, 0.18, 0.4);
-        d('k', '#8c1512', 2, -6.22, 0.95, z, 0.05, 0.16, 0.45);
-        d('k', '#15191b', 0.4, 5.75, 2.7, z * 1.45, 0.12, 0.75, 0.16);
-      }
-      for (const x of [-5.2, -4, -2.8, 3.3, 5]) kolo(x, 0.5, 1.05, 0.34, 1);
-    } else if (druh == 'vagon') {
+    if (druh == 'vagon') {
       gVo ??= profil(
         [
           [-11.5, 1.0],

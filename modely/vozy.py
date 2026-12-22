@@ -1,227 +1,216 @@
-# Osobní auta: hladká karoserie z křivek + výkres (okna, spáry, světla) promítnutý z boku, shora, zepředu a zezadu.
-import sys,json,os,subprocess
+# Vozidla: karoserie jako objem (hladký průnik bočního obrysu, příčného řezu a zaoblených rohů), podběhy jsou skutečně
+# vyříznuté. Výkres (okna, spáry, světla) se maluje v pohledech a na plochu se přenáší přes 3D polohu, proto na hranách navazuje.
+# python vozy.py <výstup> <složka s node_modules/meshoptimizer>   (potřebuje numpy scipy scikit-image matplotlib pillow a písmo DejaVu/Liberation)
+# Výstup: vozy.json, vozy.webp, vozy_m.webp (maska: R lak, G lesk, B svítí). Potom spusť zmensi_dalku.mjs kvůli dálce.
+# Tvary jsou obecné, bez značek. Písmena O, Q, G, W se na českých SPZ nepoužívají, takže značky nemohou patřit skutečnému autu.
+import sys, json, os, subprocess, base64
+from multiprocessing import Pool
 import numpy as np
+from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf, map_coordinates as mc
 from scipy.interpolate import PchipInterpolator as PC
-from PIL import Image,ImageDraw,ImageFilter,ImageFont
-OUT,NOD=sys.argv[1:3];os.makedirs(OUT,exist_ok=True)
-# st: obrys střechy a kapoty, ra: rameno (spodek oken), pu: půl šířky, kola: poloměr a osy, ok: okna z boku
-A={'hatch':dict(L=(-1.98,2.06),st=[(-1.98,.62),(-1.965,.80),(-1.93,.98),(-1.84,1.13),(-1.70,1.31),(-1.56,1.415),(-1.36,1.455),(-.8,1.485),(-.2,1.49),(.18,1.465),(.42,1.40),(.75,1.225),(1.06,1.045),(1.2,1.0),(1.55,.945),(1.82,.86),(1.96,.75),(2.03,.62),(2.06,.5)],ra=[(-2,.6),(-1.95,.86),(-1.8,.955),(-1,.95),(.3,.92),(1.1,.90),(1.6,.84),(1.9,.74),(2.06,.48)],pu=[(-1.98,.60),(-1.94,.74),(-1.8,.825),(-1.4,.865),(-.5,.88),(.6,.88),(1.3,.865),(1.7,.82),(1.92,.72),(2.02,.58),(2.06,.42)],kola=(.315,-1.22,1.26),ok=(-1.52,.98),B=-.13,C=-.98,zad=(.93,1.37,-1.6)),
- 'kombi':dict(L=(-2.3,2.28),st=[(-2.3,.62),(-2.285,.82),(-2.25,.98),(-2.17,1.13),(-2.05,1.31),(-1.93,1.405),(-1.75,1.45),(-1,1.485),(-.2,1.49),(.18,1.465),(.44,1.40),(.8,1.21),(1.12,1.035),(1.28,.99),(1.7,.935),(2.02,.85),(2.17,.74),(2.25,.62),(2.28,.5)],ra=[(-2.3,.6),(-2.26,.86),(-2.1,.955),(-1,.95),(.3,.92),(1.2,.90),(1.8,.83),(2.1,.74),(2.28,.48)],pu=[(-2.3,.60),(-2.25,.75),(-2.1,.83),(-1.6,.875),(-.5,.89),(.6,.89),(1.4,.875),(1.85,.83),(2.1,.73),(2.23,.58),(2.28,.42)],kola=(.325,-1.38,1.4),ok=(-1.95,1.04),B=-.13,C=-1.06,zad=(.93,1.36,-1.97),hag=1),
- 'suv':dict(L=(-2.16,2.18),st=[(-2.16,.7),(-2.145,.92),(-2.11,1.1),(-2.02,1.28),(-1.88,1.47),(-1.74,1.575),(-1.5,1.625),(-.8,1.66),(-.1,1.665),(.25,1.635),(.5,1.565),(.82,1.385),(1.12,1.195),(1.28,1.145),(1.65,1.095),(1.95,1.01),(2.09,.88),(2.15,.74),(2.18,.6)],ra=[(-2.16,.7),(-2.1,.98),(-1.9,1.08),(-1,1.07),(.3,1.04),(1.2,1.02),(1.7,.98),(2,.88),(2.18,.58)],pu=[(-2.16,.64),(-2.1,.79),(-1.95,.87),(-1.5,.91),(-.5,.92),(.6,.92),(1.35,.91),(1.8,.865),(2.03,.76),(2.14,.6),(2.18,.44)],kola=(.365,-1.32,1.36),ok=(-1.72,1.06),B=-.12,C=-1.0,zad=(1.06,1.52,-1.78),hag=1,plast=1),
- 'van':dict(L=(-2.6,2.56),st=[(-2.6,.6),(-2.59,1.2),(-2.57,1.9),(-2.5,2.08),(-2.35,2.16),(-1,2.2),(.4,2.19),(.95,2.12),(1.25,1.94),(1.6,1.6),(1.92,1.28),(2.1,1.18),(2.32,1.08),(2.46,.94),(2.53,.75),(2.56,.55)],ra=[(-2.6,.6),(-2.57,1.12),(-2.4,1.16),(.5,1.14),(1.5,1.12),(2,1.06),(2.35,.92),(2.56,.52)],pu=[(-2.6,.80),(-2.56,.9),(-2.4,.95),(-1,.97),(1.4,.97),(1.9,.94),(2.25,.86),(2.46,.7),(2.56,.46)],kola=(.34,-1.55,1.62),ok=(.28,1.78),B=.3,C=-9,zad=(1.2,1.85,-2.57),spz=.7)}
-SS=3;Q=1024;F=ImageFont.truetype([os.path.join(r,q) for r,_,s in os.walk('/usr/share/fonts') for q in s if q in('DejaVuSans-Bold.ttf','LiberationSans-Bold.ttf')][0],10)
-atl=Image.new('RGB',(2*Q,2*Q),(60,60,60));mas=Image.new('RGB',(2*Q,2*Q),(0,0,0));hl={};buf=[];off=0
-def vuz(n,c,ox,oy):
-    x0,x1=c['L'];st=PC(*zip(*c['st']));ra=PC(*zip(*c['ra']));pu=PC(*zip(*c['pu']));R,kz,kp=c['kola'];sp=.17 if not c.get('plast') else .24
-    dol=lambda x:sp+.16*np.clip((x-(x1-.45))/.45,0,1)**2+.16*np.clip((x0+.4-x)/.4,0,1)**2
-    def rez(x):
-        w,ys,yt,yb=float(pu(x)),float(ra(x)),float(st(x)),float(dol(x));ys=min(ys,yt-.02);h=yt-ys;g=np.clip((h-.08)/.3,0,1);wr=w*(.9-.0*g)-(.215 if n!='van' else .10)*g;sa=[]
-        for t in np.linspace(0,1,5)[:-1]:sa.append((yb,t*w*.88))
-        H=ys-yb
-        # bok: práh dovnitř, vyboulení, ostrá linie pod ramenem
-        for t,k in((0,.905),(.07,.955),(.2,.985),(.38,1.0),(.56,1.004),(.70,1.0),(.76,1.012),(.80,1.006),(.9,.985),(.97,.965)):sa.append((yb+H*t,w*k))
-        yk=yt-.085*g-.02*(1-g)
-        for t in np.linspace(0,1,7):sa.append((ys+(yk-ys)*t,w*.95+(wr-w*.95)*(t**1.15)))
-        for t in np.linspace(0,1,9)[1:]:a=t*np.pi/2;sa.append((yk+(yt-yk)*np.sin(a)**.8,wr*np.cos(a)**.75 if t<1 else 0))
-        return np.array(sa)
-    X=np.unique(np.concatenate([x0+(1-np.cos(np.linspace(0,np.pi/2,13)))*.55,np.linspace(x0+.55,x1-.6,30),x1-(1-np.cos(np.linspace(0,np.pi/2,14)))*.6]).round(4));G=np.array([rez(x) for x in X]);N=G.shape[1]
-    P=np.concatenate([np.c_[np.full(N,x),g[:,0],g[:,1]] for x,g in zip(X,G)]);T=[]
-    for i in range(len(X)-1):
-        for j in range(N-1):a=i*N+j;b=a+N;T+=[(a,b,b+1),(a,b+1,a+1)]
-    for e in(0,len(X)-1):
-        o=len(P);ce=np.array([X[e],G[e][:,0].mean(),0]);P=np.vstack([P,ce]);T+=[(o,e*N+j,e*N+j+1) for j in range(N-1)]
-    T=np.array(T);no=np.zeros_like(P);e=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);ce=P[T].mean(1);sm=np.sign((e*(ce-[0,.75,0])).sum(1));T[sm<0]=T[sm<0][:,[0,2,1]];e*=sm[:,None]
-    for i in range(3):np.add.at(no,T[:,i],e)
-    no[np.abs(P[:,2])<1e-6,2]=0;no/=np.linalg.norm(no,axis=1)[:,None]+1e-9
-    # --- výkres
-    L=x1-x0;m=min(1010/L,(Q-24)/(2*float(max(q[1] for q in c['st']))+1.0+.06));HV=max(q[1] for q in c['st'])+.03;WV=1.0
-    by=lambda x,y:((x-x0)*m+6,(HV-y)*m+4);ty=HV*m+8;to=lambda x,z:((x-x0)*m+6,ty+5+(abs(z) if z else -.016)*m);fy=ty+WV*m+6;fr=lambda z,y:((z+WV)*m+4,fy+(HV-y)*m);re=lambda z,y:((z+WV)*m+4+2*WV*m+8,fy+(HV-y)*m);wc=(4*WV*m+16,fy);wr_=max(8,min(Q-wc[0]-4,HV*m)/2)
-    im=Image.new('RGB',(Q*SS,Q*SS),(238,238,238));mk=Image.new('RGB',(Q*SS,Q*SS),(255,200,0));d=ImageDraw.Draw(im);k=ImageDraw.Draw(mk)
-    S=lambda p,f:[tuple(v*SS for v in f(*q)) for q in p]
-    MAT=dict(sklo=(0,255,0),mat=(0,30,0),pol=(0,150,0),svt=(0,240,255),chr=(0,235,0),lak=(255,200,0))
-    def pol(p,f,b,mt):
-        q=S(p,f);d.polygon(q,fill=b);k.polygon(q,fill=MAT[mt])
-        if mt=='svt':q=q+q[:2];d.line(q,fill=(22,22,24),width=int(.012*m*SS));k.line(q,fill=MAT['mat'],width=int(.012*m*SS))
-    def car(p,f,b,mt,w):q=S(p,f);w=max(1,int(w*m*SS));d.line(q,fill=b,width=w,joint='curve');mt and k.line(q,fill=MAT[mt],width=w)
-    def spara(p,f):car([(a,b-.006) for a,b in p],f,(255,255,255),None,.006);car(p,f,(42,42,42),None,.008)
-    van=n=='van';sk=(20,27,32);gum=(16,17,18);xs=lambda a,b,n=40:np.linspace(a,b,n)
-    # stín u prahu a pod ramenem
-    for i in range(24):
-        t=i/24;y=sp+.02+t*.3;car([(x0,y),(x1,y)],by,(int(190+48*t),)*3,None,.016)
-    a,b=c['ok'];ho=lambda x:np.minimum(st(np.clip(x,x0,x1))-.14,st(np.clip(x+.15,x0,x1))-.06) if not van else np.minimum(st(x)-.14,st(np.clip(x+.16,x0,x1))-.05)
-    do=lambda x:ra(x)+.028
-    def okno(p,q,o=0,b_=sk,mt='sklo'):
-        x=xs(p+o,q-o);u=np.maximum(ho(x)-o,do(x)+o*.5);z=do(x)+o;pol([*zip(x,u),*zip(x[::-1],z[::-1])],by,b_,mt)
-    kon=a+.0
-    okno(a-.02,b+.05,-.018,gum,'pol')
-    if van:okno(.42,b-.06,.012);okno(.34,.42,0,gum,'pol')
+from scipy.spatial import cKDTree
+from matplotlib.path import Path
+from skimage.measure import marching_cubes
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+OUT, NOD = map(os.path.abspath, sys.argv[1:3]); JEN = sys.argv[3].split(',') if len(sys.argv) > 3 else None
+os.makedirs(OUT, exist_ok=True)
+FNT = [os.path.join(r, q) for r, _, s in os.walk('/usr/share/fonts') for q in s if q in ('DejaVuSans-Bold.ttf', 'LiberationSans-Bold.ttf')][0]
+MAT = dict(lak=(255, 200, 0), sklo=(0, 245, 0), mat=(0, 30, 0), pol=(0, 150, 0), svt=(0, 235, 255), chr=(0, 225, 0), odr=(0, 215, 0))
+SK, GUM, PLA = (13, 17, 20), (15, 16, 17), (33, 35, 37)
+smax = lambda a, b, r: np.maximum(a, b) + np.maximum(r - np.abs(a - b), 0) ** 2 / (4 * r)
+sst = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+def krivka(p, n=14):
+    """uzavřená Catmullova-Romova křivka; bod se třetí složkou 1 je ostrý roh"""
+    o = []; N = len(p); q = [np.array(a[:2], float) for a in p]; r = [len(a) > 2 for a in p]
+    for i in range(N):
+        a, b, c, d = q[i - 1], q[i], q[(i + 1) % N], q[(i + 2) % N]; L = np.linalg.norm(c - b) + 1e-9
+        t1 = (c - b) if r[i] else (c - a) * L / (np.linalg.norm(b - a) + L); t2 = (c - b) if r[(i + 1) % N] else (d - b) * L / (np.linalg.norm(d - c) + L)
+        for t in np.linspace(0, 1, n, endpoint=False):
+            o.append((2 * t**3 - 3 * t**2 + 1) * b + (t**3 - 2 * t**2 + t) * t1 + (-2 * t**3 + 3 * t**2) * c + (t**3 - t**2) * t2)
+    return np.array(o)
+class Pohled:
+    """plátno v metrech: barva, krytí, materiál a hloubka zapuštění (mm)"""
+    def __init__(s, a0, a1, b0, b1, M=360):
+        s.a0, s.b1, s.M = a0, b1, M; s.w, s.h = int((a1 - a0) * M), int((b1 - b0) * M)
+        s.im = Image.new('RGB', (s.w, s.h), (240, 240, 240)); s.al = Image.new('L', (s.w, s.h)); s.mt = Image.new('RGB', (s.w, s.h), MAT['lak']); s.hl = Image.new('L', (s.w, s.h))
+        s.v = [ImageDraw.Draw(q) for q in (s.im, s.al, s.mt, s.hl)]
+        s.A, s.B = np.meshgrid(a0 + (np.arange(s.w) + .5) / M, b1 - (np.arange(s.h) + .5) / M)
+    def px(s, p): return [((a - s.a0) * s.M, (s.b1 - b) * s.M) for a, b in p]
+    def pol(s, p, b, m='lak', hl=None, z=0):
+        """vícestěn; z = zaoblení rohů v m"""
+        if z:
+            q = Image.new('L', (s.w, s.h)); ImageDraw.Draw(q).polygon(s.px(p), fill=255); q = np.asarray(q) > 0; d = edt(q); q = d > z * s.M; s.maska(edt(~q) <= z * s.M, b, m, hl) if q.any() else None; return
+        q = s.px(p)
+        for d, f in zip(s.v, (b, 255, MAT[m], hl)):
+            if f is not None: d.polygon(q, fill=f)
+    def maska(s, q, b, m='lak', hl=None):
+        k = Image.fromarray((q * 255).astype('uint8'))
+        for d, f in zip((s.im, s.al, s.mt, s.hl), (b, 255, MAT[m], hl)):
+            if f is not None: d.paste(f, (0, 0, s.w, s.h), k)
+    def car(s, p, b, w, m=None, hl=None):
+        q = s.px(p); w = max(1, round(w * s.M))
+        for d, f in zip(s.v, (b, 255, m and MAT[m], hl)):
+            if f is not None: d.line(q, fill=f, width=w, joint='curve')
+    def el(s, a, b, r, f, m='svt', r2=None):
+        q = [*s.px([(a - r, b + (r2 or r))])[0], *s.px([(a + r, b - (r2 or r))])[0]]
+        for d, c in zip(s.v[:3], (f, 255, MAT[m])): d.ellipse(q, fill=c)
+    def spara(s, p, w=.007): s.car([(a + .003, b - .006) for a, b in p], (252, 252, 252), .006); s.car(p, (30, 31, 33), w)
+    def text(s, a, b, t, v, f=(18, 18, 18), kot='mm'): s.v[0].text(s.px([(a, b)])[0], t, font=ImageFont.truetype(FNT, int(v * s.M)), fill=f, anchor=kot)
+    def hotovo(s): s.R = np.dstack([np.asarray(q).reshape(s.h, s.w, -1).astype(np.float32) for q in (s.im, s.al, s.mt)]); s.H = gf(np.asarray(s.hl).astype(np.float32), .007 * s.M) / 1000; return s
+    def _s(s, X, a, b): return mc(X, [(s.b1 - b) * s.M - .5, (a - s.a0) * s.M - .5], order=1, mode='nearest')
+    def barva(s, a, b): return np.stack([s._s(s.R[:, :, i], a, b) for i in range(7)], -1)
+    def hloubka(s, a, b): return s._s(s.H, a, b)
+def zrc(p, f): f(p); f([(-a, b) for a, b in p])
+# ---------- společné kreslení ----------
+def spz(v, y, t, z=0, w=.26):
+    v.pol([(z - w - .008, y - .062), (z + w + .008, y - .062), (z + w + .008, y + .062), (z - w - .008, y + .062)], (18, 18, 18), 'mat')
+    v.pol([(z - w, y - .055), (z + w, y - .055), (z + w, y + .055), (z - w, y + .055)], (242, 242, 236), 'pol'); v.pol([(z - w, y - .055), (z - w + .045, y - .055), (z - w + .045, y + .055), (z - w, y + .055)], (24, 66, 158), 'pol')
+    v.text(z - w + .0225, y - .028, 'CZ', .032, (245, 245, 245)); v.text(z + .022, y, t, .083)
+def svetlo(v, p, s, typ=0):
+    """přední světlo: průhledný kryt, tmavé pouzdro, čočky, denní svícení"""
+    q = [(s * a, b) for a, b in p]; v.pol(q, (12, 13, 14), 'mat', 3); A = np.array(p); a0, b0 = A.min(0); a1, b1 = A.max(0); c = A.mean(0)
+    k = np.array(p) - c; k *= [1 - .022 / (a1 - a0), 1 - .022 / (b1 - b0)]; v.pol([(s * a, b) for a, b in k + c], (92, 102, 108), 'svt'); k *= [.94, .80]; v.pol([(s * a, b) for a, b in k + c], (34, 38, 41), 'svt')
+    h = (b1 - b0); L = a1 - a0
+    for i, t in enumerate((.26, .50) if typ != 1 else (.34,)):
+        r = h * (.27 if typ != 1 else .36); x = s * (a0 + L * t); y = (b0 + b1) / 2 + h * (.0 if typ == 1 else .02 - .05 * i)
+        v.el(x, y, r * 1.18, (196, 203, 207)); v.el(x, y, r, (70, 78, 84)); v.el(x, y, r * .82, (224, 230, 234)); v.el(x, y, r * .5, (150, 164, 174)); v.el(x - r * .25, y + r * .3, r * .22, (255, 255, 255))
+    lo = [(s * a, b) for a, b in k * [.96, .9] + c]; n = len(lo); v.car([lo[i] for i in range(n) if p[i][1] < c[1] + h * .12][:4], (250, 252, 255), .013, 'svt')
+    v.pol([(s * (a1 - L * .16), c[1] + h * .24), (s * (a1 - L * .03), c[1] + h * .2), (s * (a1 - L * .04), c[1] - h * .02), (s * (a1 - L * .16), c[1] - h * .02)], (222, 142, 52), 'svt')
+def zadni(v, p, s, sv=1):
+    q = [(s * a, b) for a, b in p]; v.pol(q, (30, 6, 6), 'mat', 2); A = np.array(p); c = A.mean(0); d = A.max(0) - A.min(0); k = (A - c) * [1 - .02 / d[0], 1 - .02 / d[1]]; v.pol([(s * a, b) for a, b in k + c], (128, 12, 14), 'svt')
+    m = k * [.86, .74] + c; v.pol([(s * a, b) for a, b in m], (168, 20, 20), 'svt'); lo, hi = (k + c).min(0), (k + c).max(0); w = hi - lo
+    z = lambda a, b: (s * (lo[0] + w[0] * a), lo[1] + w[1] * b)
+    if sv: v.pol([z(.1, .36), z(.9, .36), z(.9, .52), z(.1, .52)], (238, 78, 60), 'svt'); v.pol([z(.14, .2), z(.42, .2), z(.42, .32), z(.14, .32)], (226, 224, 218), 'svt'); v.pol([z(.5, .2), z(.86, .2), z(.86, .32), z(.5, .32)], (226, 132, 46), 'svt'); v.car([z(.1, .8), z(.92, .8)], (214, 48, 40), .010, 'svt')
+def mrizka(v, x0, x1, y0, y1, n, kosmo=0, hl=26):
+    p = [(-x1, y1), (x1, y1), (x0, y0), (-x0, y0)]; v.pol(p, (9, 10, 11), 'pol', hl, z=.012)
+    for i in range(n):
+        t = (i + .5) / n; y = y0 + (y1 - y0) * t; x = x0 + (x1 - x0) * t - .02
+        v.car([(-x, y), (x, y)], (58, 62, 65), (y1 - y0) / n * .34, 'pol')
+def sedadla(v, xs, y, g, m='sklo'):
+    for x in xs: v.pol([(x - .15, y - .3), (x + .10, y - .3), (x + .03, y + .16), (x - .12, y + .2)], g, m, z=.03); v.pol([(x - .13, y + .21), (x - .02, y + .21), (x - .02, y + .36), (x - .12, y + .36)], g, m, z=.025)
+def kolo_kresba(Q, typ):
+    """disk a pneumatika shora do čtverce Q px"""
+    S = 4; N = Q * S; im = Image.new('RGB', (N, N), (22, 23, 24)); mk = Image.new('RGB', (N, N), MAT['mat']); d, k = ImageDraw.Draw(im), ImageDraw.Draw(mk); c = N / 2; R = N / 2 * .985
+    def kr(r, b, m): q = [c - r * R, c - r * R, c + r * R, c + r * R]; d.ellipse(q, fill=b); k.ellipse(q, fill=MAT[m])
+    def pp(p, b, m): q = [(c + R * r * np.cos(u), c + R * r * np.sin(u)) for r, u in p]; d.polygon(q, fill=b); k.polygon(q, fill=MAT[m])
+    kr(1.02, (24, 25, 26), 'mat'); kr(.955, (30, 31, 32), 'mat'); kr(.94, (25, 26, 27), 'mat'); kr(.80, (33, 34, 35), 'mat'); kr(.79, (24, 25, 26), 'mat')
+    di = .70 if typ < 2 else .60; kr(di + .012, (12, 13, 14), 'mat'); kr(di, (168, 172, 175), 'chr'); kr(di - .035, (96, 100, 103), 'chr')
+    if typ == 0:
+        kr(di - .055, (17, 18, 19), 'mat'); kr(.44, (92, 95, 97), 'pol'); kr(.40, (112, 115, 117), 'pol'); kr(.24, (40, 42, 44), 'mat')
+        for i in range(5):
+            u = i * 2 * np.pi / 5 - np.pi / 2
+            for s in (-1, 1): pp([(.13, u + s * .1 - .32), (.13, u + s * .1 + .32), (di - .03, u + s * .22 + .075), (di - .03, u + s * .22 - .075)], (158, 162, 165), 'chr'); pp([(.16, u + s * .1 - s * .30), (.16, u + s * .1 - s * .05), (di - .03, u + s * .22 - s * .03), (di - .03, u + s * .22 - s * .08)], (112, 116, 119), 'chr')
+        kr(.165, (150, 154, 157), 'chr'); [kr_(d, k, c, R, .105, i, 5, .022) for i in range(5)]; kr(.055, (46, 49, 52), 'pol')
+    elif typ == 1:
+        kr(di - .05, (128, 132, 135), 'pol')
+        for i in range(10): u = i * .6283; pp([(.40, u - .10), (.40, u + .10), (.57, u + .11), (.57, u - .11)], (20, 21, 22), 'mat')
+        kr(.31, (146, 150, 153), 'pol'); kr(.28, (120, 124, 127), 'pol'); [kr_(d, k, c, R, .2, i, 5, .028) for i in range(5)]; kr(.13, (58, 61, 64), 'mat')
+    elif typ == 2:
+        kr(di - .05, (142, 146, 149), 'chr'); kr(.44, (104, 108, 111), 'pol')
+        for i in range(10): u = i * .6283; pp([(.43, u - .06), (.43, u + .06), (.50, u + .06), (.50, u - .06)], (24, 25, 26), 'mat')
+        kr(.34, (150, 154, 157), 'chr'); [kr_(d, k, c, R, .28, i, 10, .024) for i in range(10)]; kr(.2, (74, 78, 81), 'pol'); kr(.12, (110, 114, 117), 'pol')
     else:
-        zs=[(a+.07,c['C']-.05),(c['C']+.01,c['B']-.045),(c['B']+.045,b-.02)]
-        for p,q in zs:okno(p,q,.012)
-        car([*zip(xs(a+.0,b+.02),do(xs(a+.0,b+.02))-.004)],by,(176,180,182) if n!='hatch' else gum,'chr' if n!='hatch' else 'pol',.013)
-        # odlesk oblohy ve skle
-        for p,q in zs:
-            x=xs(p+.05,q-.05,12);v=do(x)+(ho(x)-do(x))*.62;d.line(S([*zip(x,v)],by),fill=(44,56,64),width=int(.10*m*SS))
-    # dveře
-    y0_=sp+.13
-    if van:
-        spara([(1.35,1.1),(1.32,.8),(1.22,.42),(1.12,y0_),(.38,y0_),(.32,.5),(.30,1.15),(.30,2.02)],by);spara([(-.95,2.0),(-.97,1.1),(-.97,y0_),(.26,y0_)],by);car([(-2.35,1.3),(-1.0,1.3)],by,(150,150,150),None,.02);sve=[.52,.12]
-        pol([(-2.45,.55),(1.15,.55),(1.15,.66),(-2.45,.66)],by,(38,40,42),'mat')
-    else:
-        q=b-.06;spara([(q,float(ra(q))+.02),(q+.0,.75),(q-.05,.45),(q-.1,y0_+.02),(q-.16,y0_),(c['B']+.02,y0_),(c['B']-.01,.5),(c['B'],float(ra(0))+.02)],by)
-        w=kz+R+.10;spara([(c['B'],y0_),(w+.06,y0_),(w+.02,.45),(w-.06,.62),(w-.17,.78),(c['C']-.02 if c['C']<w-.17 else w-.2,float(ra(-1))+.02)],by);sve=[c['B']+.17,c['C']+.2]
-    for x in sve:
-        y=float(ra(x))-.085;pol([(x-.085,y-.02),(x+.085,y-.024),(x+.085,y+.024),(x-.085,y+.02)],by,(120,120,120),'lak');pol([(x-.08,y+.002),(x+.08,y+.002),(x+.08,y+.022),(x-.08,y+.018)],by,(246,246,246),'lak')
-    x=kz-.02;y=float(ra(x))-.14;van or spara([(x+.09*np.cos(t),y+.085*np.sin(t)) for t in np.linspace(0,6.3,24)],by)
-    # práh, plasty
-    pol([(x0,0),(x1,0),(x1,sp+.045),(x0,sp+.045)],by,(24,25,26),'mat')
-    if c.get('plast') or van:
-        for o in(kz,kp):pol([(o+(R+.125)*np.cos(t),R+(R+.125)*np.sin(t)) for t in np.linspace(-.6,np.pi+.6,40)],by,(34,35,36),'mat')
-        pol([(x0,0),(x1,0),(x1,sp+.10),(x0,sp+.10)],by,(34,35,36),'mat')
-    else:
-        for o in(kz,kp):spara([(o+(R+.075)*np.cos(t),R+(R+.075)*np.sin(t)) for t in np.linspace(-.3,np.pi+.3,40)],by)
-    # nárazníky z boku, světla z boku
-    ys=float(ra(x1-.3));spara([(kp+R+.09,.52),(x1-.36,ys-.20),(x1,ys-.24)],by);spara([(kz-R-.09,.5),(x0+.3,.62),(x0,.62)],by)
-    H=ys-.02
-    pol([(x1+.02,H-.20),(x1-.18,H-.17),(x1-.44,H-.025),(x1-.40,H+.03),(x1-.15,H+.0),(x1+.02,H-.03)],by,(196,206,212),'svt');car([(x1-.40,H-.0),(x1-.2,H-.02)],by,(90,98,104),'svt',.02)
-    zt=float(ra(x0+.12));vz=van
-    if vz:pol([(x0,.72),(x0+.1,.72),(x0+.1,1.25),(x0,1.25)],by,(150,16,14),'svt')
-    else:pol([(x0-.01,zt-.20),(x0+.16,zt-.19),(x0+.34,zt-.09),(x0+.30,zt+.0),(x0+.05,zt+.02),(x0-.01,zt+.02)],by,(156,14,14),'svt');car([(x0,zt-.10),(x0+.26,zt-.085)],by,(222,60,46),'svt',.03)
-    van or pol([(kp-R-.20,.70),(kp-R-.12,.71),(kp-R-.12,.735),(kp-R-.20,.725)],by,(226,140,50),'svt')
-    # --- shora: kapota, čelní sklo, střecha
-    sc=[q for q in c['st'] if q[0]>.1];cs=1.98 if van else b+.10;ce_=.98 if van else .24+.0;
-    wz=lambda x:float(pu(x))
-    pol([(cs,0),(cs-.02,.35),(cs-.09,wz(cs)*.84),(ce_+.05,wz(ce_)*.70 if not van else .78),(ce_,.4),(ce_,0)],to,gum,'pol');pol([(cs-.05,0),(cs-.07,.35),(cs-.15,wz(cs)*.79),(ce_+.08,wz(ce_)*.655 if not van else .73),(ce_+.03,.4),(ce_+.03,0)],to,(24,32,38),'sklo')
-    pol([(cs-.10,0),(cs-.12,.3),(cs-.28,.34),(cs-.30,0)],to,(36,46,53),'sklo');car([(cs-.06,.05),(cs-.10,.52)],to,(10,10,11),'mat',.018);car([(ce_+.05,0),(ce_+.05,.09)],to,(14,14,15),'mat',.07)
-    pol([(cs-.01,0),(cs-.01,.6),(cs+.06,.58),(cs+.06,0)],to,(20,21,22),'mat')
-    spara([(cs+.06,0),(cs+.04,wz(cs)*.84),(x1-.45,wz(x1-.45)*.84),(x1-.22,.52),(x1-.14,0)],to);car([(cs+.1,.42),(x1-.35,.36)],to,(214,214,214),None,.02);car([(cs+.1,.44),(x1-.35,.38)],to,(255,255,255),None,.012)
-    ze=c['zad'][2]
-    for q in(.2,):spara([(ze+.12,0),(ze+.12,.5)],to)
-    if n=='suv' or n=='kombi':pol([(ce_-.12,0),(ce_-.12,.42),(ce_-.85,.42),(ce_-.85,0)],to,(20,26,31),'sklo')
-    # --- zepředu
-    ma=float(ra(x1-.2));w=float(pu(x1-.3));Hy=H-.02
-    z2=lambda p,f,b,mt:[pol([(s*q[0],q[1]) for q in p],f,b,mt) for s in(1,-1)]
-    pol([(-w*1.1,0),(w*1.1,0),(w*1.1,.255 if not c.get('plast') else .36),(-w*1.1,.255 if not c.get('plast') else .36)],fr,(28,29,30),'mat')
-    gy=Hy-.13;pol([(-.40,gy+.10),(.40,gy+.10),(.34,gy-.05),(-.34,gy-.05)],fr,(12,13,14),'pol')
-    for i in range(17):z=-.36+i*.045;car([(z,gy+.09),(z*.9,gy-.04)],fr,(70,74,77),'chr',.009)
-    car([(-.42,gy+.105),(.42,gy+.105)],fr,(208,212,214),'chr',.018);car([(-.42,gy+.105),(-.35,gy-.055),(.35,gy-.055),(.42,gy+.105)],fr,(208,212,214),'chr',.012)
-    q=S([(-.045,gy+.18),(.045,gy+.09)],fr);d.ellipse([*q[0],*q[1]],fill=(214,218,220));k.ellipse([*q[0],*q[1]],fill=MAT['chr']);q=S([(-.03,gy+.165),(.03,gy+.105)],fr);d.ellipse([*q[0],*q[1]],fill=(30,34,36))
-    z2([(.43,gy+.085),(w*.80,gy+.13),(w*1.02,gy+.13),(w*1.02,gy-.0),(w*.8,gy-.05),(.44,gy-.01)],fr,(44,50,54),'svt')
-    for s in(1,-1):
-        for z,r in((.52,.043),(.64,.043)):
-            q=S([(s*z-r,gy+.045+r),(s*z+r,gy+.045-r)],fr);d.ellipse([*q[0],*q[1]],fill=(236,240,242));q=S([(s*z-r*.6,gy+.045+r*.6),(s*z+r*.6,gy+.045-r*.6)],fr);d.ellipse([*q[0],*q[1]],fill=(160,176,188))
-        car([(s*.45,gy-.0),(s*w*.8,gy-.035),(s*w*.98,gy+.01)],fr,(255,255,255),'svt',.014)
-    pol([(-.52,.40),(.52,.40),(.44,.27),(-.44,.27)],fr,(16,17,18),'mat')
-    for y in(.30,.33,.36):car([(-.48,y),(.48,y)],fr,(50,52,54),'mat',.007)
-    z2([(.60,.42),(w*.95,.43),(w*.95,.31),(.64,.30)],fr,(18,19,20),'mat');[d.ellipse([*S([(s*.70-.035,.40)],fr)[0],*S([(s*.70+.035,.33)],fr)[0]],fill=(206,212,214)) for s in(1,-1)]
-    def spz(f,y,t):
-        pol([(-.265,y-.06),(.265,y-.06),(.265,y+.06),(-.265,y+.06)],f,(20,20,20),'mat');pol([(-.258,y-.053),(.258,y-.053),(.258,y+.053),(-.258,y+.053)],f,(244,244,240),'pol');pol([(-.258,y-.053),(-.215,y-.053),(-.215,y+.053),(-.258,y+.053)],f,(26,70,160),'pol')
-        q=S([(.02,y)],f)[0];d.text(q,t,font=F.font_variant(size=int(.088*m*SS)),fill=(16,16,16),anchor='mm')
-    spz(fr,.47 if not van else .52,'3D REPOV')
-    # --- zezadu
-    zd,zh,_=c['zad'];w=float(pu(x0+.25));wg=(w-.12 if not van else .80)
-    pol([(-w*1.1,0),(w*1.1,0),(w*1.1,.30 if not c.get('plast') else .44),(-w*1.1,.30 if not c.get('plast') else .44)],re,(28,29,30),'mat')
-    zu=(w*.95-.215)*.93 if not van else .78
-    if van:
-        for s in(1,-1):z2([(.06,zd),(.74,zd),(.72,zh),(.06,zh)],re,gum,'pol');z2([(.09,zd+.03),(.71,zd+.03),(.69,zh-.03),(.09,zh-.03)],re,sk,'sklo')
-        spara([(0,.35),(0,2.05)],re);[spara([(s*.80,.35),(s*.80,2.0)],re) for s in(1,-1)]
-    else:
-        pol([(-wg*.93,zd+.02),(wg*.93,zd+.02),(zu,zh),(-zu,zh)],re,gum,'pol');pol([(-wg*.88,zd+.05),(wg*.88,zd+.05),(zu*.93,zh-.03),(-zu*.93,zh-.03)],re,sk,'sklo')
-        for i in range(7):y=zd+.09+i*(zh-zd-.14)/7;car([(-wg*.8,y),(wg*.8,y)],re,(40,46,50),'sklo',.004)
-        z2([(.16,zd+.08),(.40,zd+.08),(.40,zd+.21),(.36,zd+.25),(.20,zd+.25),(.16,zd+.21)],re,(11,14,16),'sklo')
-        car([(-.02,zd+.05),(.30,zd+.10)],re,(8,8,9),'mat',.018);car([(-.18,zh+.018),(.18,zh+.018)],re,(196,20,18),'svt',.018)
-        spara([(-wg*.96,zd+.03),(-wg*.98,.72),(-wg*.9,.60),(wg*.9,.60),(wg*.98,.72),(wg*.96,zd+.03)],re)
-    ly=zt-.09
-    if van:z2([(.83,.72),(1.0,.72),(1.0,1.25),(.83,1.25)],re,(150,16,14),'svt');z2([(.83,.90),(1.0,.90),(1.0,1.0),(.83,1.0)],re,(230,226,220),'svt')
-    else:
-        z2([(w*.50,ly+.07),(w*1.1,ly+.115),(w*1.1,ly-.11),(w*.78,ly-.10),(w*.56,ly-.05)],re,(150,14,14),'svt');z2([(w*.58,ly+.04),(w*1.1,ly+.07),(w*1.1,ly+.03),(w*.60,ly+.01)],re,(236,70,54),'svt');z2([(w*.64,ly-.02),(w*.84,ly-.02),(w*.84,ly-.06),(w*.68,ly-.055)],re,(232,226,220),'svt')
-    ys_=.70 if not van else .62
-    if not van:pol([(-.33,ys_+.10),(.33,ys_+.10),(.30,ys_-.075),(-.30,ys_-.075)],re,(200,200,200),'lak');car([(-.30,ys_+.085),(.30,ys_+.085)],re,(206,210,212),'chr',.02)
-    q=S([(-.04,ly+.10),(.04,ly+.02)],re);d.ellipse([*q[0],*q[1]],fill=(214,218,220));k.ellipse([*q[0],*q[1]],fill=MAT['chr'])
-    spz(re,ys_-.005 if not van else .5,'3D REPOV');z2([(.55,.40),(.78,.40),(.78,.36),(.55,.36)],re,(140,14,12),'svt');spara([(-w,.60),(w,.60)],re)
-    z2([(.42,.24),(.52,.24),(.52,.30),(.42,.30)],re,(150,154,156),'chr')
-    # --- kolo
-    cx,cy=(wc[0]+wr_)*SS,(wc[1]+wr_)*SS;ro=wr_*SS*.985
-    def kruh(r,b,mt):q=[cx-r*ro,cy-r*ro,cx+r*ro,cy+r*ro];d.ellipse(q,fill=b);k.ellipse(q,fill=MAT[mt])
-    kruh(1.02,(20,21,22),'mat');kruh(.93,(27,28,29),'mat');kruh(.90,(20,21,22),'mat');kruh(.70,(186,190,193),'chr');kruh(.655,(26,27,28),'mat');kruh(.42,(112,114,115),'pol');kruh(.40,(134,136,137),'pol')
-    for i in range(5):
-        for o,sw in((-.13,1),(.13,1)):
-            t=i*1.2566-np.pi/2+o;t2=i*1.2566-np.pi/2+o*1.5;p=[(cx+ro*(r*np.cos(u)+w_*np.sin(u)),cy+ro*(r*np.sin(u)-w_*np.cos(u))) for r,u,w_ in((.1,t,.05),(.67,t2,.045),(.67,t2,-.045),(.1,t,-.05))];d.polygon(p,fill=(196,200,203));k.polygon(p,fill=MAT['chr']);d.line([p[2],p[3]],fill=(110,113,116),width=int(ro*.02))
-    kruh(.17,(190,194,197),'chr');kruh(.09,(40,43,45),'pol')
-    im=im.resize((Q,Q),Image.LANCZOS);mk=mk.resize((Q,Q),Image.BOX);atl.paste(im,(ox,oy));mas.paste(mk,(ox,oy))
-    # --- síť s promítnutím podle převládajícího směru normály; prostřih podběhů dělá shader podle barvy B/R masky = kruh
-    fn=e/(np.linalg.norm(e,axis=1)[:,None]+1e-12);V=[];I=[]
-    vu={}
-    def vr(p,nn,uv,mt=1):
-        kl=(*np.round(p,4),*np.round(uv,2),*np.round(nn,2));
-        if kl not in vu:vu[kl]=len(V);V.append([*p,(uv[0]+ox)/(2*Q),(uv[1]+oy)/(2*Q),*nn,mt])
+        kr(di - .03, (196, 164, 44), 'pol'); kr(.45, (150, 122, 30), 'pol'); kr(.42, (190, 158, 42), 'pol'); [kr_(d, k, c, R, .3, i, 8, .035) for i in range(8)]; kr(.16, (120, 98, 26), 'pol')
+        for i in range(20): u = i * .3142; pp([(.86, u), (.99, u + .1), (.99, u + .2), (.86, u + .07)], (40, 41, 42), 'mat')
+    return im.resize((Q, Q), Image.LANCZOS), mk.resize((Q, Q), Image.BOX)
+def kr_(d, k, c, R, a, i, n, r):
+    u = i * 2 * np.pi / n; x, y = c + R * a * np.cos(u), c + R * a * np.sin(u); q = [x - r * R, y - r * R, x + r * R, y + r * R]; d.ellipse(q, fill=(38, 40, 42)); k.ellipse(q, fill=MAT['mat'])
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vozy_typy.py')).read())
+# ---------- síť ----------
+def zmensi(P, T, N, cil):
+    """meshoptimizer: pozice a normály zůstávají z původních vrcholů"""
+    P.astype('<f4').tofile(OUT + f'/z{os.getpid()}.p'); N.astype('<f4').tofile(OUT + f'/z{os.getpid()}.n'); T.astype('<u4').tofile(OUT + f'/z{os.getpid()}.i')
+    js = "import {createRequire} from 'module';import {pathToFileURL as u} from 'url';import fs from 'fs';const [O,M,c]=process.argv.slice(-3);const {MeshoptSimplifier:S}=await import(u(createRequire(M+'/x.js').resolve('meshoptimizer')).href);await S.ready;const r=(f,A)=>{const b=fs.readFileSync(O+f);return new A(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))};const [x,e]=S.simplifyWithAttributes(r('.i',Uint32Array),r('.p',Float32Array),3,r('.n',Float32Array),3,[.35,.35,.35],null,c*3,.05,[]);fs.writeFileSync(O+'.o',Buffer.from(x.buffer,x.byteOffset,x.byteLength));"
+    subprocess.run(['node', '--input-type=module', '-e', js, '--', OUT + f'/z{os.getpid()}', NOD, str(cil)], check=True); x = np.fromfile(OUT + f'/z{os.getpid()}.o', '<u4').reshape(-1, 3); [os.remove(OUT + f'/z{os.getpid()}.{e}') for e in 'pnio']; return x
+def vuz(n, c, atl, mas, ox, oy, Q):
+    A = c['obj'](c); X, Y, Z, F0, vr = A['x'], A['y'], A['z'], A['F'], A['vrstvy']; h = X[1] - X[0]; gx, gy, gz = np.meshgrid(X, Y, Z, indexing='ij')
+    G = np.stack(np.gradient(gf(F0, .8), h), -1); G /= np.linalg.norm(G, axis=-1, keepdims=True) + 1e-9
+    D = np.zeros_like(F0); bl = np.abs(F0) < .08; Pg = np.stack([gx[bl], gy[bl], gz[bl]], -1); Ng = G[bl]; d = 0
+    for v, uv, kde in vr: a, b = uv(Pg); k = kde(Pg, Ng); d = np.maximum(d, v.hloubka(a, b) * k)
+    D[bl] = d; F = np.maximum(F0 + D, A['rez']) if A.get('rez') is not None else F0 + D
+    g = np.stack(np.gradient(gf(F, .7), h), -1); vz = lambda V, p, o=1: mc(V, [(p[:, 0] - X[0]) / h, (p[:, 1] - Y[0]) / h, (p[:, 2] - Z[0]) / h], order=o, mode='nearest')
+    nor = lambda p: (lambda q: q / (np.linalg.norm(q, axis=1)[:, None] + 1e-9))(np.stack([vz(g[..., i], p) for i in range(3)], -1))
+    # polovina z >= 0, druhá je zrcadlo; mřížka začíná kousek pod nulou
+    P, T, _, _ = marching_cubes(F, 0); P = P * h + [X[0], Y[0], Z[0]]; T = T[(P[T][:, :, 2] > 1e-4).any(1)]; P[:, 2] = np.where(P[:, 2] < 1e-4, 0, P[:, 2]); N = nor(P); N[P[:, 2] == 0, 2] = 0; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
+    e = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); T = T[(np.linalg.norm(e, axis=1) > 1e-12)]; e = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); sm = (e * N[T].mean(1)).sum() < 0; T = T[:, [0, 2, 1]] if sm else T
+    T = zmensi(P, T, N, c['tri']); u, iv = np.unique(T, return_inverse=True); P, N, T = P[u], N[u], iv.reshape(-1, 3)
+    # --- rozložení pohledů ve čtverci: bok, shora (půlka), zepředu a zezadu
+    x0, x1, H, W = P[:, 0].min(), P[:, 0].max(), P[:, 1].max() + .02, P[:, 2].max() + .02; m = min((Q - 12) / (x1 - x0), (Q - 20) / (2 * H + W)); mf = min((Q * .8 - 16) / (4 * W), (Q - 24 - H * m - W * m - 15) / H)
+    by = lambda p: np.stack([(p[:, 0] - x0) * m + 6, (H - p[:, 1]) * m + 4], -1); ty = H * m + 8; to = lambda p: np.stack([(p[:, 0] - x0) * m + 6, ty + np.abs(p[:, 2]) * m + 1], -1); fy = ty + W * m + 7
+    fr = lambda p: np.stack([(p[:, 2] * -1 + W) * mf + 4, fy + (H - p[:, 1]) * mf], -1); re = lambda p: np.stack([(p[:, 2] + W) * mf + 8 + 2 * W * mf, fy + (H - p[:, 1]) * mf], -1)
+    kw = int(min(Q - (4 * W * mf + 16), H * mf - 20, Q * .25)); kx, ky = Q - kw - 2, int(fy + 2)
+    a = np.full((Q, Q, 3), 30, np.float32); k = np.tile(np.array(MAT['mat'], np.float32), (Q, Q, 1))
+    # pro každý texel najdi bod na povrchu a namaluj ho ze všech výkresů
+    def pec(px0, py0, w_, h_, bod, osa, sgn, poz):
+        SS = 2; F = Fo if osa == 0 and sgn > 0 else F_; j, i = np.meshgrid((np.arange(int(h_) * SS) + .5) / SS, (np.arange(int(w_) * SS) + .5) / SS, indexing='ij'); a1, a2 = poz(i, j); V = np.moveaxis(F, osa, 2); V = V[:, :, ::-1] if sgn > 0 else V; ax = [X, Y, Z]; c3 = ax[osa][::-1] if sgn > 0 else ax[osa]
+        q = V < 0; f = q.argmax(2); ma = q.any(2); f1 = np.clip(f, 1, V.shape[2] - 1); I, J = np.indices(f.shape); va, vb = V[I, J, f1 - 1], V[I, J, f1]; t = np.clip(va / (va - vb + 1e-9), 0, 1); de = c3[f1 - 1] + (c3[f1] - c3[f1 - 1]) * t
+        ii = edt(~ma, return_distances=False, return_indices=True); de = de[ii[0], ii[1]]; o = [o_ for o_ in range(3) if o_ != osa]; ca = [np.clip((a1 - ax[o[0]][0]) / h, 0, len(ax[o[0]]) - 1), np.clip((a2 - ax[o[1]][0]) / h, 0, len(ax[o[1]]) - 1)]
+        vz_ = [ii[0], ii[1]]; d_ = mc(de, ca, order=1, mode='nearest'); p = np.zeros((*a1.shape, 3)); p[..., o[0]] = X[0] * 0 + ax[o[0]][0] + ca[0] * h; p[..., o[1]] = ax[o[1]][0] + ca[1] * h; p[..., osa] = d_; sh = p.shape; p = p.reshape(-1, 3); nn = nor(p); s1 = np.ones(len(p))
+        if osa == 0: s1 = np.where(np.asarray(bod).ravel() < 0, -1, 1)
+        C = np.tile(np.array([240, 240, 240, 0, *MAT['lak']], np.float32), (len(p), 1))
+        for v, uv, kde in vr:
+            aa, bb = uv(p); R = v.barva(aa * s1 if osa == 0 else aa, bb); al = (R[:, 3] / 255 * kde(p, nn))[:, None]; C[:, :3] = C[:, :3] * (1 - al) + R[:, :3] * al; C[:, 4:] = C[:, 4:] * (1 - al) + R[:, 4:] * al
+        st = A['stin'](p, nn)[:, None]; C[:, :3] *= np.where(C[:, 4:5] > 128, st, 1); C = C.reshape(*sh[:2], 7)[: int(h_) * SS, : int(w_) * SS].reshape(int(h_), SS, int(w_), SS, 7).mean((1, 3)); y_, x_ = int(py0), int(px0); a[y_:y_ + int(h_), x_:x_ + int(w_)] = C[..., :3]; k[y_:y_ + int(h_), x_:x_ + int(w_)] = C[..., 4:]
+    F_ = F; Fo = np.where(gx < A['pred_od'], 1, F) if 'pred_od' in A else F   # pohled zepředu nesmí vidět návěs za kabinou
+    L = (x1 - x0) * m + 11; pec(0, 0, min(L, Q), ty - 2, 0, 2, 1, lambda i, j: (x0 + (i - 6) / m, H - (j - 4) / m)); pec(0, ty - 1, min(L, Q), W * m + 2, 0, 1, 1, lambda i, j: (x0 + (i - 6) / m, np.clip((j + int(ty - 1) - ty - 1) / m, 0, 9)))
+    hf = min(Q - fy, H * mf + 3); wf = 2 * W * mf + 3; zf = lambda i: -((i - 4) / mf - W); pec(0, fy, wf, hf, (lambda: -zf(np.meshgrid((np.arange(int(wf) * 2) + .5) / 2, np.arange(int(hf) * 2))[0]))(), 0, 1, lambda i, j: (H - (j + int(fy) - fy) / mf, np.abs(zf(i))))
+    r0 = int(2 * W * mf + 5); zr = lambda i: (i + r0 - 8 - 2 * W * mf) / mf - W; pec(r0, fy, wf, hf, zr(np.meshgrid((np.arange(int(wf) * 2) + .5) / 2, np.arange(int(hf) * 2))[0]), 0, -1, lambda i, j: (H - (j + int(fy) - fy) / mf, np.abs(zr(i))))
+    ii = edt(k[..., 0] > 12, return_distances=False, return_indices=True); pl = edt(k[..., 0] > 90) < 1.6; a[pl] = a[ii[0], ii[1]][pl]   # na hraně laku nesmí prosvítat bílý podklad
+    im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); mk = Image.fromarray(np.clip(k, 0, 255).astype('uint8')); ki, km = kolo_kresba(kw, c.get('disk', 0)); im.paste(ki, (kx, ky)); mk.paste(km, (kx, ky))
+    # vzorky jednolitých barev pod kolem
+    vzor = {}; yy = ky + kw + 3
+    for i, (b_, m_) in enumerate((((16, 17, 18), 'mat'), ((240, 240, 240), 'lak'), ((40, 42, 44), 'mat'), ((150, 160, 168), 'odr'), ((168, 172, 175), 'chr'), ((226, 132, 46), 'svt'), ((236, 236, 234), 'pol'))):
+        x_ = kx + i * 13; ImageDraw.Draw(im).rectangle((x_, yy, x_ + 11, yy + 11), fill=b_); ImageDraw.Draw(mk).rectangle((x_, yy, x_ + 11, yy + 11), fill=MAT[m_]); vzor[i] = np.array([x_ + 6, yy + 6.])
+    assert yy + 12 <= Q, (n, 'málo místa'); atl.paste(im, (ox, oy)); mas.paste(mk, (ox, oy)); AW, AH = atl.size
+    V, I, vu = [], [], {}
+    def vrch(p, nn, uv, mt=1):
+        kl = (*np.round(p, 4), *np.round(uv, 1), *np.round(nn, 2))
+        if kl not in vu: vu[kl] = len(V); V.append([*p, (uv[0] + ox) / AW, (uv[1] + oy) / AH, *nn, mt])
         return vu[kl]
-    cen=P[T].mean(1);RJ=np.where(T.max(1)<len(X)*N,np.min(T%N,axis=1),0)
-    for t,f_,cc,rj in zip(T,fn,cen,RJ):
-        if t.max()>=len(X)*N:q=0
-        elif rj<20:q=0 if abs(f_[0])>abs(f_[2])*1.1 else 2
-        else:q=0 if f_[0]<-.38 or f_[0]>.8 else 1
-        for s in(1,-1):
-            r=[]
-            for i in(t if s>0 else t[::-1]):
-                p=P[i]*[1,1,s];nn=no[i]*[1,1,s];r.append(vr(p,nn,by(p[0],p[1]) if q==2 else to(p[0],p[2] or 1e-6) if q==1 else (fr if f_[0]>0 else re)(-p[2] if f_[0]>0 else p[2],p[1])))
-            I+=r
-    # kola: pneumatika a disk
-    kv_=(Q-4*183-20-4);ku=lambda y,z:(KOLO[0]-ox+z*KOLO[2],KOLO[1]-oy-y*KOLO[2]);seg=22
-    pw=float(pu(kz));sir=.205 if not c.get('plast') else .235
-    for ox_ in(kz,kp):
-        for s in(1,-1):
-            zv=s*(pw-.035)
-            prof=[(.0,-.055),(.62,-.045),(.70,-.008),(.80,.0),(.93,-.012),(1.0,-.045),(1.0,-sir),(.6,-sir)]
-            for a_ in range(seg):
-                u,v=a_/seg*2*np.pi,(a_+1)/seg*2*np.pi
-                for (r1,z1),(r2,z2_) in zip(prof,prof[1:]):
-                    pts=[(r1,z1,u),(r2,z2_,u),(r2,z2_,v),(r1,z1,v)];nr=np.array([z1-z2_,r2-r1])*[1/R,1];nr=np.array([-(z2_-z1)/R,1*(r2-r1)]);nr/=np.linalg.norm(nr)+1e-9;ids=[]
-                    for r,z,t in pts:
-                        p=(ox_+R*r*np.cos(t),R+R*r*np.sin(t),zv+s*z);tr=min(r,.98) if z>-.1 else .965;ids.append(vr(p,(nr[0]*np.cos(t),nr[0]*np.sin(t),s*nr[1]),ku(tr*np.sin(t),tr*np.cos(t)),2))
-                    q=[(0,1,2),(0,2,3)]
-                    for w_ in q:
-                        w_=w_ if s>0 else w_[::-1];i3=[ids[j] for j in w_]
-                        if len(set(i3))==3:I+=i3
-    # podběhy: tmavý válec uvnitř
-    tm=ku(.965,0);
-    for ox_ in(kz,kp):
-        for s in(1,-1):
-            for a_ in range(16):
-                u,v=[-.4+(np.pi+.8)*t/16 for t in(a_,a_+1)];r_=R+.07
-                p=lambda t,z:vr((ox_+r_*np.cos(t),R+r_*np.sin(t),s*z),(-np.cos(t),-np.sin(t),0),tm,2)
-                q=[p(u,pw*.985),p(v,pw*.985),p(v,.45),p(u,.45)];I+=[q[0],q[1],q[2],q[0],q[2],q[3],q[0],q[2],q[1],q[0],q[3],q[2]]
-    # zrcátka a nosiče
-    bila=to((x0+x1)/2-.5,wz(0)*.5);xz,yz,zz=(1.42,1.24,1.0) if van else (b-.16,float(ra(b-.16))+.085,float(pu(b-.16))+.075)
-    for s in(1,-1):
-        n_=8;g=[]
-        for i in range(n_+1):
-            for j in range(2*n_):
-                t=i/n_*np.pi;f_=j/n_*np.pi;q=np.array([np.sin(t)*np.cos(f_),np.cos(t),np.sin(t)*np.sin(f_)]);w_=np.sign(q)*np.abs(q)**.6;p=np.array([xz,yz,s*zz])+w_*[.055,.07 if not van else .13,.10];zad_=w_[0]<-.75
-                g.append(vr(p,q,tm if q[0]<-.7 else bila,1))
-        for i in range(n_):
-            for j in range(2*n_):a_=g[i*2*n_+j];b_=g[(i+1)*2*n_+j];c_=g[(i+1)*2*n_+(j+1)%(2*n_)];d_=g[i*2*n_+(j+1)%(2*n_)];I+=[a_,c_,b_,a_,d_,c_]
-        def kvadr(x_,y_,z_,u_):
-            for ax in range(3):
-                for sg in(1,-1):
-                    l_=[x_,y_,z_];a1,a2=[(1,2),(2,0),(0,1)][ax];R_=[]
-                    for q1,q2 in((0,0),(1,0),(1,1),(0,1)):p=[0,0,0];p[ax]=l_[ax][sg>0];p[a1]=l_[a1][q1];p[a2]=l_[a2][q2];nn=[0,0,0];nn[ax]=sg;R_.append(vr(p,nn,u_,1))
-                    I.extend([R_[0],R_[1],R_[2],R_[0],R_[2],R_[3]] if sg>0 else [R_[0],R_[2],R_[1],R_[0],R_[3],R_[2]])
-        kvadr((xz-.03,xz+.03),(yz-.075,yz-.04),tuple(sorted((s*(zz-.16),s*(zz-.02)))),tm)
-        if c.get('hag'):
-            x_a,x_b=c['ok'][0]+.35,.05;zh_=(float(pu(-.8))*.9-.215)*.90
-            for i in range(8):xa,xb=[x_a+(x_b-x_a)*t/8 for t in(i,i+1)];y_=float(st((xa+xb)/2))-.045;kvadr((xa,xb),(y_,y_+.05),tuple(sorted((s*zh_,s*(zh_-.03)))),tm)
-    V=np.array(V,'<f4');I=np.array(I,'<u4');V.tofile(f'{OUT}/a_{n}.v');I.tofile(f'{OUT}/a_{n}.i')
-    hl[n]=dict(n=len(V),t=len(I)//3,kola=[R,kz,kp],r=R+.07,zrc=[float(x) for x in((1.42,1.22,.99) if van else (b-.13,float(ra(b-.13))+.075,float(pu(b-.13))+.07))],hag=[c['ok'][0]+.25,.1,float(st(-.8))+.02,(float(pu(-.8))*.9-.215)*.97] if c.get('hag') else None)
-    print(n,len(V),len(I)//3,'px/m',round(m))
-def kde_kolo():   # jedno velké kolo (z výkresu dodávky) pro všechny
-    c=A['van'];L=c['L'][1]-c['L'][0];h=max(q[1] for q in c['st'])+.03;m=min(1010/L,(Q-24)/(2*float(max(q[1] for q in c['st']))+1.0+.06));w=min(Q-(4*m+16)-4,h*m)/2;return Q+4*m+16+w,Q+h*m+8+m+6+w,w*.985
-KOLO=kde_kolo()
-for i,(n,c) in enumerate(A.items()):vuz(n,c,i%2*Q,i//2*Q)
-atl.save(OUT+'/vozy.webp',quality=88,method=5);mas.save(OUT+'/vozy_m.webp',quality=80,method=5);atl.save(OUT+'/vozy_n.png')
-b=[];o=0
-for n,h in hl.items():
-    v=np.fromfile(f'{OUT}/a_{n}.v','<f4').reshape(-1,9);i=np.fromfile(f'{OUT}/a_{n}.i','<u4').astype('<u2');assert len(v)<65536
-    for kl,a in(('v',v.astype('<f4')),('i',i)):
-        q=a.tobytes();q+=b'\0'*(-len(q)%4);h[kl]=o;b.append(q);o+=len(q)
-j=json.dumps(hl).encode();j+=b' '*(-len(j)%4);open(OUT+'/vozy.bin','wb').write(len(j).to_bytes(4,'little')+j+b''.join(b));print(os.path.getsize(OUT+'/vozy.bin')//1024,os.path.getsize(OUT+'/vozy.webp')//1024,os.path.getsize(OUT+'/vozy_m.webp')//1024,'kB')
+    e = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); fn = e / (np.linalg.norm(e, axis=1)[:, None] + 1e-12); cen = P[T].mean(1); tm = A['tma'](cen, fn); U = [by(P), to(P), fr(P), re(P)]; Um = [by(P), to(P), fr(P * [1, 1, -1]), re(P * [1, 1, -1])]
+    pr = A['prumet'](cen, fn) if 'prumet' in A else np.where(fn[:, 1] > .72, 1, np.where(np.abs(fn[:, 2]) > np.abs(fn[:, 0]) * .9, 0, np.where(fn[:, 0] > 0, 2, 3)))
+    for t, q, b_ in zip(T, pr, tm):
+        for s in (1, -1): I += [vrch(P[i] * [1, 1, s], N[i] * [1, 1, s], vzor[int(b_) - 1] if b_ else (U if s > 0 else Um)[q][i]) for i in (t if s > 0 else t[::-1])]
+    # --- kola: pneumatika s ramenem, prohloubený disk
+    for x_, R, zv, sir, seg in A['kola']:
+        prof = [(0, -.05), (.17, -.045), (.60, -.03), (.69, -.012), (.72, -.02), (.80, 0), (.93, -.010), (1, -.042), (1, -sir)] if c.get('disk', 0) < 2 else [(0, -.10), (.2, -.09), (.42, -.15), (.57, -.05), (.62, -.03), (.78, 0), (.93, -.012), (1, -.05), (1, -sir), (.55, -sir), (0, -sir * .8)]
+        nn = []; pa = np.array([(r * R, z) for r, z in prof]); d_ = np.diff(pa, axis=0); no = np.c_[-d_[:, 1], d_[:, 0]]; no /= np.linalg.norm(no, axis=1)[:, None]; nv = np.array([no[max(i - 1, 0)] + no[min(i, len(no) - 1)] for i in range(len(pa))]); nv /= np.linalg.norm(nv, axis=1)[:, None]
+        for s in (1, -1):
+            K = [[vrch((x_ + R * r * np.cos(u), R + R * r * np.sin(u), s * (zv + z)), (nv[i][0] * np.cos(u), nv[i][0] * np.sin(u), s * nv[i][1]), (kx + kw / 2 + min(r, .97) * kw / 2 * .985 * np.cos(u), ky + kw / 2 - min(r, .97) * kw / 2 * .985 * np.sin(u)) if z > -sir * .79 else vzor[2], 2) for u in np.arange(seg) / seg * 2 * np.pi] for i, (r, z) in enumerate(prof)]
+            for i in range(len(prof) - 1):
+                for j in range(seg):
+                    a_, b_, c_, d__ = K[i][j], K[i + 1][j], K[i + 1][(j + 1) % seg], K[i][(j + 1) % seg]
+                    for q in ((a_, b_, c_), (a_, c_, d__)):
+                        if len(set(q)) == 3: I += q if s > 0 else q[::-1]
+    # --- zrcátka, nosiče a jiné drobnosti
+    def hrud(c0, r, ex, bar, zad=None, n_=6):
+        """zaoblený kvádr v obou polovinách; zad = barva plochy, která míří dozadu"""
+        for s in (1, -1):
+            g_ = []
+            for i in range(n_ + 1):
+                for j in range(2 * n_): t = i / n_ * np.pi; f_ = (j + .5) / n_ * np.pi; q = np.array([np.sin(t) * np.cos(f_), np.cos(t), np.sin(t) * np.sin(f_)]); w_ = np.sign(q) * np.abs(q) ** ex; nn_ = q / np.array(r); nn_ = nn_ / np.linalg.norm(nn_); g_.append((np.array(c0) + w_ * r, nn_))
+            for i in range(n_):
+                for j in range(2 * n_):
+                    f4 = [i * 2 * n_ + j, i * 2 * n_ + (j + 1) % (2 * n_), (i + 1) * 2 * n_ + (j + 1) % (2 * n_), (i + 1) * 2 * n_ + j]; mid = np.mean([g_[q][0] for q in f4], 0) - c0; b_ = vzor[zad] if zad is not None and mid[0] < -r[0] * .72 else vzor[bar]; q = [vrch(g_[q][0] * [1, 1, s], g_[q][1] * [1, 1, s] if b_ is vzor[bar] else (-1, 0, 0), b_) for q in f4]
+                    for w_ in ((0, 1, 2), (0, 2, 3)):
+                        z_ = [q[o] for o in w_]
+                        if len(set(z_)) == 3: I.extend(z_[::-1] if s < 0 else z_)
+    for q in A.get('hrudy', []): hrud(*q)
+    V = np.array(V, '<f4'); I = np.array(I, '<u4').reshape(-1, 3)
+    # pojistka orientace: plocha musí mířit po své normále
+    e = np.cross(V[I[:, 1], :3] - V[I[:, 0], :3], V[I[:, 2], :3] - V[I[:, 0], :3]); ot = (e * V[I][:, :, 5:8].mean(1)).sum(1) < 0; I[ot] = I[ot][:, [0, 2, 1]]
+    print(n, 'vrcholů', len(V), 'troj', len(I), 'otočeno', int(ot.sum()), 'px/m', round(m)); assert len(V) < 65536
+    k0 = A['kola']; return dict(n=len(V), t=len(I), kola=[k0[0][1], k0[0][0], k0[-1][0]], r=0, d=None), V, I.ravel()
+def dilna(a):
+    jm, vel, n, (ox, oy, Q) = a; atl = Image.new('RGB', vel); mas = Image.new('RGB', vel); h, V, I = vuz(n, TYPY[n], atl, mas, ox, oy, Q); h.pop('d'); h['a'] = jm; k = (ox, oy, ox + Q, oy + Q); return jm, n, (ox, oy), h, V, I, atl.crop(k), mas.crop(k)
+def uloz(atlasy):
+    hl, buf, o = {}, [], 0; obr = {jm: [Image.new('RGB', vel, (60, 60, 60)), Image.new('RGB', vel)] for jm, vel, _ in atlasy}
+    with Pool(3) as po: hot = po.map(dilna, [(jm, vel, n, k) for jm, vel, obs in atlasy for n, k in obs.items() if not JEN or n in JEN], 1)
+    for jm, n, kde, h, V, I, a, m in hot:
+        obr[jm][0].paste(a, kde); obr[jm][1].paste(m, kde)
+        for kl, q in (('v', V.astype('<f4')), ('i', I.astype('<u2'))): b = q.tobytes(); b += b'\0' * (-len(b) % 4); h[kl] = o; buf.append(b); o += len(b)
+        hl[n] = h
+    for jm, (atl, mas) in obr.items(): atl.save(f'{OUT}/vozy{jm}.webp', quality=88, method=6); mas.save(f'{OUT}/vozy{jm}_m.webp', quality=80, method=6)
+    j = json.dumps(hl).encode(); j += b' ' * (-len(j) % 4); json.dump(base64.b64encode(len(j).to_bytes(4, 'little') + j + b''.join(buf)).decode(), open(OUT + '/vozy.json', 'w'))
+    print({q: os.path.getsize(OUT + '/' + q) // 1024 for q in os.listdir(OUT) if q.startswith('vozy')})
+if __name__ == '__main__': uloz(ATLASY)

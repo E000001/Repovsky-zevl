@@ -12,6 +12,10 @@ async function stahni() {
       'vozy.webp',
       'vozy_m.webp',
       ...[0, 1, 2, 3, 4, 5, 10, 11].map(t => 't' + t + '.webp'),
+      'vozy2.webp',
+      'vozy2_m.webp',
+      'vozy3.webp',
+      'vozy3_m.webp',
     ],
     CELKEM = 9.9e6;
   let mam = 0;
@@ -53,7 +57,12 @@ async function stahni() {
   await Promise.all([0, 1, 2, 3, 4, 5, 10, 11].map(async (t, i) => (po[t] = await kr(b[10 + i]))));
   const bin = async x => new Blob([Uint8Array.from(atob(JSON.parse(await x.text())), c => c.charCodeAt(0))]);
   await postavyNacti(await bin(b[6]), po);
-  await vozyNacti(await bin(b[7]), await kr(b[8]), await kr(b[9], 1));
+  const vz = b.slice(18);
+  await vozyNacti(
+    await bin(b[7]),
+    { '': await kr(b[8]), 2: await kr(vz[0]), 3: await kr(vz[2]) },
+    { '': await kr(b[9], 1), 2: await kr(vz[1], 1), 3: await kr(vz[3], 1) },
+  );
   return [JSON.parse(await b[0].text()), tex];
 }
 async function obrTex(x, k) {
