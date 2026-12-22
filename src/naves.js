@@ -43,6 +43,15 @@ function navesData() {
   mostData();
   D.domy[208][2] = 11.3;
   D.domy[208][3] = 14.6;
+  D.domy[208][5] = 2;
+  // bílá hala u návsi je ve skutečnosti nízká
+  {
+    const b = D.domy[288],
+      s = b[2] - 9;
+    b[2] -= s;
+    b[3] -= s;
+    b[6] = b[6].map((v, i) => (i % 3 == 1 ? v - s : v));
+  }
   D.kere = D.kere.filter(
     q =>
       !k(q[0], q[1]) &&
@@ -62,7 +71,7 @@ function navesData() {
     58: [2, '#a9a698', 'o', '-', 'b', '-', '-', 'h'],
     61: [3, '#a4543f', 'o', '-', 'b', '-', '-', 'c'],
     124: [3, '#d9d2c0', 'o', '-', 'w', '-', '-', 'c'],
-    208: [6, '#dda184', 'o', '-', 'b', '-', '-', 'h'],
+    208: [6, '#e2af96', 'o', '-', 'b', '-', '-', 'h'],
   });
 }
 const matC = {},
@@ -95,13 +104,14 @@ function naves() {
     for (let r = 0; r < 8; r++)
       for (let i = 0; i < 8; i++) {
         const h = Math.random();
-        x.fillStyle = `rgb(${(104 + h * 30) | 0},${(66 + h * 18) | 0},${(50 + h * 14) | 0})`;
+        x.fillStyle = `rgb(${(98 + h * 34) | 0},${(68 + h * 20) | 0},${(54 + h * 16) | 0})`;
         x.fillRect(i * 32 + 1, r * 32, 29, 28);
         x.fillStyle = 'rgba(255,220,190,.10)';
         x.fillRect(i * 32 + 8, r * 32, 8, 28);
       }
   });
-  const skl = new THREE.MeshStandardMaterial({ color: barva('#33434c'), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.5 });
+  // výloha krámu, v noci se za ní svítí
+  const skl = (matC.vyloha = new THREE.MeshStandardMaterial({ emissive: barva('#ffcf8a'), emissiveIntensity: 0, color: barva('#33434c'), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.5 }));
   // plocha s texturou v metrech; body v místních souřadnicích
   const PL = {};
   const pl = (m, P, k = 1) => {

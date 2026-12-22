@@ -12,8 +12,9 @@ async function stahni() {
       'vozy.webp',
       'vozy_m.webp',
       ...[0, 1, 2, 3, 4, 5, 10, 11].map(t => 't' + t + '.webp'),
+      'mraky.webp',
     ],
-    CELKEM = 9.9e6;
+    CELKEM = 10e6;
   let mam = 0;
   const b = await Promise.all(
     f.map(async u => {
@@ -49,6 +50,14 @@ async function stahni() {
     t.needsUpdate = true;
     return t;
   };
+  {
+    const t = (texMr = new THREE.Texture(await createImageBitmap(b[b.length - 1], { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' })));
+    t.flipY = false;
+    t.wrapS = THREE.RepeatWrapping;
+    t.generateMipmaps = false;
+    t.minFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+  }
   const po = {};
   await Promise.all([0, 1, 2, 3, 4, 5, 10, 11].map(async (t, i) => (po[t] = await kr(b[10 + i]))));
   const bin = async x => new Blob([Uint8Array.from(atob(JSON.parse(await x.text())), c => c.charCodeAt(0))]);
@@ -78,7 +87,7 @@ async function obrTex(x, k) {
 const dlazd = {},
   cas_ = { value: 0 },
   vitr = { value: klid ? 0 : 1 };
-let texAO, sumT;
+let texAO, sumT, texMr;
 function platno(w, h, f, sr = 1) {
   const c = document.createElement('canvas');
   c.width = w;

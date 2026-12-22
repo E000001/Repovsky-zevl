@@ -49,7 +49,7 @@ function mobiliar() {
               D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
             o = dn ? oD : o0;
           lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn]);
-          dil(o, 'v', '#3f7f82', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
+          dil(o, 'v', '#8b9193', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
           dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);
           dil(o, 'k', '#a7acad', 0.55, 5.95, 0, 1.2, 0.06, 0.06, M);
           dil(o, 'k', '#8d9294', 1.15, 5.92, 0, 0.6, 0.1, 0.22, M);

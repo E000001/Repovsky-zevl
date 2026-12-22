@@ -3,8 +3,13 @@ async function start() {
   ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: kvStart() > 0, powerPreference: 'high-performance' });
   ren.setPixelRatio(Math.min(devicePixelRatio, mobil ? 1.5 : 2));
   ren.outputEncoding = THREE.sRGBEncoding;
-  ren.toneMapping = THREE.ACESFilmicToneMapping;
-  ren.toneMappingExposure = 0.94;
+  // měkčí křivka než ACES: stíny nezčernají a barvy zůstanou jako na fotce
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+    'vec3 CustomToneMapping( vec3 color ) { return color; }',
+    'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; float l = dot( color, vec3( .3, .59, .11 ) ); color = mix( vec3( l ), color, 1.12 ); color = max( color, 0. ); color *= mix( vec3( 1. ), color / ( color + .035 ), .6 ); return color * ( 1. + color * .12 ) / ( 1. + color * .84 ); }',
+  );
+  ren.toneMapping = THREE.CustomToneMapping;
+  ren.toneMappingExposure = 1.42;
   ren.shadowMap.enabled = true;
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
   const [d, tex] = await stahni();
@@ -33,6 +38,7 @@ async function start() {
   oblohaInit();
   teren(tex);
   domy(tex);
+  okoli();
   stromy();
   travaInit(tex);
   plochyMaska();
@@ -40,6 +46,7 @@ async function start() {
   provozInit();
   ploty();
   naves();
+  silnice();
   ovladani();
   hraOvladani();
   kouleInit();

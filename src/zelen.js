@@ -1,14 +1,27 @@
 // ---------- zeleň ----------
 let matList, gList, gKer;
+// směry hlavních větví koruny
+const HRUDY = [
+  [0.1, 0.99, 0.05],
+  [0.86, 0.35, 0.37],
+  [-0.7, 0.45, 0.55],
+  [-0.45, 0.3, -0.84],
+  [0.5, 0.5, -0.71],
+  [0.25, -0.3, 0.92],
+  [-0.95, -0.25, -0.2],
+  [0.7, -0.4, -0.59],
+];
 function listi() {
   const t = platno(256, 256, (x, w) => {
-    for (let i = 0; i < 150; i++) {
+    const shl = Array.from({ length: 13 }, (_, i) => [Math.cos(i * 2.4) * Math.sqrt(i / 13) * 86, Math.sin(i * 2.4) * Math.sqrt(i / 13) * 86]);
+    for (let i = 0; i < 520; i++) {
       const a = rnd() * 6.28,
-        r = Math.sqrt(rnd()) * w * 0.43,
-        X = w / 2 + Math.cos(a) * r,
-        Y = w / 2 + Math.sin(a) * r,
-        k = 9 + rnd() * 10,
-        l = 0.55 + rnd() * 0.45;
+        r = Math.sqrt(rnd()) * 37,
+        q = shl[i % 13],
+        X = w / 2 + q[0] + Math.cos(a) * r,
+        Y = w / 2 + q[1] + Math.sin(a) * r,
+        k = 5.5 + rnd() * 6,
+        l = 0.5 + 0.38 * (i / 520) + rnd() * 0.2;
       x.save();
       x.translate(X, Y);
       x.rotate(rnd() * 6.28);
@@ -70,8 +83,11 @@ if(distance(ip,blz.xy)>=blz.z)transformed*=0.;
         f = i * 2.39996,
         r = Math.sqrt(1 - y * y),
         d = new THREE.Vector3(Math.cos(f) * r, y, Math.sin(f) * r),
-        R = 0.55 + rnd() * 0.33,
-        s = vel * (0.8 + rnd() * 0.4);
+        // koruna z několika hrud: mezi nimi je vidět dovnitř a obrys není koule
+        hr = Math.max(...HRUDY.map(h => d.x * h[0] + d.y * h[1] + d.z * h[2])),
+        R = 0.3 + 0.52 * THREE.MathUtils.smoothstep(hr, 0.55, 0.97) + rnd() * 0.12 - (d.y < -0.4 ? 0.1 : 0),
+        s = vel * (0.8 + rnd() * 0.4),
+        od = rnd();
       q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d).multiply(
         new THREE.Quaternion().setFromEuler(e.set(rnd() * 1.1 - 0.55, rnd() * 1.1 - 0.55, rnd() * 6.28)),
       );
@@ -92,8 +108,8 @@ if(distance(ip,blz.xy)>=blz.z)transformed*=0.;
           .add(new THREE.Vector3(0, 0.35, 0))
           .normalize();
         no.push(m.x, m.y, m.z);
-        const l = THREE.MathUtils.clamp(0.36 + 0.5 * v.length() * 0.8 + 0.24 * v.y, 0.3, 1.12);
-        c.push(l, l, l);
+        const l = THREE.MathUtils.clamp(0.3 + 0.52 * v.length() * 0.85 + 0.2 * v.y, 0.3, 1.12) * (0.88 + 0.24 * od);
+        c.push(l * (0.94 + 0.12 * od), l, l * 0.94);
       }
     }
     const g = geo(p, { uv: u, col: c });
@@ -108,8 +124,9 @@ const zel = (b, c, svet) => {
   const H = {};
   c.getHSL(H);
   let h = H.h;
-  if (h > 0.3) h = 0.27 + (h - 0.3) * 0.12;
-  return c.setHSL(h, Math.min(0.52, Math.max(0.26, H.s + 0.1)), Math.min(0.42, Math.max(0.17, H.l * svet)));
+  if (h > 0.3) h = 0.275 + (h - 0.3) * 0.12;
+  else if (h > 0.16) h = Math.max(0.215, h);
+  return c.setHSL(h, Math.min(0.55, Math.max(0.3, H.s + 0.14)), Math.min(0.36, Math.max(0.18, H.l * svet * 0.9)));
 };
 const instan = (g, m, L, st = true) => {
   const o = new THREE.InstancedMesh(g, m, L.length),
@@ -150,7 +167,7 @@ function stromy() {
     do_('b', x, z, [x, y + h * 0.45, z, w, h * 0.62, w, i * 1.7, zel(b, new THREE.Color(), 1.05 + (i % 4) * 0.05)]);
   });
   const tr = new THREE.CylinderGeometry(0.55, 1, 1, 7),
-    mt = new THREE.MeshStandardMaterial({ color: barva('#6b5a48'), roughness: 1 });
+    mt = new THREE.MeshStandardMaterial({ color: barva('#5e5346'), roughness: 1 });
   const ram = (m, L) => {
     const s = new THREE.Box3();
     L.forEach(v => s.expandByPoint(V3.set(v[0], v[1], v[2])));
@@ -226,6 +243,7 @@ function travaInit(tex) {
   trava.visible = false;
   scene.add(trava);
 }
+const TRB = new THREE.Color(1.0, 1.25, 0.88);
 function travaKrok() {
   trava.visible = pes || !!hra;
   if ((!pes && !hra) || Math.hypot(cam.position.x - trX, cam.position.z - trZ) < (hra?.au ? 6 : 3)) return;
@@ -265,7 +283,7 @@ function travaKrok() {
         c
           .setRGB(A / 255, B / 255, C / 255)
           .convertSRGBToLinear()
-          .multiplyScalar(1.25),
+          .multiply(TRB),
       );
       n++;
     }

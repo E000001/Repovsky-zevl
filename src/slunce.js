@@ -11,14 +11,19 @@ function oblohaInit() {
       side: 1,
       depthWrite: false,
       fog: false,
-      uniforms: { sl: { value: new THREE.Vector3() }, den: { value: 1 }, zl: { value: 0 }, cas: cas_, env: { value: 0 } },
+      uniforms: { sl: { value: new THREE.Vector3() }, den: { value: 1 }, zl: { value: 0 }, cas: cas_, env: { value: 0 }, mr: { value: texMr } },
       vertexShader:
         'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 d;uniform vec3 sl;uniform float den,zl,cas,env;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+7.1;a*=.5;}return v;}
-  void main(){vec3 D=normalize(d);float y=max(D.y,0.);vec3 z=mix(vec3(.006,.012,.035),vec3(.085,.24,.56),den),o=mix(vec3(.018,.032,.07),vec3(.50,.70,.84),den);o=mix(o,vec3(.98,.50,.22),zl*den*.62*(.45+.55*max(0.,dot(normalize(D.xz+1e-4),normalize(sl.xz+1e-4)))));vec3 c=mix(o,z,pow(y,.48));
-  float s=max(0.,dot(D,sl));c+=den*(vec3(1.,.82,.55)*pow(s,24.)*.22+vec3(1.,.93,.8)*smoothstep(.9994,.9998,s)*8.*(1.-env));
-  if(D.y>.015){vec2 p=D.xz/(D.y+.12)*1.5+cas*.004;float k=fb(p),m=smoothstep(.52,.80,k)*smoothstep(.015,.16,D.y);float st=fb(p+sl.xz*.18);vec3 w=mix(vec3(.03,.04,.07),mix(vec3(.96),vec3(1.,.67,.46),zl*.8),den);c=mix(c,w*(1.05-.38*smoothstep(.45,.9,st)),m*.85);c+=(1.-den)*step(.9985,h(floor(D.xz/(D.y+.3)*260.)))*(1.-m)*.7*(1.-env);}
-  if(D.y<0.)c=mix(o,vec3(.16,.17,.11)*den+.012,min(1.,-D.y*5.)*env);gl_FragColor=vec4(c,1.);
+      // mraky jsou předpočítané v mraky.webp (tools/mraky.py): na snímek jediné čtení textury
+      fragmentShader: `varying vec3 d;uniform vec3 sl;uniform float den,zl,cas,env;uniform sampler2D mr;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  void main(){vec3 D=normalize(d);float y=max(D.y,0.);vec3 z=mix(vec3(.004,.008,.024),vec3(.075,.205,.50),den),o=mix(vec3(.016,.026,.055),vec3(.56,.72,.85),den);
+  float k=max(0.,dot(normalize(D.xz+1e-4),normalize(sl.xz+1e-4)));o=mix(o,vec3(.98,.47,.20),zl*den*.66*(.35+.65*k*k));z=mix(z,vec3(.16,.17,.33),zl*den*.5);vec3 c=mix(o,z,pow(y,.42));
+  float s=max(0.,dot(D,sl));c+=den*(vec3(1.,.84,.6)*(pow(s,18.)*.16+pow(s,220.)*.35)+vec3(1.,.93,.8)*smoothstep(.9994,.9998,s)*8.*(1.-env));
+  vec4 m=vec4(0.);if(D.y>.012){vec2 u=vec2(atan(D.x,-D.z)/6.28318+cas*.00012,pow(asin(min(1.,D.y))/1.5708,.625));u.x=fract(u.x);m=texture2D(mr,u,-20.);
+  float g=.42+.62*m.g;vec3 sv=mix(vec3(1.02,1.01,1.),vec3(1.05,.62,.38),zl),st=mix(vec3(.50,.57,.67),vec3(.42,.34,.42),zl);vec3 w=mix(st,sv,smoothstep(.55,1.,g))*(.9+.35*pow(s,6.));w=mix(vec3(.022,.03,.05)*(.4+m.g),w,den);
+  c=mix(c,mix(w,c,.25),m.b*.4);c=mix(c,mix(o,w,smoothstep(.0,.16,D.y)),m.r*.96);
+  c+=(1.-den)*step(.9986,h(floor(vec2(u.x*900.,u.y*330.))))*(1.-m.r)*smoothstep(.03,.2,D.y)*.8*(1.-env);}
+  if(D.y<0.)c=mix(o,vec3(.17,.18,.11)*den+.012,min(1.,-D.y*5.)*env);gl_FragColor=vec4(c,1.);
   #include <encodings_fragment>
   }`,
     }),
@@ -54,16 +59,16 @@ function cas(h) {
   const e = (al * 180) / Math.PI,
     den = THREE.MathUtils.smoothstep(e, -5, 9),
     zl = 1 - THREE.MathUtils.smoothstep(e, 2, 24);
-  slunce.intensity = 1.8 * THREE.MathUtils.smoothstep(e, -1, 9);
-  slunce.color.copy(barva('#fff3dc')).lerp(barva('#ff9d52'), zl * 0.85);
-  nebe.intensity = 0.95 - 0.69 * den;
-  nebe.color.copy(barva('#59627a')).lerp(barva('#f1efe8'), den);
+  slunce.intensity = 1.85 * THREE.MathUtils.smoothstep(e, -1, 9);
+  slunce.color.copy(barva('#fff1dc')).lerp(barva('#ff9a50'), zl * 0.85);
+  nebe.intensity = 0.8 - 0.34 * den;
+  nebe.color.copy(barva('#59627a')).lerp(barva('#e6eef8'), den);
   const U = obloha.material.uniforms;
   U.sl.value.copy(smer);
   U.den.value = den;
   U.zl.value = zl;
   const sky = barva('#0e1a30')
-    .lerp(barva('#b9d6e6'), den)
+    .lerp(barva('#c6dae8'), den)
     .lerp(barva('#eeb58a'), zl * den * 0.55);
   scene.fog.color = sky;
   clearTimeout(envT);
@@ -73,7 +78,8 @@ function cas(h) {
   noc_ = noc;
   sviti.value = noc * 3.2;
   matDum.emissiveIntensity = noc * 1.1;
-  skup.zar.material.opacity = noc * 0.75;
+  skup.zar.material.opacity = noc * 0.5;
+  if (matC.vyloha) matC.vyloha.emissiveIntensity = noc * 0.55;
   matLampa.color.set(noc > 0.3 ? 0xffe2a8 : 0x9aa0a0);
   $('hod').textContent = (h | 0) + ':' + String(Math.floor((h % 1) * 60 + 0.01)).padStart(2, '0');
 }
