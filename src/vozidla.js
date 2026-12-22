@@ -2,6 +2,9 @@
 // karoserie tažená přes průřezy: [x, spodek, linie boku, střecha, půl šířky, půl šířky střechy, sloupek]
 const vozM = {};
 let vozH, vozB, vozT, vozN;
+const KOLA = `vec3 kolo_(vec3 p,vec2 o,float s){if(dl>1.5){float a=uk.y,c=cos(a),n=sin(a);vec2 d=p.xy-o;p.xy=vec2(c*d.x+n*d.y,c*d.y-n*d.x)+o;
+if(position.x>0.){float e=cos(uk.x),f=sin(uk.x);vec2 g=vec2(p.x-o.x,p.z-s);p.xz=vec2(e*g.x+f*g.y,e*g.y-f*g.x)+vec2(o.x,s);}}
+else if(s!=0.||o!=vec2(0.)){float y=p.y-.35;p+=vec3(-y*uk.w,p.x*uk.w-p.z*uk.z,y*uk.z);}return p;}`;
 // osobní auta z vozy.py: síť, výkres karoserie a maska (R lak, G lesk, B svítí)
 async function vozyNacti(b, t, m) {
   vozB = await b.arrayBuffer();
@@ -34,36 +37,69 @@ function osobni(b, druh) {
     });
     return g;
   })();
-  const mat = (vozM[b + druh] ??= (() => {
-    const m = new THREE.MeshStandardMaterial({ map: vozT, color: barva(b), envMapIntensity: 1.2 });
-    m.onBeforeCompile = q => {
-      q.uniforms.sviti = sviti;
-      q.uniforms.mk = { value: vozN };
-      q.uniforms.kol = { value: new THREE.Vector4(h.kola[0], h.kola[1], h.kola[2], h.r) };
-      q.vertexShader = q.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float dl;varying vec4 vO;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=vec4(position,dl);');
-      q.fragmentShader = q.fragmentShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nvarying vec4 vO;uniform float sviti;uniform sampler2D mk;uniform vec4 kol;',
-        )
-        .replace(
-          '#include <map_fragment>',
-          `if(vO.w<1.5&&abs(vO.z)>.42){vec2 d=vec2(min(abs(vO.x-kol.y),abs(vO.x-kol.z)),vO.y-kol.x);if(length(d)<kol.w)discard;}
-vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
-        )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93;')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm.r>.5?.3:0.;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=tx.rgb*sviti*smoothstep(.5,.9,mm.b);');
-    };
-    m.customProgramCacheKey = () => 'vuz5';
-    return m;
-  })());
+  const mat = (vozM[b + druh] ??= osobniMat(b, h));
   const m = new THREE.Mesh(h.g, mat);
   m.lodH = h;
+  m.barva_ = b;
+  m.druh_ = druh;
   m.castShadow = m.receiveShadow = true;
   return m;
+}
+// uk: natočení předních kol, otočení kol, náklon a klopení nástavby; us: brzdová světla a blinkr (1 vlevo, -1 vpravo, 2 výstražné)
+function osobniMat(b, h) {
+  const m = new THREE.MeshStandardMaterial({ map: vozT, color: barva(b), envMapIntensity: 1.2 });
+  m.uk = { value: new THREE.Vector4() };
+  m.us = { value: new THREE.Vector2() };
+  m.onBeforeCompile = q => {
+    q.uniforms.sviti = sviti;
+    q.uniforms.uk = m.uk;
+    q.uniforms.us = m.us;
+    q.uniforms.mk = { value: vozN };
+    q.uniforms.kol = { value: new THREE.Vector4(h.kola[0], h.kola[1], h.kola[2], h.r) };
+    q.vertexShader = q.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float dl;varying vec4 vO;uniform vec4 uk,kol;' + KOLA)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=kolo_(objectNormal,vec2(0.),0.);')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvO=vec4(position,dl);transformed=kolo_(position,vec2(position.x<0.?kol.y:kol.z,kol.x),sign(position.z)*.76);',
+      );
+    q.fragmentShader = q.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec4 vO;uniform float sviti;uniform sampler2D mk;uniform vec4 kol;uniform vec2 us;',
+      )
+      .replace(
+        '#include <map_fragment>',
+        `if(vO.w<1.5&&abs(vO.z)>.42){vec2 d=vec2(min(abs(vO.x-kol.y),abs(vO.x-kol.z)),vO.y-kol.x);if(length(d)<kol.w)discard;}
+vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm.r>.5?.3:0.;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `float sm_=smoothstep(.5,.9,mm.b);totalEmissiveRadiance+=tx.rgb*sviti*sm_;
+if(vO.x<0.)totalEmissiveRadiance+=vec3(1.4,.05,.03)*us.x*sm_;
+if(us.y>1.5||us.y*vO.z<-.45)totalEmissiveRadiance+=vec3(1.6,.62,.04)*sm_*step(.62,abs(vO.z));`,
+      );
+  };
+  m.customProgramCacheKey = () => 'vuz6';
+  return m;
+}
+// jedoucí auto dostane vlastní materiál (stejný program), aby mělo svoje kola a světla
+function ozivit(q) {
+  if (q.lodH) {
+    if (q.material === vozM[q.barva_ + q.druh_]) q.material = osobniMat(q.barva_, q.lodH);
+  } else if (q.material === matVuz) {
+    const m = matVuz.clone();
+    m.us = { value: new THREE.Vector2() };
+    m.onBeforeCompile = (p, r) => {
+      matVuz.onBeforeCompile(p, r);
+      p.uniforms.us = m.us;
+    };
+    m.customProgramCacheKey = () => 'nakl2';
+    q.material = m;
+  }
+  return q;
 }
 function profil(b, h, s) {
   const S = new THREE.Shape();
@@ -95,16 +131,17 @@ function vuz(b, druh) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.15 });
     m.onBeforeCompile = q => {
       q.uniforms.sviti = sviti;
+      q.uniforms.us = { value: new THREE.Vector2() };
       q.vertexShader = q.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float le;varying float vle;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvle=le;');
       q.fragmentShader = q.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vle;uniform float sviti;')
+        .replace('#include <common>', '#include <common>\nvarying float vle;uniform float sviti;uniform vec2 us;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-min(vle,1.)*.93;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vle>.55&&vle<.9?.35:vle>.95&&vle<1.5?.6:0.;')
         .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\nif(vle>1.5)totalEmissiveRadiance+=diffuseColor.rgb*sviti;',
+          '#include <emissivemap_fragment>\nif(vle>1.5)totalEmissiveRadiance+=diffuseColor.rgb*(sviti+(diffuseColor.r>diffuseColor.g*3.?us.x*5.:0.));',
         );
     };
     return m;

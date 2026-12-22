@@ -354,10 +354,15 @@ const kx_ = () => Math.sign(kou.x) * Math.min(1, Math.abs(kou.x) * 1.35) ** 1.4,
   plyn = () =>
     kl.ArrowUp ||
     kl.KeyW ||
-    (hra?.au ? (kou.y > -0.2 ? Math.max(Math.min(1, kou.y * 1.35), Math.abs(kou.x) * 0.4) : 0) : Math.max(0, kou.y)),
+    Math.max(
+      hra?.au ? pad.g : pad.y,
+      hra?.au ? (kou.y > -0.2 ? Math.max(Math.min(1, kou.y * 1.35), Math.abs(kou.x) * 0.4) : 0) : Math.max(0, kou.y),
+    ),
   brzda = () =>
-    kl.ArrowDown || kl.KeyS || (hra?.au ? (kou.y < -0.2 ? Math.min(1, (-kou.y - 0.2) * 1.8) : 0) : Math.max(0, -kou.y)),
-  vlevo = () => (kl.ArrowLeft || kl.KeyA || 0) - (kl.ArrowRight || kl.KeyD || 0) - (hra?.au ? kx_() : kou.x);
+    kl.ArrowDown ||
+    kl.KeyS ||
+    Math.max(hra?.au ? pad.b : -pad.y, hra?.au ? (kou.y < -0.2 ? Math.min(1, (-kou.y - 0.2) * 1.8) : 0) : Math.max(0, -kou.y)),
+  vlevo = () => (kl.ArrowLeft || kl.KeyA || 0) - (kl.ArrowRight || kl.KeyD || 0) - (hra?.au ? kx_() : kou.x) - pad.x;
 const uvnitr = (x, z) =>
   [...stoji, ...auta].some(q => {
     const dx = x - q.position.x,
@@ -380,7 +385,8 @@ function hraKrok(dt) {
   if (dt > 0) vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   const X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
-  for (const q of [...stoji]) if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90) vratit(q);
+  for (const q of [...stoji])
+    if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90 && !vidno(q.position.x, 0, q.position.z)) vratit(q);
   for (const s of kour)
     if (s.t <= 1) {
       s.t += dt * 1.1;
@@ -421,50 +427,7 @@ function hraKrok(dt) {
     uloz('kc', h.pen);
     zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
   }
-  // kamera
-  const kam = h.au?.userData.l > 6,
-    R = h.au ? h.r : h.pr,
-    vz = h.au
-      ? kam
-        ? 15
-        : 6.4 + Math.abs(h.v) * 0.05 + (h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * Math.min(1, dt * 2)) * 2
-      : 4.4,
-    vy = h.au ? (kam ? 5.4 : 2.3 + (h.zad || 0) * 1.2) : 1.75;
-  if (h.au) {
-    if (h.ct > 1.6) h.co *= Math.exp(-dt * 2.5);
-    h.cr += uhel(R - h.cr) * (1 - Math.exp(-dt * 4.2));
-  }
-  const u = h.cr + h.co,
-    [c, n] = vpred(u);
-  let d = vz;
-  for (let i = 1; i <= vz; i += 0.5)
-    if (!volno(X - c * i, Z - n * i)) {
-      d = Math.max(1.6, i - 0.7);
-      break;
-    }
-  h.cd += (d - h.cd) * (d < h.cd ? 1 : Math.min(1, dt * 3));
-  const y = vyska(X, Z) + 1.1,
-    q = h.cd * Math.cos(h.cp);
-  h.tres = Math.max(0, (h.tres || 0) - dt);
-  const t = klid ? 0 : h.tres * 0.5;
-  cam.position.set(
-    X - c * q + (Math.random() - 0.5) * t,
-    y + vy - 1.1 + Math.sin(h.cp) * h.cd + (h.cd < vz * 0.6 ? 0.5 : 0),
-    Z - n * q + (Math.random() - 0.5) * t,
-  );
-  cam.position.y = Math.max(cam.position.y, vyska(cam.position.x, cam.position.z) + 0.7);
-  {
-    const o = klid
-      ? 0
-      : Math.min(0.16, h.prom * 0.06) * Math.sin((h.dech || 0) * 1.1) + (h.toc > 0 ? Math.sin(h.dech * 4) * 0.05 * h.toc : 0);
-    cam.up.set(Math.sin(o) * -n, Math.cos(o), Math.sin(o) * c);
-  }
-  cam.lookAt(X + c * (h.au ? 4 : 1.5), y + (h.au ? 0.3 : 0.45), Z + n * (h.au ? 4 : 1.5));
-  const fv = (innerWidth < innerHeight ? 68 : 56) + (h.au && !klid ? Math.abs(h.v) * 0.45 : 0);
-  if (Math.abs(cam.fov - fv) > 0.2) {
-    cam.fov += (fv - cam.fov) * Math.min(1, dt * 4 + 0.02);
-    cam.updateProjectionMatrix();
-  }
+  kameraKrok(dt, X, Z);
   smerKrok(dt, X, Z);
   mluvKrok(dt);
   radioKrok();

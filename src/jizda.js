@@ -30,7 +30,8 @@ function naSilnici(q, n, k) {
     z = p[1] + Math.cos(r) * o;
   q.rotation.set(0, r, 0);
   q.position.set(x, vyska(x, z) + 0.05, z);
-  if (hra?.au === q) Object.assign(hra, { x, z, r, vx: 0, vz: 0, st: 0, cr: r });
+  if (hra?.au === q)
+    Object.assign(hra, { x, z, r, vx: 0, vz: 0, w: 0, st: 0, cr: r, vys: null, uv: 0, rg: 1, tk: undefined, tp: undefined });
 }
 
 function vratit(q) {
@@ -53,7 +54,9 @@ function nastup(q) {
   h.x = q.position.x;
   h.z = q.position.z;
   h.r = q.rotation.y;
-  h.vx = h.vz = h.st = 0;
+  Object.assign(h, { vx: 0, vz: 0, w: 0, st: 0, ax: 0, rg: 1, gl: 0, bl: 0, vys: null, uv: 0, tk: undefined, tp: undefined });
+  Object.assign(q.userData, { vx: 0, vz: 0, w: 0, rx: 0, rz: 0 });
+  ozivit(q);
   h.co = 0;
   pan.visible = false;
   document.body.classList.add('vauta');
@@ -93,7 +96,10 @@ function vystup(tvrde) {
   if (!ok && !tvrde) return zprava('Tady nejdou otevřít dveře');
   h.pr = h.cr = h.r;
   h.au = null;
-  h.bok = h.v = 0;
+  h.bok = h.v = h.smy = 0;
+  q.material.us?.value.set(0, 0);
+  if (q.material.uk) q.material.uk.value.z = q.material.uk.value.w = 0;
+  Object.assign(q.userData, { vx: 0, vz: 0, w: 0 });
   stoji.push(q);
   pan.visible = true;
   document.body.classList.remove('vauta');
@@ -131,40 +137,6 @@ function navrat() {
     naSilnici(moje, uzel(h.px, h.pz));
     zprava('Tvoje auto stojí na silnici');
   }
-}
-
-// ---- okolí reaguje na hráče
-function hraPred(q, dt) {
-  const [c, n] = vpred(q.rotation.y);
-  let g = 1e9;
-  const f = (x, z, r) => {
-    const dx = x - q.position.x,
-      dz = z - q.position.z,
-      a = dx * c + dz * n,
-      b = Math.abs(dx * n - dz * c);
-    if (a > 0 && a < 45 && b < 2) g = Math.min(g, a - q.userData.l / 2 - r);
-  };
-  if (hra.au) {
-    const [e, s] = vpred(hra.r),
-      l = hra.au.userData.l / 2;
-    f(hra.x, hra.z, 2.2);
-    f(hra.x + e * l, hra.z + s * l, 1);
-    f(hra.x - e * l, hra.z - s * l, 1);
-  } else if (!(hra.let?.nad > 2.5)) f(hra.px, hra.pz, 1.2);
-  const u = q.userData,
-    g0 = g;
-  u.obj = Math.max(0, (u.obj || 0) - dt);
-  if (!u.obj) {
-    for (const s of stoji) f(s.position.x, s.position.z, 2.3);
-    if (g < g0 && g < 7 && u.v < 0.4) {
-      u.cek = (u.cek || 0) + dt;
-      if (u.cek > 5) {
-        u.cek = 0;
-        u.obj = 7;
-      }
-    }
-  }
-  return u.obj ? Math.min(g0, 9) : g;
 }
 
 // lidé před autem vždy uskočí, srazit je nejde
@@ -211,140 +183,293 @@ function hraUhyb(p, x, z, dt) {
   return [x + p.ux, z + p.uz];
 }
 
+// ---- překážky kolem auta
+const HRISTE = [90, -56, 11.5];
+// normála k autu, když bod leží v překážce: součet směrů, kde je volno
+function normala(x, z) {
+  let a = 0,
+    b = 0;
+  for (const r of [0.7, 1.4, 2.2])
+    for (let i = 0; i < 12; i++) {
+      const c = Math.cos(i * 0.5236),
+        s = Math.sin(i * 0.5236);
+      if (volno(x + c * r, z + s * r)) {
+        a += c / r;
+        b += s / r;
+      }
+    }
+  const l = Math.hypot(a, b);
+  return l > 0.05 ? [a / l, b / l] : null;
+}
+const kmenN = (x, z, r) => {
+  const a = Math.floor(x / 4),
+    b = Math.floor(z / 4);
+  for (let i = -1; i < 2; i++)
+    for (let j = -1; j < 2; j++)
+      for (const k of kmeny[a + i + ',' + (b + j)] || [])
+        if ((!k[3] || navrh) && Math.hypot(k[0] - x, k[1] - z) < k[2] + r) return k;
+  return null;
+};
+function dotykAuta(x, z, r, l) {
+  const [c, n] = vpred(r);
+  let a = 0,
+    b = 0,
+    p = 0,
+    q = 0,
+    m = 0;
+  const dej = (N, X, Z) => {
+    a += N[0];
+    b += N[1];
+    p += X;
+    q += Z;
+    m++;
+  };
+  const d = Math.hypot(x - HRISTE[0], z - HRISTE[1]);
+  if (d < HRISTE[2]) dej([(x - HRISTE[0]) / d, (z - HRISTE[1]) / d], x, z);
+  for (let u = -l / 2; u <= l / 2 + 0.01; u += l / 4)
+    for (const v of [-0.9, 0.9]) {
+      const X = x + c * u + n * v,
+        Z = z + n * u - c * v;
+      if (!volno(X, Z)) {
+        const N = normala(X, Z) || [(x - X) / Math.hypot(x - X, z - Z), (z - Z) / Math.hypot(x - X, z - Z)];
+        dej(N, X, Z);
+      }
+    }
+  for (let u = -l / 2 + 0.8; u < l / 2; u += 1.4) {
+    const X = x + c * u,
+      Z = z + n * u,
+      k = kmenN(X, Z, 0.85);
+    if (k) {
+      const e = Math.hypot(X - k[0], Z - k[1]) || 1;
+      dej([(X - k[0]) / e, (Z - k[1]) / e], k[0] + ((X - k[0]) / e) * k[2], k[1] + ((Z - k[1]) / e) * k[2]);
+    }
+  }
+  if (!m) return null;
+  let e = Math.hypot(a, b);
+  if (e < 0.1) {
+    a = x - p / m;
+    b = z - q / m;
+    e = Math.hypot(a, b) || 1;
+  }
+  return [a / e, b / e, p / m, q / m];
+}
+// nejbližší volné místo; auto, které stojí v překážce nebo se zaklínilo, se k němu samo vysune
+function volneMisto(x, z, r, l, od = 0.3) {
+  for (let d = od; d < 7; d += 0.4)
+    for (let i = 0; i < 16; i++) {
+      const X = x + Math.cos(i * 0.3927) * d,
+        Z = z + Math.sin(i * 0.3927) * d;
+      for (const o of [0, 0.35, -0.35, 0.8, -0.8]) if (mistoAuta(X, Z, r + o, l)) return [X, Z, r + o];
+    }
+  return null;
+}
+
+// ---- krok jízdy
+const parAuta = l => (l > 6 ? KAMION_ : AUTO_),
+  povrch = (x, z, dr) => (dr ? PLAC : naTrave(x, z) ? TRAVA : ASFALT);
+// kruhy podél auta pro srážky aut mezi sebou
+const kruhyAuta = (x, z, r, l) => {
+  const [e, s] = vpred(r),
+    k = Math.max(2, Math.round(l / 2.2)),
+    R = [];
+  for (let i = 0; i < k; i++) {
+    const t = (i / (k - 1) - 0.5) * (l - 1.9);
+    R.push([x + e * t, z + s * t]);
+  }
+  return R;
+};
 function autoKrok(dt) {
+  const n = Math.max(1, Math.ceil(dt * 60 - 1e-6));
+  for (let i = 0; i < n && hra.au; i++) jizdaKrok(dt / n);
+  stojiKrok(dt);
+  if (hra.au) karoserie(dt);
+}
+function jizdaKrok(dt) {
   const h = hra,
     q = h.au,
     L = q.userData.l,
-    kam = L > 6;
-  let [c, n] = vpred(h.r),
-    vf = h.vx * c + h.vz * n;
-  const g = plyn(),
-    b = brzda(),
-    ru = kl.Space || 0,
-    dr_ = h.mise?.i == 4 || uvPoly(DRIFT, h.x, h.z),
-    tr = naTrave(h.x, h.z),
-    mx = (kam ? 21 : 34) * (tr ? 0.36 : 1) * (g ? 0.1 + 0.9 * g : 1);
-  let a = 0;
-  h.cz = b && vf < 0.5 ? (h.cz || 0) + dt : 0;
-  if (g) a += vf < 0 ? 11 : (kam ? 3.2 : 6.8) * Math.min(1, 0.25 + g) * Math.max(-1, 1 - vf / mx);
-  if (b) a -= vf > 0.4 ? (kam ? 7 : 12) * Math.max(0.3, b) : h.cz > 0.3 ? (vf > -7 * b ? 4 : 0) : (vf / dt) * 0.5;
-  if (!g && !b) a -= Math.sign(vf) * Math.min(Math.abs(vf) / dt, 1.1 + Math.abs(vf) * 0.05);
-  if (vf > mx) a -= (vf - mx) * 2.2;
-  if (ru) a -= Math.sign(vf) * Math.min(Math.abs(vf) / dt, 6);
-  h.vx += c * a * dt;
-  h.vz += n * a * dt;
-  h.st += ((vlevo() * 0.6) / (1 + Math.abs(vf) * 0.075) - h.st) * Math.min(1, dt * 7);
-  const dr =
-    Math.max(
-      -2.3,
-      Math.min(
-        2.3,
-        (vf / (kam ? 6.5 : 2.6)) * Math.tan(h.st) * (ru && Math.abs(vf) > 5 ? 1.55 : dr_ && Math.abs(vf) > 5 ? 1.35 : 1),
-      ),
-    ) * dt;
-  let r = h.r + dr;
-  [c, n] = vpred(r);
-  vf = h.vx * c + h.vz * n;
-  let vl = h.vx * n - h.vz * c;
-  const vl0 = vl;
-  vl *= Math.exp(-dt * (dr_ ? (ru ? 0.8 : g ? 1.7 : 3) : ru ? 1.3 : tr ? 4 : 8.5));
-  h.vx = c * vf + n * vl;
-  h.vz = n * vf - c * vl;
-  const x = h.x + h.vx * dt,
-    z = h.z + h.vz * dt,
-    v = Math.hypot(h.vx, h.vz);
-  if (mistoAuta(x, z, r, L) || (!mistoAuta(h.x, h.z, h.r, L) && v < 4)) {
-    h.x = x;
-    h.z = z;
-    h.r = r;
-  } else {
-    const v0 = v;
-    if (mistoAuta(x, h.z, h.r, L)) {
-      h.x = x;
-      h.vz *= -0.15;
-      h.vx *= 0.93;
-    } else if (mistoAuta(h.x, z, h.r, L)) {
-      h.z = z;
-      h.vx *= -0.15;
-      h.vz *= 0.93;
-    } else {
-      h.vx *= -0.3;
-      h.vz *= -0.3;
-    }
-    const v1 = Math.hypot(h.vx, h.vz);
-    if (v1 > 0.6) {
-      const u = Math.atan2(-h.vz, h.vx),
-        k = uhel(u + (vf < 0 ? Math.PI : 0) - h.r),
-        r2 = h.r + Math.sign(k) * Math.min(Math.abs(k), 2.2 * dt);
-      if (mistoAuta(h.x, h.z, r2, L)) h.r = r2;
-    } else {
-      for (const k of [1, -1]) {
-        const r2 = h.r + k * (h.st >= 0 ? 1 : -1) * 1.2 * dt;
-        if (mistoAuta(h.x, h.z, r2, L)) {
-          h.r = r2;
+    P = parAuta(L),
+    volne = (x, z, r) => mistoAuta(x, z, r, L);
+  const [c, n] = vpred(h.r),
+    u = { g: +plyn() || 0, b: +brzda() || 0, ru: kl.Space ? 1 : 0, z: meze(vlevo(), -1, 1) },
+    T = povrch(h.x, h.z, h.mise?.i == 4 || uvPoly(DRIFT, h.x, h.z)),
+    o = Math.min(2, L * 0.3),
+    skl = meze((vyska(h.x + c * o, h.z + n * o) - vyska(h.x - c * o, h.z - n * o)) / (2 * o), -0.25, 0.25);
+  h.pov = T;
+  fyzKrok(h, u, dt, P, T, skl);
+  let I = 0;
+  if (volne(h.x, h.z, h.r0)) {
+    I = posun(h, dt, P, volne, (x, z, r) => dotykAuta(x, z, r, L));
+    // zaklíněné auto: řidič šlape a nic, po chvíli se kousek posune samo
+    h.dt_ = h.dot ? 0.4 : Math.max(0, (h.dt_ || 0) - dt);
+    h.uv = (u.g || u.b) && h.dt_ && Math.hypot(h.vx, h.vz) < 1.1 ? (h.uv || 0) + dt : 0;
+    // opřené o překážku se auto pomalu dotočí za volantem, i když se nehýbe
+    if (h.uv > 0.2 && Math.abs(u.z) > 0.2) {
+      const r = h.r + Math.sign(u.z) * (u.b && !u.g ? -1 : 1) * 1.3 * dt;
+      for (const o of [0, 0.06, 0.15])
+        if (volne(h.x - c * o, h.z - n * o, r)) {
+          h.x -= c * o;
+          h.z -= n * o;
+          h.r = r;
+          h.uv = Math.min(h.uv, 1);
           break;
         }
-      }
     }
-    naraz(v0 - v1);
+    // dlouhé popojíždění na místě: nápověda, jak ven
+    if (!h.kot || Math.hypot(h.kot[0] - h.x, h.kot[1] - h.z) > 5) h.kot = [h.x, h.z, 0];
+    if (h.dt_ && (u.g || u.b)) h.kot[2] += dt;
+    if (h.kot[2] > 5 && h.zt <= 0) {
+      zprava(mysl() ? 'Uvázlo? R tě vrátí na silnici.' : 'Uvázlo? Zpět tě vrátí na silnici.');
+      h.kot[2] = -5;
+    }
+    if (h.uv > 2) h.vys = volneMisto(h.x, h.z, h.r, L, 0.7);
+  } else {
+    h.vx *= 0.9;
+    h.vz *= 0.9;
+    h.vys ??= volneMisto(h.x, h.z, h.r, L);
+    if (!h.vys) naSilnici(q, uzel(h.x, h.z), -1);
   }
-  // ostatní auta
-  const kr = (o, l) => {
-    const [e, s] = vpred(o.r),
-      R = [];
-    const k = Math.max(1, Math.round(l / 2.6) - 0);
-    for (let i = 0; i < k; i++) {
-      const t = k > 1 ? (i / (k - 1) - 0.5) * (l - 2) : 0;
-      R.push([o.x + e * t, o.z + s * t]);
+  if (h.vys) {
+    const [x, z, r] = h.vys,
+      d = Math.hypot(x - h.x, z - h.z),
+      k = Math.min(1, (3 * dt) / (d || 1));
+    h.x += (x - h.x) * k;
+    h.z += (z - h.z) * k;
+    h.r += uhel(r - h.r) * k;
+    h.vx = h.vz = h.w = 0;
+    if (k >= 1) {
+      h.vys = null;
+      h.uv = 0;
     }
-    return R;
-  };
-  for (const w of [...auta, ...stoji]) {
-    const p = w.position;
-    if (Math.hypot(p.x - h.x, p.z - h.z) > (w.userData.l + L) / 2 + 1) continue;
-    for (const A of kr({ x: p.x, z: p.z, r: w.rotation.y }, w.userData.l))
-      for (const B of kr(h, L)) {
-        const dx = B[0] - A[0],
-          dz = B[1] - A[1],
-          d = Math.hypot(dx, dz) || 0.01;
-        if (d < 1.9) {
-          const nx = dx / d,
-            nz = dz / d,
-            m = 1.9 - d,
-            X = h.x + nx * m,
-            Z = h.z + nz * m;
-          if (mistoAuta(X, Z, h.r, L)) {
-            h.x = X;
-            h.z = Z;
-          }
-          const k = h.vx * nx + h.vz * nz;
-          if (k < 0) {
-            h.vx -= nx * k * 1.25;
-            h.vz -= nz * k * 1.25;
-            w.userData.v = 0;
-            naraz(-k);
+  }
+  I = Math.max(I, razyAut(h, q, L, P));
+  const [e, s] = vpred(h.r);
+  h.v = h.vx * e + h.vz * s;
+  h.toc_ = (h.toc_ || 0) + (h.v * dt) / 0.39;
+  if (I) naraz(I);
+}
+// srážky s ostatními auty: zaparkované se odsune, jedoucí zastaví a couvne ze stopy
+function razyAut(h, q, L, P) {
+  let I = 0,
+    A = null;
+  for (const w of [auta, stoji])
+    for (const o of w) {
+      const p = o.position,
+        l = o.userData.l;
+      if (o === q || !o.visible || Math.hypot(p.x - h.x, p.z - h.z) > (l + L) / 2 + 1) continue;
+      A ??= kruhyAuta(h.x, h.z, h.r, L);
+      let m = 1.86,
+        N = null;
+      for (const a of kruhyAuta(p.x, p.z, o.rotation.y, l))
+        for (const b of A) {
+          const dx = b[0] - a[0],
+            dz = b[1] - a[1],
+            d = Math.hypot(dx, dz) || 0.01;
+          if (d < m) {
+            m = d;
+            N = [dx / d, dz / d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
           }
         }
+      if (!N) continue;
+      const u = o.userData,
+        [e, s] = vpred(o.rotation.y),
+        jede = w === auta,
+        t = {
+          x: p.x,
+          z: p.z,
+          vx: jede ? e * (u.v || 0) + (u.rx || 0) : u.vx || 0,
+          vz: jede ? s * (u.v || 0) + (u.rz || 0) : u.vz || 0,
+          w: u.w || 0,
+        },
+        j = razDvou(h, P, t, parAuta(l), ...N),
+        X = h.x + N[0] * (1.86 - m),
+        Z = h.z + N[1] * (1.86 - m);
+      if (mistoAuta(X, Z, h.r, L)) {
+        h.x = X;
+        h.z = Z;
+        A = null;
+      } else if (!jede) {
+        // za mnou je zeď, ustoupí to druhé
+        t.vx -= N[0] * 0.6;
+        t.vz -= N[1] * 0.6;
       }
-  }
-  const y = vyska(h.x, h.z);
-  [c, n] = vpred(h.r);
-  const kl_ = (vyska(h.x + c * L * 0.3, h.z + n * L * 0.3) - vyska(h.x - c * L * 0.3, h.z - n * L * 0.3)) / (L * 0.6);
-  h.nak = (h.nak || 0) + ((-dr / dt) * vf * 0.0045 - (h.nak || 0)) * Math.min(1, dt * 6);
-  q.position.set(h.x, y + 0.05, h.z);
-  q.rotation.set(-h.nak, h.r, Math.atan(kl_) - a * 0.0025, 'YZX');
-  h.v = vf;
-  h.bok = vl0;
-  stopy(h, c, n, L, !tr && Math.abs(vl0) > 2.6);
-  if ((Math.abs(vl0) > 3.2 || (tr && v > 6)) && (h.kt = (h.kt || 0) - dt) <= 0) {
-    h.kt = 0.05;
-    const s = kour.find(s => s.t > 1);
-    if (s) {
-      s.t = 0;
-      s.position.set(h.x - c * L * 0.4, y + 0.3, h.z - n * L * 0.4);
-      s.material.color.copy(tr ? barva('#9b8a63') : barva('#c9c9c6'));
+      if (j > 0.05 || !jede) {
+        if (jede) {
+          u.rx = t.vx * 0.7;
+          u.rz = t.vz * 0.7;
+          u.v = 0;
+          u.sok = j > 2 ? 4 : 1;
+        } else if (Math.hypot(t.vx, t.vz) > 0.15) {
+          u.vx = t.vx;
+          u.vz = t.vz;
+          u.w = t.w;
+        }
+      }
+      I = Math.max(I, j);
     }
+  return I;
+}
+// odsunutá zaparkovaná auta dojíždějí třením
+function stojiKrok(dt) {
+  for (const q of stoji) {
+    const u = q.userData;
+    if (!u.vx && !u.vz) continue;
+    const p = q.position,
+      v = Math.hypot(u.vx, u.vz),
+      k = Math.max(0, 1 - (6.5 * dt) / (v || 1)),
+      x = p.x + u.vx * dt,
+      z = p.z + u.vz * dt,
+      r = q.rotation.y + (u.w || 0) * dt;
+    if (mistoAuta(x, z, r, u.l)) {
+      p.set(x, vyska(x, z) + 0.05, z);
+      q.rotation.y = r;
+      u.vx *= k;
+      u.vz *= k;
+      u.w = (u.w || 0) * k;
+    } else {
+      u.vx *= -0.2;
+      u.vz *= -0.2;
+      u.w = 0;
+    }
+    if (Math.hypot(u.vx, u.vz) < 0.1) u.vx = u.vz = u.w = 0;
   }
+}
+// karoserie na pérování: kola sledují terén, nástavba se kolébá podle přetížení
+function karoserie(dt) {
+  const h = hra,
+    q = h.au,
+    L = q.userData.l,
+    kam = L > 6,
+    [c, n] = vpred(h.r),
+    a = L * 0.3,
+    b = 0.78,
+    V = (x, y) => vyska(h.x + c * x + n * y, h.z + n * x - c * y),
+    pl = V(a, b),
+    pp = V(a, -b),
+    zl = V(-a, b),
+    zp = V(-a, -b),
+    k = 1 - Math.exp(-dt * 16),
+    kl_ = Math.atan((pl + pp - zl - zp) / 2 / (2 * a)),
+    kp = Math.atan((pl + zl - pp - zp) / 2 / (2 * b));
+  h.tk = (h.tk ?? kl_) + (kl_ - (h.tk ?? kl_)) * k;
+  h.tp = (h.tp ?? kp) + (kp - (h.tp ?? kp)) * k;
+  const cn = meze(h.w * h.v * 0.0062, -0.075, 0.075),
+    cp = meze((h.ax || 0) * 0.0042, -0.045, 0.03);
+  for (let i = Math.max(1, Math.ceil(dt * 60)), e = dt / i; i--;) {
+    h.nv = (h.nv || 0) + ((cn - (h.nak || 0)) * 90 - (h.nv || 0) * 11) * e;
+    h.nak = (h.nak || 0) + h.nv * e;
+    h.pv = (h.pv || 0) + ((cp - (h.pch || 0)) * 90 - (h.pv || 0) * 10) * e;
+    h.pch = (h.pch || 0) + h.pv * e;
+  }
+  const y = Math.max((pl + pp + zl + zp) / 4, vyska(h.x, h.z) - 0.04) + 0.05,
+    U = q.material.uk;
+  q.position.set(h.x, y, h.z);
+  if (U && !kam) {
+    q.rotation.set(h.tp, h.r, h.tk, 'YZX');
+    U.value.set(h.st, h.toc_ % 6.2832, h.nak, h.pch);
+  } else q.rotation.set(h.tp + h.nak, h.r, h.tk + h.pch, 'YZX');
+  if (q.material.us) q.material.us.value.set(brzda() && h.v > -0.3 ? 1 : 0, 0);
+  efektyJizdy(dt, c, n, L);
 }
 
 function naraz(s) {
