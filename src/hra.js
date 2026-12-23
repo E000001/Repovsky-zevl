@@ -439,7 +439,7 @@ function hraFyz(dt) {
   if (h.au && h.rad < 0 && Math.abs(h.v) * 3.6 > 58 && naCeste(X, Z) && Math.hypot(X - 118, Z - 15) < 35) {
     h.rad = 25;
     h.blesk = 1;
-    h.pen -= 200;
+    h.pen = Math.max(0, h.pen - 200);
     uloz('kc', h.pen);
     zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
   }

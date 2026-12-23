@@ -173,6 +173,8 @@ const ZABER = { 1: [122, 25], 5: [85, -14], 4: [196, -107] },
 function vyhled(m) {
   const [x, z] = zaber(m),
     K = D.kere.filter(q => q[2] > 0.9 && k2(q[0], q[1], x, z) < 19);
+  let nej = -9,
+    mis = [x, z];
   for (const r of [17, 13, 10, 8])
     for (let i = 0; i < 16; i++) {
       const a = MISTA[m][4] + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.39,
@@ -183,9 +185,19 @@ function vyhled(m) {
           Z = z + c * k;
         return volno(X, Z) && !kmen(X, Z, 0.7) && !navesK.some(q => k2(q[0], q[1], X, Z) < q[2] + 0.9) && !(i > 1 && K.some(q => k2(q[0], q[1], X, Z) < 1.3));
       };
-      if (pesVolno(x + s, z + c) && !vRece(x + s, z + c) && [0.25, 0.4, 0.55, 0.7, 0.8, 0.9, 1].every(cista)) return [x + s, z + c];
+      if (pesVolno(x + s, z + c) && !vRece(x + s, z + c) && [0.25, 0.4, 0.55, 0.7, 0.8, 0.9, 1].every(cista)) {
+        // co nejširší výhled: na střed i pět metrů vedle něj, bez zdi, plotu a listí
+        const y = vyska(x + s, z + c) + 2.1;
+        let b = r > 9 ? 0 : -3;
+        for (const k of [-5, -2.5, 0, 2.5, 5]) {
+          const X = x + Math.cos(a) * k,
+            Z = z - Math.sin(a) * k;
+          b += Math.min(1, pruhled(x + s, y, z + c, X, vyska(X, Z) + 1.6, Z)[0] / r) * (k ? 1 : 3);
+        }
+        if (b > nej + 0.05) [nej, mis] = [b, [x + s, z + c]];
+      }
     }
-  return [x, z];
+  return mis;
 }
 const ZAK = {
   5: {

@@ -82,7 +82,7 @@ function osobni(b, druh) {
 // us: brzdová světla a blinkr (1 vlevo, -1 vpravo, 2 výstražná)
 function osobniMat(b, h) {
   const m = new THREE.MeshStandardMaterial({ map: vozT[h.a || ''], color: barva(b), envMapIntensity: 1.2 });
-  m.uk = { value: new THREE.Vector4() };
+  m.uk = { value: new THREE.Vector4(0, 0, 0, 0) } /* Vector4 má jinak w = 1 */;
   m.us = { value: new THREE.Vector2() };
   m.onBeforeCompile = q => {
     q.uniforms.sviti = sviti;
