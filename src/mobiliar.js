@@ -214,7 +214,10 @@ function prejezd() {
   }
   const pr = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.24, 0.12, 2.5),
-      new THREE.MeshStandardMaterial({ color: barva('#8b8780'), roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({
+        color: barva('#8b8780'),
+        roughness: 0.95,
+      }),
       sp.length,
     ),
     E = new THREE.Matrix4();
@@ -248,7 +251,12 @@ function prejezd() {
   }
   const k = new THREE.Mesh(
     geo(o.p),
-    new THREE.MeshStandardMaterial({ color: barva('#8f8a86'), metalness: 0.75, roughness: 0.35, side: 2 }),
+    new THREE.MeshStandardMaterial({
+      color: barva('#8f8a86'),
+      metalness: 0.75,
+      roughness: 0.35,
+      side: 2,
+    }),
   );
   k.receiveShadow = true;
   scene.add(k);

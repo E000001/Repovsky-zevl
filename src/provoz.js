@@ -25,7 +25,12 @@ function bod(t, s) {
   const k = (s - t.d[a]) / (t.d[b] - t.d[a] || 1),
     p = t.p[a],
     q = t.p[b];
-  return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, z: p.z + (q.z - p.z) * k, r: Math.atan2(-(q.z - p.z), q.x - p.x) };
+  return {
+    x: p.x + (q.x - p.x) * k,
+    y: p.y + (q.y - p.y) * k,
+    z: p.z + (q.z - p.z) * k,
+    r: Math.atan2(-(q.z - p.z), q.x - p.x),
+  };
 }
 const blizko = (t, x, z) => {
   let m = 1e9,
@@ -64,7 +69,12 @@ function krizInit() {
     [cesty.vych, cesty.s3],
   ].map(([b, t]) => {
     const p = b.p[0];
-    return { b, t, S: blizkoR(t, p)[0], n: auta.filter(q => q.userData.t === b).length };
+    return {
+      b,
+      t,
+      S: blizkoR(t, p)[0],
+      n: auta.filter(q => q.userData.t === b).length,
+    };
   });
   for (const q of auta) ozivit(q);
 }
@@ -121,7 +131,14 @@ function oblouk(q, t, dir, s, K, smery) {
   let L = 0,
     x = p.x,
     z = p.z;
-  const o_ = { bl: uhel(r - q.rotation.y) > 0 ? 1 : -1, a: [p.x, p.z], b: [X, Z], da: [a * k, b * k], db: [c * k, d * k], s: 0 };
+  const o_ = {
+    bl: uhel(r - q.rotation.y) > 0 ? 1 : -1,
+    a: [p.x, p.z],
+    b: [X, Z],
+    da: [a * k, b * k],
+    db: [c * k, d * k],
+    s: 0,
+  };
   for (let i = 1; i <= 12; i++) {
     const [m, n] = hermit(o_, i / 12);
     L += Math.hypot(m - x, n - z);
@@ -155,13 +172,16 @@ function osa(x, z, r, l) {
 }
 function obloukVolny(q, o) {
   const l = q.userData.l,
-    L = auta.filter(w => w !== q && w.userData.v < 1.5 && Math.hypot(w.position.x - q.position.x, w.position.z - q.position.z) < 32);
+    L = auta.filter(
+      w => w !== q && w.userData.v < 1.5 && Math.hypot(w.position.x - q.position.x, w.position.z - q.position.z) < 32,
+    );
   if (!L.length) return true;
   const T = L.flatMap(w => osa(w.position.x, w.position.z, w.rotation.y, w.userData.l));
   for (let i = 1; i <= 10; i++) {
     const [x, z] = hermit(o, i / 10),
       [a, b] = hermit(o, i / 10 - 0.05);
-    for (const [e, f] of osa(x, z, Math.atan2(-(z - b), x - a), l)) for (const [g, h] of T) if (Math.hypot(e - g, f - h) < 1.3) return false;
+    for (const [e, f] of osa(x, z, Math.atan2(-(z - b), x - a), l))
+      for (const [g, h] of T) if (Math.hypot(e - g, f - h) < 1.3) return false;
   }
   return true;
 }
@@ -244,14 +264,19 @@ function preddemnou(q, dt, i) {
     }
   }
   u.ign = Math.max(0, (u.ign || 0) - dt);
+  u.sev = Math.max(0, (u.sev || 0) - dt * 0.12);
+  u.duch = Math.max(0, (u.duch || 0) - dt);
+  u.kon = Math.max(0, (u.kon || 0) - dt);
   if (hra) {
     if (hra.au) {
-      const [e, s] = vpred(hra.r),
-        l = hra.au.userData.l / 2 - 0.9,
-        v = Math.max(0, hra.vx * c + hra.vz * n),
-        st = Math.hypot(hra.vx, hra.vz) < 0.4 ? 2 : 0;
-      for (const j of [-1, 0, 1]) dej(hra.x + e * l * j, hra.z + s * l * j, 1, 1.8, v, st);
-    } else if (!(hra.let?.nad > 2.5)) dej(hra.px, hra.pz, 0.8, 1.5, 0, 2);
+      if (!(u.duch > 0)) {
+        const [e, s] = vpred(hra.r),
+          l = hra.au.userData.l / 2 - 0.9,
+          v = Math.max(0, hra.vx * c + hra.vz * n),
+          st = Math.hypot(hra.vx, hra.vz) < 0.4 ? 2 : 0;
+        for (const j of [-1, 0, 1]) dej(hra.x + e * l * j, hra.z + s * l * j, 1, 1.8, v, st);
+      }
+    } else if (!(hra.let?.nad > 2.5)) dej(hra.px, hra.pz, 0.8, u.cek > 20 ? 1.15 : 1.5, 0, 2); // kdo stojí jen u kraje, toho po chvíli opatrně mine
     if (!(u.ob > 0.4))
       for (const s of stoji) {
         const o = s.position;
@@ -322,7 +347,21 @@ function ridKrok(dt_, ted, zavreno) {
         !vidno(e.x, e.y, e.z, u.l) &&
         !auta.some(w => w !== q && Math.hypot(w.position.x - e.x, w.position.z - e.z) < 22)
       ) {
-        Object.assign(u, { t: cesty.s1, dir: d, s, obl: null, ob: 0, obj: 0, odb: undefined, kam: 0, trp: 0, bla: 0, cek: 0, stoj: 0, vid: 0 });
+        Object.assign(u, {
+          t: cesty.s1,
+          dir: d,
+          s,
+          obl: null,
+          ob: 0,
+          obj: 0,
+          odb: undefined,
+          kam: 0,
+          trp: 0,
+          bla: 0,
+          cek: 0,
+          stoj: 0,
+          vid: 0,
+        });
         u.nx = u.nz = u.rx = u.rz = 0;
         q.position.set(e.x, e.y, e.z);
         continue;

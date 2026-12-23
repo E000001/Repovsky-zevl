@@ -146,7 +146,13 @@ function zabavaInit() {
       dil(q, 'k', '#c30f71', 0, -2.1, 0, 0.55, 0.05, 0.26, I);
       for (const s of [-1, 1]) dil(q, 'v', '#9aa0a2', s * 0.25, -1.05, 0, 0.012, 2.1, 0.012, I);
       g.add(
-        new THREE.Mesh(geo(q.p, { col: q.c, no: q.no }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })),
+        new THREE.Mesh(
+          geo(q.p, { col: q.c, no: q.no }),
+          new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.6,
+          }),
+        ),
       );
       g.position.set(86 + x, vyska(86, -61) + 2.65, -61);
       zab.add(g);
@@ -210,7 +216,12 @@ function zabavaInit() {
     zab.add(k);
     const s = new THREE.Mesh(
       new THREE.CylinderGeometry(0.23, 0.14, 0.42, 12, 3, true),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.6 }),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.6,
+      }),
     );
     s.position.copy(k.position).y -= 0.21;
     zab.add(s);
@@ -231,7 +242,12 @@ function zabavaInit() {
     d('k', '#f4f2ea', 0, 2, 0, 0.09, 0.09, 3.1);
     const n = new THREE.Mesh(
       new THREE.PlaneGeometry(3, 2.1, 16, 11),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.35 }),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.35,
+      }),
     );
     n.rotation.set(0, Math.atan2(-HR.a[1] * s, HR.a[0] * s) + Math.PI / 2, 0);
     const e = doHr(s * (HR.l + 0.9), 0);
@@ -804,7 +820,12 @@ function baba() {
       if (n == 5 || t <= 0 || k2(h.px, h.pz, 91, -56) > 30)
         konecAkt(
           n == 5
-            ? 'Všechny jsi pochytal, zbývalo ' + Math.floor(t) + ' s! Děti chtějí odvetu.' + zapisRekord('baba', Math.floor(t)) + odmena(hra.babT > 0 ? 10 : 50) + ((hra.babT = 180), '')
+            ? 'Všechny jsi pochytal, zbývalo ' +
+                Math.floor(t) +
+                ' s! Děti chtějí odvetu.' +
+                zapisRekord('baba', Math.floor(t)) +
+                odmena(hra.babT > 0 ? 10 : 50) +
+                ((hra.babT = 180), '')
             : 'Děti vyhrály, chytil jsi ' + n + ' z 5.',
         );
     },
@@ -853,7 +874,11 @@ function basket() {
       t -= dt;
       for (const q of KU.kose) {
         q.vlni = Math.max(0, (q.vlni || 0) - dt);
-        q.sit.scale.set(1 + 0.25 * q.vlni * Math.sin(q.vlni * 22), 1 + 0.55 * q.vlni * Math.cos(q.vlni * 19), 1 + 0.25 * q.vlni * Math.sin(q.vlni * 22));
+        q.sit.scale.set(
+          1 + 0.25 * q.vlni * Math.sin(q.vlni * 22),
+          1 + 0.55 * q.vlni * Math.cos(q.vlni * 19),
+          1 + 0.25 * q.vlni * Math.sin(q.vlni * 22),
+        );
       }
       const h = hra,
         sm_ = p => Math.cos(Math.atan2(-(p.p.z - h.pz), p.p.x - h.px) - h.cr),
@@ -933,7 +958,14 @@ function basket() {
             body += z;
             b.k.vlni = 1;
             zv('cil');
-            zprava((b.D > 6.25 ? 'Trojka!' : 'Koš!') + (b.cis ? ' Čistě do síťky.' : '') + (ser > 2 ? ' Série ' + ser + '!' : '') + ' +' + z, 1.6);
+            zprava(
+              (b.D > 6.25 ? 'Trojka!' : 'Koš!') +
+                (b.cis ? ' Čistě do síťky.' : '') +
+                (ser > 2 ? ' Série ' + ser + '!' : '') +
+                ' +' +
+                z,
+              1.6,
+            );
           } else if (d < 0.75) {
             b.vx *= -0.5;
             b.vz *= -0.5;
@@ -955,7 +987,18 @@ function basket() {
         if (b.t > 2.1) b.let = 0;
       }
       this.stav = body + ' b.' + (ser > 1 ? ' ×' + ser : '') + ', ' + Math.ceil(t) + ' s';
-      if (t <= 0 || k2(h.px, h.pz, ...KU.c) > 32) konecAkt('Basket: ' + body + ' bodů z ' + poc + ' hodů, nejdelší série ' + nejs + '.' + zapisRekord('basket', body) + odmena(body * 5));
+      if (t <= 0 || k2(h.px, h.pz, ...KU.c) > 32)
+        konecAkt(
+          'Basket: ' +
+            body +
+            ' bodů z ' +
+            poc +
+            ' hodů, nejdelší série ' +
+            nejs +
+            '.' +
+            zapisRekord('basket', body) +
+            odmena(body * 5),
+        );
     },
   });
 }
@@ -1219,9 +1262,9 @@ function bodBlizko() {
     z = h.pz;
   if (h.mise?.z) return null;
   const B = [
-      [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
-      [...HOSP, 3, 'na pivko na Radnici', hospoda, 1],
-    ];
+    [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
+    [...HOSP, 3, 'na pivko na Radnici', hospoda, 1],
+  ];
   if (!h.mise)
     B.push(
       [85.05, -60, 0.9, 'na houpačku', () => dt_(() => houpani(0)), 1],

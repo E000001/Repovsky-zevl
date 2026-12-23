@@ -81,7 +81,12 @@ function naves() {
   const G_ = new THREE.Group();
   scene.add(G_);
   const mt = (k, w, h, f, o = {}) =>
-    (matC[k] ??= new THREE.MeshStandardMaterial({ map: platno(w, h, f), side: 2, roughness: 0.88, ...o }));
+    (matC[k] ??= new THREE.MeshStandardMaterial({
+      map: platno(w, h, f),
+      side: 2,
+      roughness: 0.88,
+      ...o,
+    }));
   const cih = mt('c', 512, 512, (x, w) => {
     x.fillStyle = '#8d7f73';
     x.fillRect(0, 0, w, w);
@@ -111,7 +116,14 @@ function naves() {
       }
   });
   // výloha krámu, v noci se za ní svítí
-  const skl = (matC.vyloha = new THREE.MeshStandardMaterial({ emissive: barva('#ffcf8a'), emissiveIntensity: 0, color: barva('#33434c'), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.5 }));
+  const skl = (matC.vyloha = new THREE.MeshStandardMaterial({
+    emissive: barva('#ffcf8a'),
+    emissiveIntensity: 0,
+    color: barva('#33434c'),
+    roughness: 0.12,
+    metalness: 0.35,
+    envMapIntensity: 1.5,
+  }));
   // plocha s texturou v metrech; body v místních souřadnicích
   const PL = {};
   const pl = (m, P, k = 1) => {
@@ -157,7 +169,13 @@ function naves() {
     const t = platno(Math.round(w * 170), Math.round(h * 170), f),
       q = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
-        new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: em }),
+        new THREE.MeshStandardMaterial({
+          map: t,
+          roughness: 0.6,
+          emissive: 0xffffff,
+          emissiveMap: t,
+          emissiveIntensity: em,
+        }),
       );
     q.applyMatrix4(new THREE.Matrix4().makeRotationY(r).setPosition(x, y, z).premultiply(B));
     G_.add(q);
@@ -435,9 +453,13 @@ function naves() {
       for (let i = 0; i < 9; i++) {
         const a = i * 2.4,
           b = barva(i % 2 ? '#3d5230' : '#4b6138'),
-          q = g.clone().applyMatrix4(
-            new THREE.Matrix4().makeScale(1.2, 0.62, 1).setPosition(jx + Math.cos(a) * 1.3, vyska(jx, jz) + 0.5 + (i % 3) * 0.25, jz + Math.sin(a) * 0.8),
-          ).attributes.position.array;
+          q = g
+            .clone()
+            .applyMatrix4(
+              new THREE.Matrix4()
+                .makeScale(1.2, 0.62, 1)
+                .setPosition(jx + Math.cos(a) * 1.3, vyska(jx, jz) + 0.5 + (i % 3) * 0.25, jz + Math.sin(a) * 0.8),
+            ).attributes.position.array;
         for (let k = 0; k < q.length; k++) p.push(q[k]);
         for (let k = 0; k < q.length / 3; k++) c.push(b.r, b.g, b.b);
       }
@@ -609,7 +631,11 @@ function naves() {
       j = (R, h, y, b, n = 4) => {
         const q = new THREE.Mesh(
           new THREE.ConeGeometry(R, h, n),
-          new THREE.MeshStandardMaterial({ color: barva(b), roughness: 0.8, flatShading: true }),
+          new THREE.MeshStandardMaterial({
+            color: barva(b),
+            roughness: 0.8,
+            flatShading: true,
+          }),
         );
         q.applyMatrix4(
           new THREE.Matrix4()
@@ -701,7 +727,12 @@ function naves() {
         d('k', '#3a2a20', a + e * 0.75, 0.38, b, 0.07, 0.76, 1.2);
       }
       for (let i = 0; i < s; i++) {
-        piva.push(new THREE.Matrix4().makeRotationY(i * 2.1).setPosition(a - 0.5 + i * 0.5, 0.81, b + (i % 2 ? 0.12 : -0.12)).premultiply(B));
+        piva.push(
+          new THREE.Matrix4()
+            .makeRotationY(i * 2.1)
+            .setPosition(a - 0.5 + i * 0.5, 0.81, b + (i % 2 ? 0.12 : -0.12))
+            .premultiply(B),
+        );
       }
     };
     stul(-3, 0.6, 3);
@@ -737,7 +768,12 @@ function naves() {
       dil(o, 'v', '#e6e0d0', 0, 1.4, 0, 0.03, 2.8, 0.03, M);
       const q = new THREE.Mesh(
         new THREE.ConeGeometry(1.8, 0.6, 8),
-        new THREE.MeshStandardMaterial({ color: barva(b), roughness: 0.9, side: 2, flatShading: true }),
+        new THREE.MeshStandardMaterial({
+          color: barva(b),
+          roughness: 0.9,
+          side: 2,
+          flatShading: true,
+        }),
       );
       q.position.set(X, vyska(X, Z) + 2.75, Z);
       q.castShadow = true;

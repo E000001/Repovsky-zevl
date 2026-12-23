@@ -31,7 +31,21 @@ function naSilnici(q, n, k) {
   q.rotation.set(0, r, 0);
   q.position.set(x, vyska(x, z) + 0.05, z);
   if (hra?.au === q)
-    Object.assign(hra, { x, z, r, vx: 0, vz: 0, w: 0, st: 0, cr: r, avys: null, uv: 0, rg: 1, tk: undefined, tp: undefined });
+    Object.assign(hra, {
+      x,
+      z,
+      r,
+      vx: 0,
+      vz: 0,
+      w: 0,
+      st: 0,
+      cr: r,
+      avys: null,
+      uv: 0,
+      rg: 1,
+      tk: undefined,
+      tp: undefined,
+    });
 }
 
 function vratit(q) {
@@ -44,7 +58,11 @@ function vratit(q) {
   auta.push(q);
 }
 
-const NASTUP_ = { kamion: 'Kamion. Brzdí pomalu.', bus: 'Autobus. Brzdí pomalu.', traktor: 'Traktor. Nespěchá.' };
+const NASTUP_ = {
+  kamion: 'Kamion. Brzdí pomalu.',
+  bus: 'Autobus. Brzdí pomalu.',
+  traktor: 'Traktor. Nespěchá.',
+};
 function nastup(q) {
   const h = hra,
     i = auta.indexOf(q);
@@ -55,7 +73,20 @@ function nastup(q) {
   h.x = q.position.x;
   h.z = q.position.z;
   h.r = q.rotation.y;
-  Object.assign(h, { vx: 0, vz: 0, w: 0, st: 0, ax: 0, rg: 1, gl: 0, bl: 0, avys: null, uv: 0, tk: undefined, tp: undefined });
+  Object.assign(h, {
+    vx: 0,
+    vz: 0,
+    w: 0,
+    st: 0,
+    ax: 0,
+    rg: 1,
+    gl: 0,
+    bl: 0,
+    avys: null,
+    uv: 0,
+    tk: undefined,
+    tp: undefined,
+  });
   Object.assign(q.userData, { vx: 0, vz: 0, w: 0, rx: 0, rz: 0 });
   ozivit(q);
   h.co = 0;
@@ -248,7 +279,12 @@ function jizdaKrok(dt) {
     P = parAuta(q),
     volne = (x, z, r) => mistoAuta(x, z, r, L);
   const [c, n] = vpred(h.r),
-    u = { g: +plyn() || 0, b: +brzda() || 0, ru: kl.Space ? 1 : 0, z: meze(vlevo(), -1, 1) },
+    u = {
+      g: +plyn() || 0,
+      b: +brzda() || 0,
+      ru: kl.Space ? 1 : 0,
+      z: meze(vlevo(), -1, 1),
+    },
     T = povrch(h.x, h.z, h.mise?.i == 4 || uvPoly(DRIFT, h.x, h.z)),
     o = Math.min(2, L * 0.3),
     skl = meze((vyska(h.x + c * o, h.z + n * o) - vyska(h.x - c * o, h.z - n * o)) / (2 * o), -0.25, 0.25);
@@ -328,8 +364,19 @@ function razyAut(h, q, L, P) {
           }
         }
       if (!N) continue;
-      const u = o.userData,
-        [e, s] = vpred(o.rotation.y),
+      const u = o.userData;
+      // sevření mezi jedoucím autem a zdí nebo opakované čelní srážky: po chvíli auto hráče pustí a odjede skrz
+      if (u.duch > 0) continue;
+      if (w === auta && (u.v || 0) < 1) {
+        u.sev = Math.min(5, (u.sev || 0) + (u.kon > 0 ? KROK : 1.2));
+        u.kon = 0.7;
+        if (u.sev > 4) {
+          u.sev = 0;
+          u.duch = 7;
+          continue;
+        }
+      }
+      const [e, s] = vpred(o.rotation.y),
         jede = w === auta,
         t = {
           x: p.x,
@@ -352,10 +399,13 @@ function razyAut(h, q, L, P) {
       }
       if (j > 0.05 || !jede) {
         if (jede) {
-          u.rx = t.vx * 0.7;
-          u.rz = t.vz * 0.7;
-          u.v = 0;
-          u.sok = j > 2 ? 4 : 1;
+          // lehké opření zezadu nebo z boku jedoucí auto nezastaví, jinak by před ním oba zůstali stát
+          if (j > 2 || N[0] * e + N[1] * s > 0.35) {
+            u.rx = t.vx * 0.7;
+            u.rz = t.vz * 0.7;
+            u.v = 0;
+            u.sok = j > 2 ? 4 : 1;
+          }
         } else if (Math.hypot(t.vx, t.vz) > 0.15) {
           u.vx = t.vx;
           u.vz = t.vz;

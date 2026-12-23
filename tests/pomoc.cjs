@@ -15,6 +15,8 @@ const nacti=async()=>{await p.goto('http://localhost:'+PORT+'/');await p.waitFor
  window.volne=()=>{if(!sim.hra)sim.hraStart();document.querySelector('#pu [data-u=v]').click()};
  // pěšky k bodu: přímo, u zdi po poli vzdáleností se nechodí, jen klouže
  window.jdi=(x,z,o={})=>{const h=sim.hra;let t=0,uh=0;for(;t<(o.max||60)*30&&dal()&&Math.hypot(x-h.px,z-h.pz)>(o.r||.8)&&!(o.kdy&&o.kdy());t++){const a=h.px,b=h.pz;h.cr=Math.atan2(-(z-h.pz),x-h.px)+(uh>0?1.3:0);h.zam=null;h.ct=0;sim.kl.KeyW=1;if(o.beh)sim.kl.ShiftLeft=1;else delete sim.kl.ShiftLeft;kr(1/30);uh-=1/30;if(t%45==44){if(Math.hypot(h.px-(h.tpx||0),h.pz-(h.tpz||0))<.6)uh=1.2;h.tpx=h.px;h.tpz=h.pz}}pust();return +(t/30).toFixed(1)};
+ // pěšky po ulicích k cíli
+ window.pesky=(x,z,o={})=>{const h=sim.hra;if(h.au){stuj();sim.akce()}const g=sim.graf,D=sim.delky(sim.uzel(x,z));let w=sim.uzel(h.px,h.pz),i=0,t=0;while(w>=0&&i<400&&dal()&&Math.hypot(x-h.px,z-h.pz)>25){if(i++%3==0)t+=jdi(...g.N[w],{r:2,beh:1,max:15});w=D.p[w]}return +(t+jdi(x,z,{max:40,beh:1,...o})).toFixed(1)};
  // autem po navigaci k cíli a zastavit
  window.jed=(o={})=>{const h=sim.hra,g=sim.graf,k=sim.kl;let t=0,sek=0,couv=0,tz=0,pz=[h.x,h.z];const max=o.max||200,R=o.r||5,V=o.v||15;while(dal()&&h.au&&h.cil&&t<max){const dc=Math.hypot(h.cil[0]-h.x,h.cil[1]-h.z);if(dc<R&&Math.abs(h.v)<1.2)break;if(o.kdy&&o.kdy())break;
   let n=0,d=1e12;g.N.forEach((q,j)=>{if(!g.ok[j])return;const e=(q[0]-h.x)**2+(q[1]-h.z)**2;if(e<d){d=e;n=j}});const v=Math.abs(h.v||0);let s=0;while(h.nav&&h.nav.p[n]>=0&&s<6+v*.5){const w=h.nav.p[n];s+=Math.hypot(g.N[w][0]-g.N[n][0],g.N[w][1]-g.N[n][1]);n=w}
@@ -26,7 +28,7 @@ const nacti=async()=>{await p.goto('http://localhost:'+PORT+'/');await p.waitFor
   for(let q=0;q<3&&dal();q++){kr(1/30);t+=1/30}if(v<.6&&dc>R)sek+=.1;else sek=0}pust();return +t.toFixed(1)};
  window.stuj=()=>{const h=sim.hra;for(let i=0;i<90&&Math.hypot(h.vx,h.vz)>.3;i++){pust();sim.kl.Space=1;kr(1/30)}pust();h.vx=h.vz=0};
  // cíl zakázky: dojet na dohled, vystoupit a dojít
- window.kCili=(o={})=>{const h=sim.hra,c=h.cil?.slice();if(!c)return -1;let t=0;if(h.au){t+=jed({r:o.r||9,v:o.v,vz:o.vz});stuj();sim.akce();if(h.au)sim.akce()}if(h.cil&&!h.au)t+=jdi(c[0],c[1],{max:o.max||70,beh:o.beh,r:o.rp||.8});return +t.toFixed(1)};
+ window.kCili=(o={})=>{const h=sim.hra,c=h.cil?.slice();if(!c)return -1;let t=0;if(h.au){t+=jed({r:o.r||9,v:o.v,vz:o.vz,kdy:o.kdy});stuj();sim.akce();if(h.au)sim.akce()}if(h.cil&&!h.au)t+=jdi(c[0],c[1],{max:o.max||70,beh:o.beh,r:o.rp||.8});return +t.toFixed(1)};
  window.kAutu=()=>{const h=sim.hra,q=sim.stoji[sim.stoji.length-1]||sim.stoji[0],m=sim.stoji.find(q=>q.userData.moje)||q;h.px=m.position.x+Math.sin(m.rotation.y)*2.1;h.pz=m.position.z+Math.cos(m.rotation.y)*2.1;if(!sim.volno(h.px,h.pz)){h.px=m.position.x-Math.sin(m.rotation.y)*2.1;h.pz=m.position.z-Math.cos(m.rotation.y)*2.1}sim.akce();return !!h.au};
  // odemkne všechno, aby šla zkoušet jednotlivá zakázka
  window.odemkni=()=>{for(const i of[0,1,2,3])sim.postup.hv[i]=3}})};

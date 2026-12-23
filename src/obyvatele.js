@@ -91,7 +91,8 @@ function pole(k) {
         const p = q + o,
           i = p % PO.n;
         if (p < PO.n || p >= d.length - PO.n || i < 1 || i > PO.n - 2 || !poleC[p]) continue;
-        if (w == 7 && !(poleC[q + (Math.abs(o) > PO.n ? o - Math.sign(o) * PO.n : o - PO.n)] && poleC[q + Math.sign(o) * PO.n])) continue;
+        if (w == 7 && !(poleC[q + (Math.abs(o) > PO.n ? o - Math.sign(o) * PO.n : o - PO.n)] && poleC[q + Math.sign(o) * PO.n]))
+          continue;
         const e = c + ((w * poleC[p]) >> 1);
         if (e < d[p]) {
           d[p] = e;
@@ -124,7 +125,10 @@ function bodMista(p, k) {
   for (let i = 0; i < 14; i++) {
     const a = Math.random() * 6.283,
       r = Math.sqrt(Math.random()) * M.r,
-      n = k == 'naves' && i % 2 ? D.naves[(Math.random() * D.naves.length) | 0] : [M.c[0] + Math.cos(a) * r, M.c[1] + Math.sin(a) * r],
+      n =
+        k == 'naves' && i % 2
+          ? D.naves[(Math.random() * D.naves.length) | 0]
+          : [M.c[0] + Math.cos(a) * r, M.c[1] + Math.sin(a) * r],
       q = poBunka(...n);
     if (q < 0 || !poleC[q] || !volno(...n) || (poleC[q] > 2 && k != 'naves') || P[q] == 65535) continue;
     let d = 5;
@@ -276,7 +280,13 @@ function volnyKrok(p, i, dt) {
     p.presl = Math.abs(o) > 0.12;
   }
 }
-const clovekVolno = (x, z) => volno(x + 0.2, z + 0.2) && volno(x - 0.2, z - 0.2) && volno(x + 0.2, z - 0.2) && volno(x - 0.2, z + 0.2) && !vRece(x, z) && !pesKmen(x, z, 0.12);
+const clovekVolno = (x, z) =>
+  volno(x + 0.2, z + 0.2) &&
+  volno(x - 0.2, z - 0.2) &&
+  volno(x + 0.2, z - 0.2) &&
+  volno(x - 0.2, z + 0.2) &&
+  !vRece(x, z) &&
+  !pesKmen(x, z, 0.12);
 // posun stranou jen tam, kde není zeď
 function strc(p, x, z, dx, dz) {
   if (!clovekVolno(x + p.ux + dx, z + p.uz + dz)) {
@@ -353,7 +363,12 @@ const HL_AUTO = ['Pomalu, jo?', 'Tady se chodí!', 'Hele, přechod!', 'Uf, to by
     hriste: ['Brankář ti vykryje střed. Pal k tyči!', 'Umělka je rychlá.'],
     park: ['Pítko by se hodilo.', 'Ve stínu je líp.'],
   },
-  HL_NAVES = ['Konečně se dá na návsi sednout.', 'Na lavičce je nejlíp.', 'Tady dřív byl jen asfalt.', 'Děti tu můžou běhat a já nemusím mít oči všude.'],
+  HL_NAVES = [
+    'Konečně se dá na návsi sednout.',
+    'Na lavičce je nejlíp.',
+    'Tady dřív byl jen asfalt.',
+    'Děti tu můžou běhat a já nemusím mít oči všude.',
+  ],
   HL_DNES = ['Samej asfalt, viď.', 'Kudy se tu má přecházet?', 'Prý tu bude náměstí. No uvidíme.'];
 let hlN = 0;
 // co kdo prohodí při setkání: podle místa, hodiny a stavu návsi

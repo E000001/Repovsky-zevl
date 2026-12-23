@@ -199,7 +199,10 @@ function hraStart() {
     }
     balik = new THREE.Mesh(
       new THREE.BoxGeometry(0.75, 0.6, 0.6),
-      new THREE.MeshStandardMaterial({ color: barva('#b98a55'), roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({
+        color: barva('#b98a55'),
+        roughness: 0.9,
+      }),
     );
     balik.add(
       new THREE.Mesh(new THREE.BoxGeometry(0.77, 0.62, 0.1), new THREE.MeshStandardMaterial({ color: barva('#e6d6b0') })),
@@ -239,7 +242,14 @@ function hraStart() {
       x.fillRect(0, 0, 64, 64);
     });
     for (let i = 0; i < 22; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: k, transparent: true, depthWrite: false, opacity: 0 }));
+      const s = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: k,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0,
+        }),
+      );
       s.visible = false;
       s.t = 9;
       scene.add(s);
@@ -453,7 +463,7 @@ function hraObraz(dt) {
   if (h.let) letObraz(dt, X, Z);
   else {
     kouKrok(dt);
-    for (let i = stoji.length; i--; ) {
+    for (let i = stoji.length; i--;) {
       const q = stoji[i];
       if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90 && !vidno(q.position.x, 0, q.position.z)) vratit(q);
     }
@@ -492,7 +502,10 @@ const uzelR = (x, z) => {
 };
 function hraOvladani() {
   if (matchMedia('(pointer:coarse)').matches || (mobil && navigator.maxTouchPoints > 0)) document.body.classList.add('dotyk');
-  addEventListener('touchstart', () => document.body.classList.add('dotyk'), { passive: true, once: true });
+  addEventListener('touchstart', () => document.body.classList.add('dotyk'), {
+    passive: true,
+    once: true,
+  });
   $('hbtn').onclick = () => {
     $('ov').classList.remove('on');
     hraStart();
@@ -581,10 +594,13 @@ function hraOvladani() {
     if (e.code == 'Escape' && pes && !hra) return chodit(false);
     if (!hra || e.repeat || e.ctrlKey || e.metaKey) return;
     const k = e.code;
-    if (k == 'Escape') return (hra.nab = null), $('pan').hidden ? pauzaDej(true) : panel(false);
+    if (k == 'Escape') return ((hra.nab = null), $('pan').hidden ? pauzaDej(true) : panel(false));
     if (!$('pan').hidden) {
       const n = +e.key;
-      if (n >= 1 && n <= 9) hra.nab ? hra.nab(n - 1) : document.querySelectorAll('#pu [data-u]:not([data-u=v]):not([data-u=x]):not(:disabled)')[n - 1]?.click();
+      if (n >= 1 && n <= 9)
+        hra.nab
+          ? hra.nab(n - 1)
+          : document.querySelectorAll('#pu [data-u]:not([data-u=v]):not([data-u=x]):not(:disabled)')[n - 1]?.click();
       return;
     }
     if (k == 'KeyL') return letat();

@@ -21,7 +21,10 @@ function rekvInit() {
   rekv = new THREE.Group();
   scene.add(rekv);
   const I = new THREE.Matrix4(),
-    mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
+    mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.85,
+    }),
     tvar = f => {
       const o = { p: [], c: [] };
       f((...a) => dil(o, ...a, I));
@@ -183,7 +186,12 @@ function vyhled(m) {
       const cista = (k, i) => {
         const X = x + s * k,
           Z = z + c * k;
-        return volno(X, Z) && !kmen(X, Z, 0.7) && !navesK.some(q => k2(q[0], q[1], X, Z) < q[2] + 0.9) && !(i > 1 && K.some(q => k2(q[0], q[1], X, Z) < 1.3));
+        return (
+          volno(X, Z) &&
+          !kmen(X, Z, 0.7) &&
+          !navesK.some(q => k2(q[0], q[1], X, Z) < q[2] + 0.9) &&
+          !(i > 1 && K.some(q => k2(q[0], q[1], X, Z) < 1.3))
+        );
       };
       if (pesVolno(x + s, z + c) && !vRece(x + s, z + c) && [0.25, 0.4, 0.55, 0.7, 0.8, 0.9, 1].every(cista)) {
         // co nejširší výhled: na střed i pět metrů vedle něj, bez zdi, plotu a listí
@@ -223,7 +231,8 @@ const ZAK = {
     rada() {
       const h = hra,
         m = h.mise;
-      if (h.au && k2(h.x, h.z, ...h.cil) < 16) return 'Zastav a vystup (' + (mysl() ? 'E' : 'Vystup') + '), předává se z ruky';
+      if (h.au && k2(h.x, h.z, ...h.cil) < (m.f < 0 ? 28 : 16))
+        return 'Zastav a vystup (' + (mysl() ? 'E' : 'Vystup') + '), předává se z ruky';
       if (m.f < 0 && !h.au && k2(h.px, h.pz, ...h.cil) > 6) return 'Okénko je v růžovém kruhu u Radnice';
     },
     krok(dt, X, Z, m) {
@@ -291,7 +300,11 @@ const ZAK = {
     get stav() {
       const m = hra.mise,
         d = k2(hra.au ? hra.x : hra.px, hra.au ? hra.z : hra.pz, rekv.pes.x, rekv.pes.z);
-      return m.f == 0 ? 'Kde je Bobík?' : m.f == 1 ? 'Štěkot: ' + (d < 12 ? 'je tady!' : d < 30 ? 'blízko' : d < 65 ? 'slabě' : 'ticho') : 'Bobík ' + (rekv.pes.st == 'auto' ? 'jede s tebou' : 'jde za tebou');
+      return m.f == 0
+        ? 'Kde je Bobík?'
+        : m.f == 1
+          ? 'Štěkot: ' + (d < 12 ? 'je tady!' : d < 30 ? 'blízko' : d < 65 ? 'slabě' : 'ticho')
+          : 'Bobík ' + (rekv.pes.st == 'auto' ? 'jede s tebou' : 'jde za tebou');
     },
     rada() {
       const h = hra,
@@ -390,7 +403,11 @@ const ZAK = {
         if (k2(X, Z, ...m.dom) < 5 && p.st != 'ceka' && Math.abs(h.v) < 3.5 && !h.au) {
           rekne(ceka[1], '„Bobíku! Ty lumpe. Děkuju moc!“', 5);
           m.vyd = 200 + Math.max(0, Math.round((240 - m.t) / 10) * 5);
-          return hotovo(m, m.t < 170 && !m.ut ? 3 : m.t < 300 ? 2 : 1, 'Bobík je doma' + (m.ut ? ', i když ti ' + m.ut + '× utekl' : '') + '.');
+          return hotovo(
+            m,
+            m.t < 170 && !m.ut ? 3 : m.t < 300 ? 2 : 1,
+            'Bobík je doma' + (m.ut ? ', i když ti ' + m.ut + '× utekl' : '') + '.',
+          );
         }
       }
       pesKresli(p, dt);
@@ -449,7 +466,10 @@ const ZAK = {
     rada() {
       const m = hra.mise;
       if (hra.au && k2(hra.x, hra.z, 140, -112) < 45) return 'Vystup, sbírá se pěšky';
-      if (m.n >= 5) return navrh ? 'Pytel je plný, koše jsou podél stezky' : 'Pytel je plný. Dnes je tu jediný koš, návrh jich má víc (' + (mysl() ? 'N' : 'tlačítko Dnes') + ')';
+      if (m.n >= 5)
+        return navrh
+          ? 'Pytel je plný, koše jsou podél stezky'
+          : 'Pytel je plný. Dnes je tu jediný koš, návrh jich má víc (' + (mysl() ? 'N' : 'tlačítko Dnes') + ')';
     },
     krok(dt, X, Z, m) {
       const h = hra,
@@ -543,8 +563,11 @@ const ZAK = {
       if (h.au) return k2(h.x, h.z, ...h.cil) < 25 ? 'Vystup a dojdi do kruhu' : '';
       if (k2(h.px, h.pz, ...h.cil) > 3.2) return '';
       if (m.ceka) return 'Chvilku drž…';
-      if (m.mam & (navrh ? 2 : 1)) return (mysl() ? 'Klávesou N' : 'Tlačítkem nahoře') + ' přepni na ' + (navrh ? 'Dnes' : 'Návrh') + ' a foť znovu';
-      return this.presne() > 0.45 ? 'Natoč se k místu, tažením nebo chůzí' : (mysl() ? 'Mezerník' : 'Foť') + ': vyfotit ' + (navrh ? 'návrh' : 'dnešek');
+      if (m.mam & (navrh ? 2 : 1))
+        return (mysl() ? 'Klávesou N' : 'Tlačítkem nahoře') + ' přepni na ' + (navrh ? 'Dnes' : 'Návrh') + ' a foť znovu';
+      return this.presne() > 0.45
+        ? 'Natoč se k místu, tažením nebo chůzí'
+        : (mysl() ? 'Mezerník' : 'Foť') + ': vyfotit ' + (navrh ? 'návrh' : 'dnešek');
     },
     krok(dt, X, Z, m) {
       const h = hra,
@@ -586,7 +609,10 @@ const ZAK = {
       '<div class="ka">' +
       m.al
         .sort((a, b) => m.M.indexOf(a[0]) * 4 + a[1] - m.M.indexOf(b[0]) * 4 - b[1])
-        .map(([i, n, u]) => `<p class="nt"><img src="${u}" alt="" style="width:100%;display:block">${MISTA[i][0]}, ${n == 2 ? 'návrh' : 'dnes'}</p>`)
+        .map(
+          ([i, n, u]) =>
+            `<p class="nt"><img src="${u}" alt="" style="width:100%;display:block">${MISTA[i][0]}, ${n == 2 ? 'návrh' : 'dnes'}</p>`,
+        )
         .join('') +
       '</div>',
     dal: 'Architektka: „S tímhle můžu na projednání. Lidi teď budou potřebovat odvoz.“',
@@ -700,7 +726,12 @@ const ZAK = {
       m.dr = 0;
       zv('cil');
       if (m.f == 1)
-        zprava(navrh ? 'Pod lampami je vidět na každý krok. Dnes je tu tma, zkus N.' : 'Tma, přechod není vidět. Návrh sem dává lampy, zkus N.', 6);
+        zprava(
+          navrh
+            ? 'Pod lampami je vidět na každý krok. Dnes je tu tma, zkus N.'
+            : 'Tma, přechod není vidět. Návrh sem dává lampy, zkus N.',
+          6,
+        );
       else zprava(b[3], 5);
       if (m.f == 3) rekne(ceka[0], '„Jo jo, už balíme.“', 3);
       m.vyd += 60;
@@ -813,7 +844,11 @@ function pesKresli(p, dt) {
   p.position.set(p.x, vyska(p.x, p.z) + Math.abs(Math.sin(p.f)) * Math.min(0.09, v * 0.015) - p.sd * 0.06, p.z);
   p.rotation.set(0, p.rr, p.sd * 0.42, 'YXZ');
   const a = Math.min(0.75, v * 0.22);
-  p.nohy.forEach((n, i) => (n.rotation.z = Math.sin(p.f + (v > 4 ? (i > 1 ? 2.4 : 0) : i == 0 || i == 3 ? 0 : Math.PI)) * a + p.sd * (i > 1 ? 1 : -0.42)));
+  p.nohy.forEach(
+    (n, i) =>
+      (n.rotation.z =
+        Math.sin(p.f + (v > 4 ? (i > 1 ? 2.4 : 0) : i == 0 || i == 3 ? 0 : Math.PI)) * a + p.sd * (i > 1 ? 1 : -0.42)),
+  );
   p.mr = (p.mr || 0) + dt;
   p.ocas.rotation.set(0, Math.sin(p.mr * (v > 0.2 || p.st != 'sedi' ? 16 : 6)) * 0.6, -0.7);
 }
@@ -821,7 +856,14 @@ function pesKresli(p, dt) {
 function zakStart(i) {
   const h = hra,
     z = ZAK[i],
-    [x, y] = { 5: [109, -25], 6: [112, 14], 7: [126, -122], 8: [112, 14], 9: [112, 14], 10: [100, 22] }[i],
+    [x, y] = {
+      5: [109, -25],
+      6: [112, 14],
+      7: [126, -122],
+      8: [112, 14],
+      9: [112, 14],
+      10: [100, 22],
+    }[i],
     X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
   rekvInit();
