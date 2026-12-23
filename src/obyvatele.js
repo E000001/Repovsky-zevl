@@ -1,7 +1,8 @@
 // ---------- obyvatelé: denní režim podle hodiny, cesta bez zdí, uhýbání, reakce na houkačku, smyk a náraz ----------
-// Kam chodí: střed, poloměr, na co se dívají. V Návrhu mají na návsi proč zůstat, dnes tam skoro nikdo nestojí.
+// Kam chodí: střed, poloměr, na co se dívají. V Návrhu posedávají po celé návsi, dnes postávají mimo silnici: u zvoničky, u krámu, na zastávce a u Radnice.
 const KAMLIDI = {
   naves: { c: [120, 22], r: 11 },
+  zvon: { c: [99.5, -3], r: 4.5 },
   zast: { c: [126.9, 23.4], r: 2.6, kouk: [118, 8] },
   kram: { c: [104, 36.5], r: 3.6, kouk: [102, 45] },
   rad: { c: [97, -31.5], r: 4.5, kouk: [92, -38] },
@@ -106,9 +107,19 @@ function vyberMisto(p) {
   const h = hodina(),
     W = { ...REZIM.filter(q => q[0] <= h).pop()[1] };
   if (!navrh) {
+    W.zvon = W.naves || 0;
     delete W.naves;
-    delete W.park;
     W.kram = (W.kram || 0) + 1;
+    // od rána do večera je na návsi a u Radnice vždycky s kým se dát do řeči
+    if (h >= 7 && h < 22) {
+      const N = k => lide.filter(q => q !== p && q.volny && q.kam == k).length;
+      for (const [k, n] of [
+        ['zvon', h < 20 ? 4 : 2],
+        ['rad', h < 11 ? 2 : 4],
+        ['kram', h < 18 ? 2 : 0],
+      ])
+        if (N(k) < n) return k;
+    }
   }
   let s = 0;
   for (const k in W) s += W[k];
@@ -131,6 +142,8 @@ function bodMista(p, k) {
           : [M.c[0] + Math.cos(a) * r, M.c[1] + Math.sin(a) * r],
       q = poBunka(...n);
     if (q < 0 || !poleC[q] || !volno(...n) || (poleC[q] > 2 && k != 'naves') || P[q] == 65535) continue;
+    // do keře se nestaví
+    if (navesK.some(e => k2(...n, e[0], e[1]) < e[2] + 0.4)) continue;
     let d = 5;
     for (const w of lide) if (w !== p && w.wx < 1e8) d = Math.min(d, k2(...n, w.wx, w.wz), k2(...n, w.tx ?? 1e9, w.tz ?? 1e9));
     // radši ve dvojici než v davu
@@ -181,7 +194,7 @@ function volnyKrok(p, i, dt) {
   }
   if (p.navrh !== navrh) {
     // přepnutí Dnes a Návrh: na návsi se objeví nebo zmizí, koho tam nic nedrží
-    if (p.navrh !== undefined && (p.kam == 'naves' || p.kam == 'park' || (navrh && i % 3))) {
+    if (p.navrh !== undefined && /naves|park|zvon/.test(p.kam)) {
       vstan(p);
       kamJit(p);
       [p.x, p.z] = [p.tx, p.tz];
@@ -457,7 +470,6 @@ function lideKrok(dt, ted) {
       be = 0,
       rych = p.v;
     if (p.volny) {
-      if (!navrh && i % 3 && !p.host) ok = false;
       geKrok(p, dt);
       volnyKrok(p, i, dt);
       ({ x, z } = p);
