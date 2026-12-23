@@ -21,7 +21,7 @@ const T={
  sport:[/basket Basket: .* true/,/fotbal Fotb.*[1-9]:\d/,/baba Všechny/],
  zak_obedy:[/nabidka Začni tady: Obědy/,/obedy Hotovo/,/hvezdy [123]/],
  zak_pes:[/hleda true/,/sedi jinde true/,/chycen true/,/pes Hotovo.*uklizeno true/],
- kamera_obraz:[/viditelnost v pořádku/],kamera:[/kamera v pořádku/],kamera_auto:[/kamera auta v pořádku/],zatez:[/zátěž v pořádku/],
+ od_nuly:[/po nacteni .*742/,/od nuly true/,/hraje dal true/],kamera_obraz:[/viditelnost v pořádku/],kamera:[/kamera v pořádku/],kamera_auto:[/kamera auta v pořádku/],zatez:[/zátěž v pořádku/],
  zak_uklid:[/kose dnes 1 navrh 4/,/uklid Hotovo/],
  zak_foto:[/foto Hotovo.*obrazku 10 ruzne 10/],
  zak_taxi:[/taxi Hotovo.*jizd [1-9]/],
