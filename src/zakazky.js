@@ -10,7 +10,9 @@ UKOLY.push(
 );
 const ODEMK = { 5: 0, 6: 2, 7: 4, 8: 6, 9: 8, 10: 11 },
   // v tomhle pořadí hra nabízí další krok
-  PRIBEH = [5, 0, 6, 1, 7, 8, 9, 10, 3, 2, 4];
+  PRIBEH = [5, 0, 6, 1, 7, 8, 9, 10, 3, 2, 4],
+  // pořadí v okně s úkoly; nový modul si své číslo přidá
+  SEZNAM = [5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4];
 // focení porovnává dnešek s návrhem, bez návrhu nemá smysl
 const nabizi = i => NAVRH || i != 8;
 const dalsiCil = () => PRIBEH.find(i => nabizi(i) && !(postup.hv[i] > 0) && (ODEMK[i] || 0) <= povest()),
@@ -868,22 +870,25 @@ function pesKresli(p, dt) {
 function zakStart(i) {
   const h = hra,
     z = ZAK[i],
-    [x, y] = {
-      5: [109, -25],
-      6: [112, 14],
-      7: [126, -122],
-      8: [112, 14],
-      9: [112, 14],
-      10: [100, 22],
-    }[i],
+    [x, y] =
+      z.od ||
+      {
+        5: [109, -25],
+        6: [112, 14],
+        7: [126, -122],
+        8: [112, 14],
+        9: [112, 14],
+        10: [100, 22],
+      }[i],
     X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
   rekvInit();
   rekvSkryj();
   // kdo je blízko, zůstane, kde je; jinak ho i s autem přesune na začátek
   if (h.au && h.au !== moje) vystup(true);
-  if (k2(X, Z, x, y) > 60 || i == 9 || i == 5) {
-    if (h.au || i == 9 || i == 5) {
+  const auto = z.auto || i == 9 || i == 5;
+  if (k2(X, Z, x, y) > 60 || auto) {
+    if (h.au || auto) {
       if (!h.au) nastup(moje);
       const n = uzel(x, y);
       naSilnici(moje, n);
@@ -959,9 +964,9 @@ function ukolySeznam() {
         zam = zamceno(i);
       return `<button data-u="${i}"${tr}${zam ? ' disabled style="opacity:.55"' : ''}><b>${pred}${UKOLY[i][0]}${n ? ' ' + hvezdicky(n) : ''}</b><span>${
         zam ? `Odemkne se při pověsti ${ODEMK[i]}, máš ${b}.` : UKOLY[i][1]
-      }${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}${i == 9 && postup.rek.taxi ? ' Rekord: ' + postup.rek.taxi + ' jízd.' : ''}</span></button>`;
+      }${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}${i == 9 && postup.rek.taxi ? ' Rekord: ' + postup.rek.taxi + ' jízd.' : ''}${ZAK[i]?.rek?.() || ''}</span></button>`;
     };
-  const P = [5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4].filter(nabizi);
+  const P = SEZNAM.filter(nabizi);
   return (
     `<p class="nt">${postupRadek()}${NAVRH ? `. Razítka míst ${razitka()} z 9` : ''}.</p>` +
     (d !== undefined ? radek(d, ' class="zn dl"', hotovoUkolu() ? 'Další krok: ' : 'Začni tady: ') : '') +

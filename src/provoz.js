@@ -395,6 +395,12 @@ function ridKrok(dt_, ted, zavreno) {
         if (st) g = d;
       }
     }
+    // kaskadérský úkol: k uzavřenému mostu nikdo nevjede, kdo je uvnitř, vyjede ven
+    const uz = t === cesty.s3 && uzavirka();
+    if (uz) {
+      const d = (u.dir > 0 ? uz[0] - u.s : u.s - uz[1]) - u.l / 2;
+      if (d > -2 && d < 90) g = Math.min(g, Math.max(0, d));
+    }
     // křižovatky a konce silnic
     if (!u.obl)
       for (const K of krizky) {

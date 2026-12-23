@@ -252,13 +252,21 @@ function kameraKrok(dt, X, Z) {
     h.cr += uhel(R - h.cr) * e(h.v < -0.8 ? 2.4 : 3.6 + Math.min(1.6, vp * 0.08));
     h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * e(2);
   } else h.zad = 0;
-  const vz = au ? (kam ? 15 : 6.2 + (klid ? 0 : Math.min(1.5, v * 0.055)) + h.zad * 2) : 4.4,
-    vy = au ? (kam ? 4.3 : 1.25 + h.zad * 1.1) : 0.65,
+  // v letu kamera klesne a poodstoupí, po dopadu se jednou zhoupne
+  h.ltk = (h.ltk || 0) + ((au && h.sk && !klid ? 1 : 0) - (h.ltk || 0)) * e(h.sk ? 6 : 4);
+  if (h.kdv || h.kdy) {
+    h.kdv += (-(h.kdy || 0) * 130 - h.kdv * 13) * Math.min(dt, 0.03);
+    h.kdy = (h.kdy || 0) + h.kdv * Math.min(dt, 0.03);
+    if (klid || !au || Math.abs(h.kdv) + Math.abs(h.kdy) < 0.004) h.kdv = h.kdy = 0;
+  }
+  const vz = au ? (kam ? 15 : 6.2 + (klid ? 0 : Math.min(1.5, v * 0.055)) + h.zad * 2 + h.ltk * 1.5) : 4.4,
+    vy = au ? (kam ? 4.3 : 1.25 + h.zad * 1.1 - h.ltk * 0.55) : 0.65,
     zem = (h.sk ? Math.max(vyska(X, Z), au.position.y - 0.05) : vyska(X, Z)) + 1.1;
-  let u = h.cr + h.co + (h.cu || 0),
+  // a v letu se kouká trochu z boku, ať je vidět vzduch pod koly
+  let u = h.cr + h.co + (h.cu || 0) + h.ltk * 0.42,
     [c, n] = vpred(u);
   h.ky = h.ky === undefined || Math.abs(zem - h.ky) > 2.5 || !dt ? zem : h.ky + (zem - h.ky) * e(12);
-  const y = h.ky,
+  const y = h.ky + (h.kdy || 0),
     cp = Math.cos(h.cp),
     misto_ = (d, up) => [
       X - c * cp * d,

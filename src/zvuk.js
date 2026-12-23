@@ -628,6 +628,21 @@ const ZVUKY = {
       zvSum(H, 0.05, 0.01, 0.12 * v, 0.03, 'highpass', 2500);
     },
   ],
+  // auto po skoku: rána do pérování, zaduní karoserie a písknou pneumatiky
+  dopadAuta: [
+    0.9,
+    0.5,
+    5,
+    'svet',
+    70,
+    (H, s) => {
+      const v = Math.min(1, 0.35 + s * 0.1);
+      zvTon(H, 82, 0, 0.02, 0.95 * v, 0.09, 'sine', 38);
+      zvSum(H, 0, 0.015, 0.7 * v, 0.06, 'lowpass', 900, 0.7);
+      zvTon(H, 61, 0.17, 0.02, 0.4 * v, 0.07, 'sine', 40);
+      zvSum(H, 0.03, 0.09, 0.22 * v, 0.07, 'bandpass', 1650, 5, 1150, 0.02);
+    },
+  ],
   mic: [
     0.35,
     0.32,
