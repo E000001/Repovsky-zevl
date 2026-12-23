@@ -18,7 +18,7 @@
     kde = p => v(p, () => { const h = sim.hra; return h.au ? { x: h.x, z: h.z, r: h.r } : { x: h.px, z: h.pz, r: h.pr } }),
     dal = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
   for (const p of [a, b]) await v(p, () => { window.dej = (x, z, r) => Object.assign(sim.hra, { px: x, pz: z, pr: r, cr: r, zam: null, pv: 0, co: 0 }) });
-  await v(a, () => { sim.sklad.pis('avatar', { v: 1, n: 'Karel <b>', t: 1, b: 3 }); sim.avatarZmena.forEach(f => f()); dej(100, 20, 0) });
+  await v(a, () => { sim.avatarUloz({ v: 1, n: 'Karel <b>', t: 1 }); dej(100, 20, 0) });
   await v(b, () => dej(98, 23, 0.6));
   await dokud(b, id => sim.sit.hraci.get(id)?.g?.visible, ma);
   await dokud(a, id => sim.sit.hraci.get(id)?.g?.visible, mb);

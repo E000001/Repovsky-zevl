@@ -555,7 +555,7 @@ function hraciStav() {
       je: 'Společná hra: ' + (n ? 'hráčů s tebou v obci ' + n : 'zatím tu nikdo další není') + '.',
       pripojuji: wsKonec ? 'Společná hra: ' + wsKonec + '.' : 'Společná hra: připojuji.',
       chyba: 'Společná hra se odpojila. Pomůže obnovit stránku.',
-      ne: wsKonec || (wsServer ? 'Společná hra: zadej kód party.' : 'Společná hra tu není zapnutá.'),
+      ne: wsKonec || (wsZde() ? 'Společná hra: zadej kód party.' : 'Společná hra tu není zapnutá.'),
     }[sit.stav],
   );
   wsPanel();
@@ -575,7 +575,6 @@ function hraciStav() {
 function hraciInit() {
   sitNa('zprava', hraciZprava);
   sitStavNa(hraciStav);
-  wsHledej();
   $('hhr').onclick = e => {
     hraciOtevri();
     if (e.detail) $('hhr').blur();

@@ -53,6 +53,18 @@ const [url, kod] = process.argv.slice(2),
   await a.waitForTimeout(500);
   jo('hlas binárně', await q.evaluate(() => HL.length == 1 && HL[0][0] && HL[0][1] == 1900));
   await q.screenshot({ path: path.join(__dirname, 'out/z_dva.jpg'), type: 'jpeg' });
+  await a.keyboard.press('Escape');
+  await a.click('#parta button:last-child');
+  await a.waitForFunction(() => window.sim?.hra && sim.sit.stav == 'ne', null, { timeout: 90000 });
+  await a.evaluate(() => (sim.kl.ArrowUp = 1));
+  const s0 = await ja(a);
+  await a.waitForTimeout(2500);
+  const s1 = await ja(a);
+  jo(
+    'odchod z party a hra pro jednoho',
+    !(await a.evaluate(() => location.hash || document.body.classList.contains('sit'))) &&
+      Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) > 0.5,
+  );
   await a.close();
   await q.waitForFunction(() => sim.sit.hraci.size == 0, null, { timeout: 10000 });
   jo('odchod', true);

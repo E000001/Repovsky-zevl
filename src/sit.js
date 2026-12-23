@@ -374,7 +374,7 @@ function sitVstup(R) {
 async function sitMistnost() {
   try {
     // mistnostWS smí být funkce, slib i hotový objekt; null znamená, že server není nastavený
-    const f = window.mistnostWS || mistnostWS,
+    const f = window.mistnostNahrada || mistnostWS,
       W = await (typeof f == 'function' ? f() : f);
     if (W) return W;
   } catch (e) {

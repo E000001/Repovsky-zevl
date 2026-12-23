@@ -2,23 +2,12 @@
 // Vrací objekt se stejnými voláními, jako má místnost na claude.ai, nebo null. Kód party je v adrese: #parta=kód.
 // Ven jdou stavy jako {p:{pole}}, zprávy {e:[téma,data]} a hlas binárně: [délka hlavičky][hlavička JSON][zvuk].
 const wsDuvod = { 4001: 'Parta je plná', 4003: 'Kód party neplatí' };
-let wsKonec = '', // proč to nejde
-  wsServer = 0; // 1 = na téhle adrese server je
+let wsKonec = ''; // proč to nejde
 const wsZde = () => /^https?:$/.test(location.protocol) && !/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname);
-// bez kódu se jen zjistí, jestli tu server je, aby šlo kód zadat
-async function wsHledej() {
-  if (!wsZde()) return;
-  if (!wsKod()) {
-    const o = await fetch('/ws').catch(() => null);
-    if (o?.status != 426) return;
-  }
-  wsServer = 1;
-  hraciStav();
-}
 function wsPanel() {
   const P = $('parta'),
-    je = sit.stav == 'je',
-    druh = !wsServer ? '' : je ? 'je' : sit.stav == 'ne' || wsKonec == wsDuvod[4003] ? 'ne' : '';
+    je = !!wsKod(),
+    druh = !wsZde() ? '' : je ? 'je' : 'ne';
   P.hidden = !druh;
   if (P.dataset.d === druh) return;
   P.dataset.d = druh;
@@ -35,7 +24,15 @@ function wsPanel() {
         b.textContent = u;
       }
     };
-    P.append(b);
+    // zpátky do hry pro jednoho: kód se zapomene, postup zůstane
+    const s = document.createElement('button');
+    s.textContent = 'Odejít a hrát dál pro sebe';
+    s.onclick = () => {
+      sklad.pis('parta', {});
+      history.replaceState(null, '', location.pathname);
+      location.reload();
+    };
+    P.append(b, s);
   } else if (druh) {
     const i = document.createElement('input'),
       f = document.createElement('form'),
@@ -67,8 +64,7 @@ function wsKod() {
 }
 function mistnostWS() {
   const kod = wsKod();
-  if (!kod || !/^https?:$/.test(location.protocol) || /(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname))
-    return null;
+  if (!kod || !wsZde()) return null;
   const H = new Map(),
     temata = new Map(),
     naHrace = new Set(),
@@ -167,7 +163,7 @@ function mistnostWS() {
     s.onclose = e => {
       if (s !== w) return;
       spojeni(false);
-      wsKonec = wsDuvod[e.code] || '';
+      wsKonec = wsDuvod[e.code] || (pokus > 2 ? 'server se neozývá, zkouším to dál' : '');
       // špatný kód nemá smysl zkoušet znovu
       if (e.code == 4003) {
         sklad.pis('parta', {});

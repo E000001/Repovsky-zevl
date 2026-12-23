@@ -258,7 +258,7 @@ function vStrance(V) {
             if (!konec) ven({ d: 'a' });
           }, V.cekej || 0),
         ));
-  if (V.ws) return void (window.mistnostWS = () => use('room'));
+  if (V.ws) return void (window.mistnostNahrada = () => use('room'));
   Object.defineProperty(window, 'claude', { value: Object.freeze({ use }), configurable: true });
 }
 
