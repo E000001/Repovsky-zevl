@@ -102,7 +102,7 @@ function letKonec() {
 function letKrok(dt) {
   const h = hra,
     L = h.let;
-  if (dt > 0) {
+  {
     L.t += dt;
     const f = plyn() - brzda(),
       s = vlevo(),
@@ -168,7 +168,7 @@ function letKrok(dt) {
           letKonec();
           h.cd = 5;
           zprava('Zpátky na zemi', 1.5);
-          return hraKrok(0);
+          return;
         }
         if (!L.dolu) L.dolu = kdePristat(x, z);
         if (R && L.dolu) L.y += 0.03;
@@ -181,27 +181,22 @@ function letKrok(dt) {
     L.l += (l - L.l) * Math.min(1, dt * 3);
     L.b += (L.s * Math.min(1, Math.abs(L.v) / 12) * 0.55 - L.b) * Math.min(1, dt * 4);
   }
+  zabavaKrok(dt, h.px, h.pz);
+  if (!hra) return;
+  vratKrok(dt, h.px, h.pz);
+  ukolKrok(dt, h.px, h.pz);
+}
+function letObraz(dt, X, Z) {
+  const h = hra,
+    L = h.let;
   // postava se naklání kolem pasu a vznáší se
-  const X = h.px,
-    Z = h.pz,
-    [pc, pn] = vpred(h.pr),
+  const [pc, pn] = vpred(h.pr),
     vl = Math.sin(h.dech * 1.6) * 0.07 * Math.min(1, L.nad),
     T = L.y + 1 + vl;
   pan.hyb(0.6, L.l > 0.55 ? 2 : 0, 0, Math.sin(h.dech * 1.7));
   pan.rotation.set(-L.b, h.pr, -L.l, 'YZX');
   pan.position.set(X - pc * Math.sin(L.l), T - Math.cos(L.l), Z - pn * Math.sin(L.l));
-  if (dt > 0) {
-    zabavaKrok(dt, X, Z);
-    if (!hra) return;
-    vratKrok(dt, X, Z);
-  }
-  for (const s of kour)
-    if (s.t <= 1) {
-      s.t += dt;
-      s.visible = s.t < 1;
-      s.material.opacity = 0.4 * (1 - s.t);
-    }
-  ukolKrok(dt, X, Z);
+  kouKrok(dt);
   const [c, n] = vpred(h.cr + h.co),
     d = 5.2 + Math.abs(L.v) * 0.07,
     sk = Math.min(1.45, h.cp + Math.min(0.42, L.nad * 0.0022)),
@@ -219,11 +214,4 @@ function letKrok(dt) {
     cam.fov += (fv - cam.fov) * Math.min(1, dt * 3 + 0.02);
     cam.updateProjectionMatrix();
   }
-  smerKrok(dt, X, Z);
-  sipky.visible = false;
-  mluvKrok(dt);
-  radioKrok();
-  svetlomet(null);
-  zvukKrok();
-  hraHud(dt, X, Z);
 }

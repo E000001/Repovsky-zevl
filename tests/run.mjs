@@ -9,6 +9,9 @@ const T={
  let:[/menu \{/,/pristava2 .*"y":null/,/ze strechy .*"y":null/,/opily false false/],
  most:[/zabradli .*pesky true/,/opily false/,/mluvi true/],
  let_mobil:[/zem true/],let_mobil_sirka:[/zem true/],
+ krok:[/stejne true/,/plynule true/,/strop true/],
+ pauza:[/esc true,true/,/stoji true/,/bezi true true/,/fokusu true/,/nacteni 345,3,true/,/rozbite true,0,false,1,7/],
+ nacteni:[/nacitani pryc true/],
  kvalita:[/60fps .*vysoká/,/20fps .*nízká/,/klik Kvalita: střední/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};
 const chce=process.argv.slice(2),F=(chce.length?chce:Object.keys(T)).slice();let spatne=0;const t0=Date.now();

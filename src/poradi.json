@@ -1,5 +1,6 @@
 [
  "jadro",
+ "sklad",
  "nacteni",
  "teren",
  "voda",
@@ -27,6 +28,9 @@
  "ukoly",
  "hud",
  "zvuk",
+ "pauza",
+ "listi",
  "kvalita",
+ "smycka",
  "start"
 ]

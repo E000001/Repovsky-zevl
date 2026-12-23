@@ -73,7 +73,7 @@ function cas(h) {
   noc_ = noc;
   sviti.value = noc * 3.2;
   matDum.emissiveIntensity = noc * 1.1;
-  skup.zar.material.opacity = noc * 0.75;
-  matLampa.color.set(noc > 0.3 ? 0xffe2a8 : 0x9aa0a0);
+  if (skup.zar) skup.zar.material.opacity = noc * 0.75;
+  matLampa?.color.set(noc > 0.3 ? 0xffe2a8 : 0x9aa0a0);
   $('hod').textContent = (h | 0) + ':' + String(Math.floor((h % 1) * 60 + 0.01)).padStart(2, '0');
 }

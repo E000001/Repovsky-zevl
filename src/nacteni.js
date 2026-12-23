@@ -1,38 +1,64 @@
 // ---------- načtení ----------
-async function stahni() {
-  const f = [
-      'data.json',
-      'ao.jpg',
-      'o00.jpg',
-      'o10.jpg',
-      'o01.jpg',
-      'o11.jpg',
-      'postavy.json',
-      'vozy.json',
-      'vozy.webp',
-      'vozy_m.webp',
-      ...[0, 1, 2, 3, 4, 5, 10, 11].map(t => 't' + t + '.webp'),
-    ],
-    CELKEM = 9.9e6;
-  let mam = 0;
-  const b = await Promise.all(
+// Nejdřív obec (terén, snímky), lidé a auta se dotahují za ní s nižší prioritou.
+const SOUB = [
+  ['data.json', 'ao.jpg', 'o00.jpg', 'o10.jpg', 'o01.jpg', 'o11.jpg'],
+  ['postavy.json', 'vozy.json', 'vozy.webp', 'vozy_m.webp', ...[0, 1, 2, 3, 4, 5, 10, 11].map(t => 't' + t + '.webp')],
+];
+let nacMam = 0;
+// ukazatel: stahování 0 až 70 %, stavba 70 až 100 %
+const nacUkaz = (p, t) => {
+  if (!$('np')) return;
+  $('np').value = Math.max($('np').value, p);
+  if (t) $('nt').textContent = t;
+};
+// pustí prohlížeč ke slovu, aby se ukazatel pohnul; ve skryté kartě nečeká na snímek
+const dech = (p, t) => {
+  nacUkaz(p, t);
+  return new Promise(ok => {
+    const z = setTimeout(ok, 120);
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        clearTimeout(z);
+        ok();
+      }),
+    );
+  });
+};
+const stahniSoubory = (f, pri) =>
+  Promise.all(
     f.map(async u => {
-      const r = await fetch(u);
-      if (!r.ok) throw Error(u + ' ' + r.status);
-      const c = [],
-        rd = r.body.getReader();
-      for (;;) {
-        const { done, value } = await rd.read();
-        if (done) break;
-        c.push(value);
-        mam += value.length;
-        $('np').value = Math.min(98, (mam / CELKEM) * 100);
+      for (let pokus = 0; ; pokus++) {
+        let cast = 0;
+        try {
+          const r = await fetch(u, { priority: pri });
+          if (!r.ok) throw Error(u + ' ' + r.status);
+          const c = [],
+            rd = r.body.getReader();
+          for (;;) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            c.push(value);
+            cast += value.length;
+            nacMam += value.length;
+            nacUkaz(Math.min(70, (nacMam / 9.9e6) * 70));
+          }
+          return new Blob(c);
+        } catch (e) {
+          nacMam -= cast;
+          if (pokus > 1) throw e;
+          await new Promise(o => setTimeout(o, 600 * (pokus + 1)));
+        }
       }
-      return new Blob(c);
     }),
   );
+async function stahniObec() {
+  const b = await stahniSoubory(SOUB[0], 'high');
   const tex = [];
-  for (const x of b.slice(1, 6)) tex.push(await obrTex(x, tex.length ? 2048 : 1024));
+  tex.push(...(await Promise.all(b.slice(1).map((x, i) => obrTex(x, i ? 2048 : 1024)))));
+  return [JSON.parse(await b[0].text()), tex];
+}
+async function stahniLidi(slib) {
+  const b = await slib;
   const kr = async (x, lin) => {
     const im = await createImageBitmap(x, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     let z = im;
@@ -50,11 +76,10 @@ async function stahni() {
     return t;
   };
   const po = {};
-  await Promise.all([0, 1, 2, 3, 4, 5, 10, 11].map(async (t, i) => (po[t] = await kr(b[10 + i]))));
+  await Promise.all([0, 1, 2, 3, 4, 5, 10, 11].map(async (t, i) => (po[t] = await kr(b[4 + i]))));
   const bin = async x => new Blob([Uint8Array.from(atob(JSON.parse(await x.text())), c => c.charCodeAt(0))]);
-  await postavyNacti(await bin(b[6]), po);
-  await vozyNacti(await bin(b[7]), await kr(b[8]), await kr(b[9], 1));
-  return [JSON.parse(await b[0].text()), tex];
+  await postavyNacti(await bin(b[0]), po);
+  await vozyNacti(await bin(b[1]), await kr(b[2]), await kr(b[3], 1));
 }
 async function obrTex(x, k) {
   const u = URL.createObjectURL(x),

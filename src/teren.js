@@ -41,10 +41,19 @@ function matZeme(tex, i, j, strecha) {
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.03,1.,.94),smoothstep(.0,.04,diffuseColor.b-diffuseColor.g)*.8);
        if(vo<1.){float gz=smoothstep(.0,.015,diffuseColor.g-diffuseColor.r);diffuseColor.r=mix(diffuseColor.r,max(diffuseColor.r,diffuseColor.g*.74),gz);diffuseColor.b=mix(diffuseColor.b,min(diffuseColor.b,diffuseColor.g*.5),gz);}
        float l2=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb*=mix(1.,.18/max(l2,.001),smoothstep(.14,.32,l2)*.8);
-       float zb=smoothstep(.004,.04,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*1.2))*(1.-vo)*(1.-smoothstep(8.,55.,d));if(zb>0.){float s1=texture2D(sum,wp.xz*vec2(5.1,1.3)).g,s2=texture2D(sum,wp.xz*vec2(1.7,6.3)+.4).g;diffuseColor.rgb*=mix(1.,.45+.55*s1+.55*s2,zb*.8);}}
+#if !defined(NIZKA)||NIZKA<2
+       float zb=smoothstep(.004,.04,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*1.2))*(1.-vo)*(1.-smoothstep(8.,55.,d));if(zb>0.){float s1=texture2D(sum,wp.xz*vec2(5.1,1.3)).g,s2=texture2D(sum,wp.xz*vec2(1.7,6.3)+.4).g;diffuseColor.rgb*=mix(1.,.45+.55*s1+.55*s2,zb*.8);}
+#endif
+}
+#if !defined(NIZKA)||NIZKA<2
       if(vo>0.){float z1=texture2D(sum,wp.xz*2.7).g,z2=texture2D(sum,wp.xz*.045).r,z3=texture2D(sum,wp.xz*.4+.3).r;float tr=1.-smoothstep(.0,.035,abs(texture2D(sum,wp.xz*.06+.5).r-.5));vec3 as=vec3(.088,.087,.087)*(.72+.42*z2+.16*z3)*mix(1.,.62+.76*z1,1.-smoothstep(10.,70.,d));as*=1.-.38*tr*(1.-smoothstep(12.,60.,d))*step(.5,z3);diffuseColor.rgb=mix(diffuseColor.rgb,mix(as,vec3(lu),.12),vo*.94);}
+#else
+if(vo>0.)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.088,.087,.087)*(.8+.42*texture2D(sum,wp.xz*.045).r),vec3(lu),.12),vo*.94);
+#endif
       float cp=(1.-vo)*smoothstep(.3,.7,mk.b)*(1.-ze);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.02,1.,.96)*.5,cp*.8);
+#if !defined(NIZKA)||NIZKA<2
       float ch=(1.-vo)*smoothstep(.35,.65,mk.b)*(1.-ze)*(1.-smoothstep(12.,60.,d));if(ch>0.){vec2 t=fract(wp.xz/.5);float sp=smoothstep(.0,.03,t.x)*smoothstep(.0,.03,t.y);float h=fract(sin(dot(floor(wp.xz/.5),vec2(12.7,78.2)))*4375.5);diffuseColor.rgb*=mix(1.,(.6+.4*sp)*(.86+.24*h),ch*.8);}
+#endif
       diffuseColor.rgb*=mk.r;`),
       );
   };

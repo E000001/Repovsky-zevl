@@ -13,6 +13,6 @@ await p.evaluate(()=>{const $=i=>document.getElementById(i);window.st=(n,f)=>{fo
 
 await p.evaluate(()=>{sim.hraStart();document.querySelector('#pu [data-u=v]').click();const h=sim.hra;st(3)});
 console.log(await p.evaluate(()=>{const h=sim.hra,m=[];st(.2);let b=null;for(let i=0;i<40&&!b;i++){for(const p of sim.lide){if(p.px0===undefined);}st(.5)}return 'ok'}));
-await p.evaluate(()=>{const h=sim.hra;h.px=122;h.pz=22;h.cr=h.pr=2.4;for(let i=0;i<120;i++){h.cr+=.05;sim.hraKrok(.1);sim.krok(.1,i*.1);if(sim.mluvi)break}h.ct=0;if(sim.mluvi)h.cr=Math.atan2(-(sim.bub.position.z-h.pz),sim.bub.position.x-h.px)-.25;for(let i=0;i<8;i++){sim.hraKrok(.05);sim.krok(.05,9+i*.05)}});await sn('R1');console.log('mluvi',await p.evaluate(()=>!!sim.mluvi));
+await p.evaluate(()=>{const h=sim.hra;h.px=122;h.pz=22;h.cr=h.pr=2.4;let z=sim.mluvi;for(let i=0;i<220;i++){h.cr+=.05;sim.hraKrok(.1);sim.krok(.1,i*.1);if(!sim.mluvi)z=null;else if(sim.mluvi!==z)break}h.ct=0;if(sim.mluvi)h.cr=Math.atan2(-(sim.bub.position.z-h.pz),sim.bub.position.x-h.px)-.25;for(let i=0;i<8;i++){sim.hraKrok(.05);sim.krok(.05,9+i*.05)}});console.log('mluvi',await p.evaluate(()=>!!sim.mluvi));await sn('R1');
 await p.evaluate(()=>{const h=sim.hra;sim.ukol(0);st(3,()=>sim.kl.KeyW=1)});await p.keyboard.press('KeyB');await p.keyboard.press('KeyB');await p.waitForTimeout(1500);await sn('R2');console.log('radio',await p.textContent('#hrad'));
 await b.close();sv.close()})()

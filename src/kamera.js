@@ -173,70 +173,50 @@ function velikost() {
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
 }
-// na slabším zařízení postupně ubere, aby pohyb zůstal plynulý
-let mT = 0,
-  mN = 0,
-  uroven = 0;
-let tStart = 1e12;
-function snimek(ms) {
-  if (tStart > 1e11) tStart = ms;
-  requestAnimationFrame(snimek);
-  const dt = Math.min(0.05, (ms - t0) / 1000 || 0);
-  t0 = ms;
-  if (let_) {
-    let_.t = Math.min(1, let_.t + dt / 1.6);
-    const k = let_.t,
-      s = k * k * (3 - 2 * k);
-    cam.position.lerpVectors(let_.a, let_.b, s);
-    cam.position.y += Math.sin(Math.PI * s) * let_.a.distanceTo(let_.b) * 0.12;
-    orb.target.lerpVectors(let_.c, let_.d, s);
-    if (k == 1) let_ = null;
+// kamera za hráčem, jednou za snímek
+function kameraKrok(dt, X, Z) {
+  const h = hra;
+  const kam = h.au?.userData.l > 6,
+    R = h.au ? h.r : h.pr,
+    vz = h.au
+      ? kam
+        ? 15
+        : 6.4 + Math.abs(h.v) * 0.05 + (h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * Math.min(1, dt * 2)) * 2
+      : 4.4,
+    vy = h.au ? (kam ? 5.4 : 2.3 + (h.zad || 0) * 1.2) : 1.75;
+  if (h.au) {
+    if (h.ct > 1.6) h.co *= Math.exp(-dt * 2.5);
+    h.cr += uhel(R - h.cr) * (1 - Math.exp(-dt * 4.2));
   }
-  if (hra) hraKrok($('pan').hidden ? dt : 0);
-  else if (pes) window.pevna ? cam.rotation.set(smerP.p, smerP.y, 0, 'YXZ') : chuze(dt);
-  else {
-    const g = vyska(cam.position.x, cam.position.z) + 2;
-    orb.update();
-    if (cam.position.y < g) cam.position.y = g;
-  }
-  kouleKrok(dt);
-  cas_.value = ms / 1000;
-  vlnky.offset.x = -ms / 9000;
-  obloha.position.copy(cam.position);
-  krok(hra && !$('pan').hidden ? 0 : dt, ms / 1000);
-  travaKrok();
-  prizpusob(ms);
-  for (let m = 1; m < 10; m++) {
-    const s = skup[m],
-      c = navrh ? 1 : 0;
-    s.k = klid ? c : s.k + Math.max(-dt * 2.2, Math.min(dt * 1.4, c - s.k));
-    const e = 1 - (1 - s.k) ** 3;
-    s.g.visible = s.k > 0.01;
-    s.g.scale.y = Math.max(0.001, e);
-    for (const p of s.pl) {
-      p.visible = s.k > 0.01;
-      p.material.opacity = e;
+  const u = h.cr + h.co,
+    [c, n] = vpred(u);
+  let d = vz;
+  for (let i = 1; i <= vz; i += 0.5)
+    if (!volno(X - c * i, Z - n * i)) {
+      d = Math.max(1.6, i - 0.7);
+      break;
     }
+  h.cd += (d - h.cd) * (d < h.cd ? 1 : Math.min(1, dt * 3));
+  const y = vyska(X, Z) + 1.1,
+    q = h.cd * Math.cos(h.cp);
+  h.tres = Math.max(0, (h.tres || 0) - dt);
+  const t = klid ? 0 : h.tres * 0.5;
+  cam.position.set(
+    X - c * q + (Math.random() - 0.5) * t,
+    y + vy - 1.1 + Math.sin(h.cp) * h.cd + (h.cd < vz * 0.6 ? 0.5 : 0),
+    Z - n * q + (Math.random() - 0.5) * t,
+  );
+  cam.position.y = Math.max(cam.position.y, vyska(cam.position.x, cam.position.z) + 0.7);
+  {
+    const o = klid
+      ? 0
+      : Math.min(0.16, h.prom * 0.06) * Math.sin((h.dech || 0) * 1.1) + (h.toc > 0 ? Math.sin(h.dech * 4) * 0.05 * h.toc : 0);
+    cam.up.set(Math.sin(o) * -n, Math.cos(o), Math.sin(o) * c);
   }
-  skup.lampy.visible = skup.zar.visible = navrh;
-  for (const q of jenDnes) q.visible = !navrh;
-  // stíny jdou s kamerou
-  const st = pes || hra ? cam.position : orb.target,
-    r =
-      pes || hra
-        ? hra?.let
-          ? Math.min(420, 80 + hra.let.nad * 1.6)
-          : 80
-        : Math.min(420, Math.max(60, cam.position.distanceTo(st) * 0.95)),
-    _ = (kvKrok(dt), stinKrok(st, r));
-  if (!pes && !hra)
-    for (const m in znac) {
-      const [x, z] = D.mista[m];
-      V3.set(x, vyska(x, z) + 9, z).project(cam);
-      const on = V3.z < 1 && Math.abs(V3.x) < 1.05 && Math.abs(V3.y) < 1.05;
-      znac[m].style.visibility = on ? '' : 'hidden';
-      if (on)
-        znac[m].style.transform = `translate(${((V3.x + 1) / 2) * innerWidth - 17}px,${((1 - V3.y) / 2) * innerHeight - 17}px)`;
-    }
-  ren.render(scene, cam);
+  cam.lookAt(X + c * (h.au ? 4 : 1.5), y + (h.au ? 0.3 : 0.45), Z + n * (h.au ? 4 : 1.5));
+  const fv = (innerWidth < innerHeight ? 68 : 56) + (h.au && !klid ? Math.abs(h.v) * 0.45 : 0);
+  if (Math.abs(cam.fov - fv) > 0.2) {
+    cam.fov += (fv - cam.fov) * Math.min(1, dt * 4 + 0.02);
+    cam.updateProjectionMatrix();
+  }
 }

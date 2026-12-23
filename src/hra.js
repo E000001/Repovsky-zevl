@@ -18,14 +18,8 @@ const UKOLY = [
   ['Okruh Řepovem', 'Šest bran na čas. Nejlepší čas se pamatuje.'],
   ['Drift u Preymesseru', 'Minuta smyků na prázdném parkovišti. Náraz bere kombo.'],
 ];
-const uloz = (k, v) => {
-  try {
-    if (v === undefined) return +localStorage.getItem('repov-' + k) || 0;
-    localStorage.setItem('repov-' + k, v);
-  } catch (e) {
-    return 0;
-  }
-};
+// čísla: uloz(klíč) čte, uloz(klíč, hodnota) zapíše
+const uloz = (k, v) => (v === undefined ? +sklad.syrove(k) || 0 : sklad.syrove(k, v));
 const kc = n => n.toLocaleString('cs') + ' Kč',
   mmss = s => {
     s = Math.max(0, s);
@@ -283,12 +277,19 @@ function hraStart() {
   hra.pz = z;
   hra.pr = hra.cr = moje.rotation.y;
   hra.jinit = 1;
+  mistoObnov();
+  x = hra.px;
+  z = hra.pz;
+  kvMat();
   zvukStart();
+  if (zvuk?.on && !sklad.cti('nastaveni', {}).zvuk && 'zvuk' in sklad.cti('nastaveni', {})) $('hzv').click();
   panel(true);
   hraHud(1, x, z);
 }
 function hraKonec() {
   if (!hra) return;
+  mistoUloz();
+  $('pauza').hidden = true;
   letKonec();
   konecAkt();
   hra.nab = null;
@@ -366,29 +367,19 @@ const uvnitr = (x, z) =>
     const [c, n] = vpred(q.rotation.y);
     return Math.abs(dx * c + dz * n) < q.userData.l / 2 + 0.3 && Math.abs(dx * n - dz * c) < 1.2;
   });
-function hraKrok(dt) {
+// Pevný krok: fyzika a pravidla běží vždy po KROK sekundách, i víckrát za snímek. Žádná kamera, HUD ani DOM navíc.
+function hraFyz(dt) {
   const h = hra;
   h.ct += dt;
   h.nt = (h.nt || 0) - dt;
   if (h.let) return letKrok(dt);
-  if (dt > 0) {
-    if (h.au) autoKrok(dt);
-    else if (!h.akt?.vl) pesKrok(dt);
-  }
+  if (h.au) autoKrok(dt);
+  else if (!h.akt?.vl) pesKrok(dt);
   zabavaKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   if (!hra) return;
-  if (dt > 0) vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
+  vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   const X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
-  for (const q of [...stoji]) if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90) vratit(q);
-  for (const s of kour)
-    if (s.t <= 1) {
-      s.t += dt * 1.1;
-      s.visible = s.t < 1;
-      s.scale.setScalar(1 + s.t * 3.2);
-      s.position.y += dt * 0.8;
-      s.material.opacity = 0.4 * (1 - s.t);
-    }
   // vlak má přednost
   for (const w of vlak)
     if (w.visible) {
@@ -421,56 +412,39 @@ function hraKrok(dt) {
     uloz('kc', h.pen);
     zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
   }
-  // kamera
-  const kam = h.au?.userData.l > 6,
-    R = h.au ? h.r : h.pr,
-    vz = h.au
-      ? kam
-        ? 15
-        : 6.4 + Math.abs(h.v) * 0.05 + (h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * Math.min(1, dt * 2)) * 2
-      : 4.4,
-    vy = h.au ? (kam ? 5.4 : 2.3 + (h.zad || 0) * 1.2) : 1.75;
-  if (h.au) {
-    if (h.ct > 1.6) h.co *= Math.exp(-dt * 2.5);
-    h.cr += uhel(R - h.cr) * (1 - Math.exp(-dt * 4.2));
-  }
-  const u = h.cr + h.co,
-    [c, n] = vpred(u);
-  let d = vz;
-  for (let i = 1; i <= vz; i += 0.5)
-    if (!volno(X - c * i, Z - n * i)) {
-      d = Math.max(1.6, i - 0.7);
-      break;
+}
+// Jednou za snímek se skutečným dt: kamera, ukazatele, zvuk. Poloha hráče je tu interpolovaná, jen ke čtení.
+function hraObraz(dt) {
+  const h = hra,
+    X = h.au ? h.x : h.px,
+    Z = h.au ? h.z : h.pz;
+  if (dt <= 0) ukolKrok(0, X, Z);
+  if (h.let) letObraz(dt, X, Z);
+  else {
+    kouKrok(dt);
+    for (let i = stoji.length; i--; ) {
+      const q = stoji[i];
+      if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90) vratit(q);
     }
-  h.cd += (d - h.cd) * (d < h.cd ? 1 : Math.min(1, dt * 3));
-  const y = vyska(X, Z) + 1.1,
-    q = h.cd * Math.cos(h.cp);
-  h.tres = Math.max(0, (h.tres || 0) - dt);
-  const t = klid ? 0 : h.tres * 0.5;
-  cam.position.set(
-    X - c * q + (Math.random() - 0.5) * t,
-    y + vy - 1.1 + Math.sin(h.cp) * h.cd + (h.cd < vz * 0.6 ? 0.5 : 0),
-    Z - n * q + (Math.random() - 0.5) * t,
-  );
-  cam.position.y = Math.max(cam.position.y, vyska(cam.position.x, cam.position.z) + 0.7);
-  {
-    const o = klid
-      ? 0
-      : Math.min(0.16, h.prom * 0.06) * Math.sin((h.dech || 0) * 1.1) + (h.toc > 0 ? Math.sin(h.dech * 4) * 0.05 * h.toc : 0);
-    cam.up.set(Math.sin(o) * -n, Math.cos(o), Math.sin(o) * c);
-  }
-  cam.lookAt(X + c * (h.au ? 4 : 1.5), y + (h.au ? 0.3 : 0.45), Z + n * (h.au ? 4 : 1.5));
-  const fv = (innerWidth < innerHeight ? 68 : 56) + (h.au && !klid ? Math.abs(h.v) * 0.45 : 0);
-  if (Math.abs(cam.fov - fv) > 0.2) {
-    cam.fov += (fv - cam.fov) * Math.min(1, dt * 4 + 0.02);
-    cam.updateProjectionMatrix();
+    kameraKrok(dt, X, Z);
   }
   smerKrok(dt, X, Z);
+  if (h.let) sipky.visible = false;
   mluvKrok(dt);
   radioKrok();
   svetlomet(h.au);
   zvukKrok();
   hraHud(dt, X, Z);
+}
+function kouKrok(dt) {
+  for (const s of kour)
+    if (s.t <= 1) {
+      s.t += dt * 1.1;
+      s.visible = s.t < 1;
+      s.scale.setScalar(1 + s.t * 3.2);
+      s.position.y += dt * 0.8;
+      s.material.opacity = 0.4 * (1 - s.t);
+    }
 }
 let hTxt = {};
 const txt = (i, t) => {
@@ -556,6 +530,7 @@ function hraOvladani() {
     zvuk.on = !zvuk.on;
     zvuk.on ? zvuk.ctx.resume() : zvuk.ctx.suspend();
     $('hzv').setAttribute('aria-pressed', !!zvuk.on);
+    sklad.pis('nastaveni', { ...sklad.cti('nastaveni', {}), zvuk: zvuk.on ? 1 : 0 });
   };
   document.querySelectorAll('#hud button').forEach(b =>
     b.addEventListener('click', e => {
@@ -581,7 +556,7 @@ function hraOvladani() {
     if (e.code == 'Escape' && pes && !hra) return chodit(false);
     if (!hra || e.repeat || e.ctrlKey || e.metaKey) return;
     const k = e.code;
-    if (k == 'Escape') return ((hra.nab = null), panel($('pan').hidden));
+    if (k == 'Escape') return (hra.nab = null), $('pan').hidden ? pauzaDej(true) : panel(false);
     if (!$('pan').hidden) {
       const n = +e.key;
       if (n >= 1 && n <= 5) hra.nab ? hra.nab(n - 1) : ukol(n - 1);
@@ -598,6 +573,6 @@ function hraOvladani() {
     if (k == 'KeyN') $('hst').click();
   });
   document.addEventListener('visibilitychange', () => {
-    if (zvuk) document.hidden || !hra || !zvuk.on ? zvuk.ctx.suspend() : zvuk.ctx.resume();
+    if (zvuk) document.hidden || !hra || hra.pauza || !zvuk.on ? zvuk.ctx.suspend() : zvuk.ctx.resume();
   });
 }
