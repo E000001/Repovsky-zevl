@@ -531,7 +531,7 @@ const ZAK = {
         const n = navrh ? 2 : 1;
         m.mam |= n;
         h.blesk = 1;
-        zv('cil');
+        zv('foto');
         m.sk += a < 0.12 ? 3 : a < 0.25 ? 2 : 1;
         const zaz = m.al;
         setTimeout(() => foto(i, n, zaz), 0);
@@ -602,7 +602,7 @@ const ZAK = {
           cilNa(...z.bod(m.kam));
           m.L = h.nav.d[uzelR(X, Z)];
           m.lim = m.L / 9.5 + 6;
-          zv('cil');
+          zv('dvere', 5, X, Z);
           zprava(z.D[m.dr] + ' ' + z.M[m.kam][0][0].toUpperCase() + z.M[m.kam][0].slice(1) + '.', 5);
         }
         return;

@@ -9,6 +9,8 @@ const T={
  let:[/menu \{/,/pristava2 .*"y":null/,/ze strechy .*"y":null/,/opily false false/],
  most:[/zabradli .*pesky true/,/opily false/,/mluvi true/],
  let_mobil:[/zem true/],let_mobil_sirka:[/zem true/],
+ zvuk:[/pred klikem kontextu 0/,/po kliku kontextu 1/,/hlasitost Zvuk 3 true running, Ticho false suspended/,/fokus pryc .*suspended zpet .*running/,/motor volnobeh true/,/motor razeni \d true.*true/,/povrch kol se lisi true/,/smyk roste true/,/prujezd doppler true prostor true zeslabeni true/,/stanice vyrovnane .*true .*true/,/prechod bez lupancu a der true/,/pauza tlumi true/,/neprebuzeno true .*true/,/chyba zvuku zadna/],
+ zvuk_mista:[/naraz podle sily true/,/v mezich ano/,/kroky povrch true beh hlasitejsi true/,/dopad true/,/cvrcci v noci true/,/voda u Klenice true true/,/hospoda sumi true true/,/vitr ve vysce true/,/ve ctyri true/,/vlak a vystraha true/,/houpacka vrze true/,/mic se odrazi true/,/kroky ve hre true/,/nastup a jizda true/,/blinkr \d+ true/,/v pauze true/,/chyba zvuku zadna/,/bez zvuku hra bezi/],
  kvalita:[/60fps .*vysoká/,/20fps .*nízká/,/klik Kvalita: střední/],
  pohyb:[/plynule true/,/dojezd .* true/,/ve zdi 0$/m,/vyskok .* true zpet na zemi true/,/stran true/,/v rece pomaleji true/],
  obyvatele:[/^7 h .*true$/m,/^20 h .*true$/m,/navrh na navsi true/,/odskok true mluvi true/,/nejbliz k autu .* true/],

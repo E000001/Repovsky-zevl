@@ -158,12 +158,14 @@ function pesKrok(dt) {
     if (p) return prelezStart(p);
     h.vy = 3.7;
     h.vys = 0.01;
+    zv('skok');
   }
   h.skD = kl.Space;
   if (h.vys > 0) {
     h.vy -= 11 * dt;
     h.vys += h.vy * dt;
     if (h.vys <= 0) {
+      zv('dopad', -h.vy);
       h.vys = h.vy = 0;
       h.dop = 0.16;
     }
@@ -248,6 +250,7 @@ function prelezKrok(dt) {
     h.pel = null;
     h.vys = 0;
     h.dop = 0.12;
+    zv('dopad', 2.5);
   }
 }
 function pesPostav(ruce) {
