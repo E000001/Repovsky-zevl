@@ -444,7 +444,7 @@ function zabavaInit() {
   });
   hraci = [0, 1, 2, 3, 4, 5, 6].map(i => {
     const a = i < 3,
-      p = postava(i % 2 ? 10 : 0, i == 2 || i == 6 ? '#e0b03a' : a ? '#c30f71' : '#2f5f96', '#22262c', VLAS[i % 5], PLET[i % 4]);
+      p = postava(i % 2 ? 10 : 8, i == 2 || i == 6 ? '#e0b03a' : a ? '#c30f71' : '#2f5f96', '#22262c', VLAS[i % 5], PLET[i % 4]);
     p.visible = false;
     p.tym = a ? 1 : -1;
     p.gol = i == 2 || i == 6;
