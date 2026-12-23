@@ -165,7 +165,7 @@ function sloupy(o) {
     },
     pot = POT(2.3, -11.2),
     lze = (x, z) =>
-      Math.hypot(x - pot[0], z - pot[1]) > 26 &&       Math.abs(x) < D.W / 2 - 20 && Math.abs(z) < D.H / 2 - 20 && volno(x, z) && !osy.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]) && plM[ix(x, z) + 3] < 20 && !vse.some(q => Math.hypot(q[0] - x, q[1] - z) < 14) && !BEZKERU.some(P => uvPoly(P, x, z)) && !naMostu(x, z, 3) && !uvPoly(NAVESP, x, z);
+      Math.hypot(x - pot[0], z - pot[1]) > 26 &&       Math.abs(x) < D.W / 2 - 20 && Math.abs(z) < D.H / 2 - 20 && volno(x, z) && !osy.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]) && plM[ix(x, z) + 3] < 20 && !vse.some(q => Math.hypot(q[0] - x, q[1] - z) < 14) && !BEZKERU.some(P => uvPoly(P, x, z)) && !naMostu(x, z, 3) && !veVozovce(x, z, 0.2);
   let k = 0;
   for (const s of [0, 2, 7, 15, 17, 19, 25, 37, 39, 40, 43, 60, 75, 68, 23, 45]) {
     const w = s ? 3.55 : 4.4;
@@ -197,7 +197,7 @@ function sloupy(o) {
   }
   // náves: od sloupu u Potravin přes silnici
   {
-    const [sx, sz] = POT(2.3, -11.2), y = vyska(sx, sz) + 8.4, B = sloup(94.2, 20.2, 0.9, 0), C = sloup(137, 45.6, -0.9, 1);
+    const [sx, sz] = POT(2.3, -11.2), y = vyska(sx, sz) + 8.4, B = sloup(93.4, 17.2, 0.9, 0), C = sloup(137, 45.6, -0.9, 1);
     [-0.7, 0, 0.7].forEach((e, i) => {
       const a = new THREE.Vector3(sx + e, y, sz);
       drat(a, B[i], 0.5);

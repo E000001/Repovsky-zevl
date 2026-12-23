@@ -27,6 +27,9 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.
 - Řeč obyvatel: `src/rec.js`. `rekni(veta, postava, x, z)` pustí nahrávku podle věku a pohlaví (`recRole`), bez ní český hlas prohlížeče, jinak brblání. Nová věta bez nahrávky se tedy brblá; „Dobrý den“ jen tomu, komu se vyká. Kontrola: `npm run hlasy` (`tools/hlasy/kontrola.mjs`) najde ve zdrojáku všechny hlášky a nepustí commit, když některé chybí nahrávka nebo řádek ve `vety.txt`; hook `.githooks/pre-commit` zapne `npm ci`. Seznam hlášek musí být pojmenovaná konstanta, ne poskládaný za běhu. Přímá řeč „…“, která se jen píše, patří do `jen_text.txt`. Zvuk ověří `node tests/run.mjs hlasky`.
 - `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
+## Lampy a sloupy
+- `veVozovce` v `mobiliar.js` hlídá, aby lampa ani sloup s dráty nestály v žádné ulici, na návsi ani v křižovatce. Test: `node tests/run.mjs lampy`.
+
 ## Hup na mostě
 - `MOHUP` v `most.js` zvedá most i lávku o metr (ve skutečnosti je rovný). `skokKrok` v `jizda.js` auto odlepí jen na mostě, když vozovka klesá rychleji než volný pád; let je `hra.sk`, ve vzduchu se neřídí. Test: `node tests/run.mjs skok`.
 

@@ -53,6 +53,40 @@ function popelniceKrok(dt, x, z) {
   p.bliz.visible = N.length > 0;
   p.dal.instanceMatrix.needsUpdate = p.bliz.instanceMatrix.needsUpdate = p.bliz.instanceColor.needsUpdate = true;
 }
+// stojí bod ve vozovce kterékoli ulice nebo na asfaltu návsi a křižovatky? r je odstup od kraje (šířky jako v maska())
+function veVozovce(x, z, r = 0) {
+  return uvPoly(NAVESP, x, z) || uvPoly(KRIZP, x, z) || vUlici(x, z, r);
+}
+function vUlici(x, z, r) {
+  return D.ulice.some((l, j) => {
+    const w = (j == 0 ? 3.1 : j == 1 ? 4.2 : 2.6) + r;
+    for (let i = 2; i < l.length; i += 2) {
+      const a = l[i - 2],
+        b = l[i - 1],
+        e = l[i] - a,
+        f = l[i + 1] - b,
+        t = meze(((x - a) * e + (z - b) * f) / (e * e + f * f || 1), 0, 1);
+      if (Math.hypot(x - a - t * e, z - b - t * f) < w) return true;
+    }
+    return false;
+  });
+}
+// lampy z návrhu, které vyšly do ulice, na nejbližší místo vedle ní; volá se dřív, než se návrh postaví
+function lampyData() {
+  for (const p of D.prvky) {
+    if (p[0] != 'lampa' || !vUlici(p[1], p[3], 0.2)) continue;
+    hledej: for (let d = 0.2; d < 6; d += 0.2)
+      for (let i = 0; i < 16; i++) {
+        const x = p[1] + Math.cos(i * 0.3927) * d,
+          z = p[3] + Math.sin(i * 0.3927) * d;
+        if (vUlici(x, z, 0.2)) continue;
+        p[2] += vyska(x, z) - vyska(p[1], p[3]);
+        p[1] = x;
+        p[3] = z;
+        break hledej;
+      }
+  }
+}
 function mobiliar() {
   const o = { p: [], c: [] },
     oD = { p: [], c: [] },
@@ -83,16 +117,26 @@ function mobiliar() {
       d += L;
       if (d > 30 && Math.hypot(X - 118, Z - 20) > 25) {
         d = 0;
-        const st = k++ % 2 ? 1 : -1,
+        const st0 = k++ % 2 ? 1 : -1,
           // v ohybu míří rameno kolmo na osu obou úseků, ne jen toho předchozího
           ex = l[i + 2] === undefined ? dx : l[i + 2] - X,
           ez = l[i + 2] === undefined ? dz : l[i + 3] - Z,
-          E = Math.hypot(ex, ez) || 1,
-          uh = Math.atan2((dx / L + ex / E) * st, (dz / L + ez / E) * st);
-        for (const w of [3.3, 2.9]) {
-          const x = X + nx * w * st,
-            z = Z + nz * w * st;
-          if (!volno(x, z)) continue;
+          E = Math.hypot(ex, ez) || 1;
+        for (const [st, w, o_] of [
+          [st0, 3.3, 0],
+          [st0, 2.9, 0],
+          [-st0, 3.3, 0],
+          [-st0, 2.9, 0],
+          // u křižovatky kousek zpátky po ulici
+          [st0, 3.3, -6],
+          [-st0, 3.3, -6],
+          [st0, 3.3, -10],
+          [-st0, 3.3, -10],
+        ]) {
+          const uh = Math.atan2((dx / L + (o_ ? dx / L : ex / E)) * st, (dz / L + (o_ ? dz / L : ez / E)) * st),
+            x = X + nx * w * st + (dx / L) * o_,
+            z = Z + nz * w * st + (dz / L) * o_;
+          if (!volno(x, z) || veVozovce(x, z, 0.2)) continue;
           const y = vyska(x, z),
             M = new THREE.Matrix4().makeRotationY(uh).setPosition(x, y, z),
             dn =

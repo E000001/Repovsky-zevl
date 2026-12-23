@@ -78,6 +78,7 @@ async function start() {
   await dech(80, 'Sázím stromy a lidi');
   travaInit(tex);
   plochyMaska();
+  lampyData();
   navrhy();
   provozInit();
   await dech(87);
@@ -193,6 +194,8 @@ async function start() {
       return stoji;
     },
     volno,
+    veVozovce,
+    stozary,
     pesVolno,
     clovekVolno,
     plotU,
