@@ -52,7 +52,7 @@ for (const u of ['pointerup', 'keydown'])
   addEventListener(
     u,
     () => {
-      if (zvJinde || zvuk?.ctx.state == 'suspended') {
+      if (zvJinde || (zvuk && zvuk.ctx.state != 'running')) {
         zvJinde = false;
         zvukPauza();
       }
@@ -60,13 +60,15 @@ for (const u of ['pointerup', 'keydown'])
     true,
   );
 // ztiší a uspí zvuk mimo hru, ve skryté stránce a bez fokusu; jinak ho plynule vrátí
+// hlasy hráčů mají vlastní větev: kvůli nim zvuk běží i při pauze a bez fokusu, jen hra v něm mlčí
 function zvukPauza() {
+  if (!hra && hlMic) hlasVyp();
   if (!zvuk) return;
   const z = zvuk,
     hraje = !!hra && !hra.pauza && z.on && !document.hidden && !zvJinde;
   clearTimeout(zvUspi);
   zvCil(z.out.gain, hraje ? ZV_UR[zvUr] : 0, hraje ? 0.08 : 0.02);
-  if (hraje) zvKonec(z.ctx.resume());
+  if (hraje || (hra && !document.hidden && hlasPotreba())) zvKonec(z.ctx.resume());
   else if (!z.ctx.startRendering) zvUspi = setTimeout(() => zvKonec(z.ctx.suspend()), 150);
 }
 function zvTlac() {

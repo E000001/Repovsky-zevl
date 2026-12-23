@@ -26,6 +26,11 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `h.blik` = 1, −1 nebo 0 ovládá blinkr; dokud není nastavené, cvaká sám při pomalém delším zatáčení.
 - Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.
 - `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
+## Hlas (`src/hlas.js`)
+- Mikrofon se zapíná jen kliknutím, mluví se držením Q nebo tlačítka, případně volně s bránou. V tichu a bez hráče v doslechu se neposílá nic.
+- Balík `{r, n, p, k, e}` a zvuk `b` (Uint8Array, když `sit.bin`) nebo `d` (base64), IMA ADPCM 16 kHz po 240 ms, nejvýš 5 zpráv za vteřinu. Přijímají se obě podoby.
+- Hlasy mají vlastní větev `zvuk.hlasy` mimo `out`, proto je pauza ani ztráta fokusu neztiší; skrytá karta a „Ticho“ ano. Slyšet je do 40 m a jen 6 nejbližších.
+- `sim.hlasApi` je rozhraní pro testy (`posli` se dá podvrhnout). `node tests/run.mjs hlas hlas_mobil hlas_sit`; `hlas` měří i zpoždění, útlum a objem dat.
 ## Svět, úkoly a postup
 - `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10.
 - Nová zakázka: řádek v `UKOLY`, body pro odemčení v `ODEMK` a obsluha v `ZAK` (`start`, `krok`, `stav`, `smer`, `rada`, `konec`). Rekord zapisuje `zapisRekord(jmeno, hodnota)`.
