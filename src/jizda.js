@@ -31,7 +31,7 @@ function naSilnici(q, n, k) {
   q.rotation.set(0, r, 0);
   q.position.set(x, vyska(x, z) + 0.05, z);
   if (hra?.au === q)
-    Object.assign(hra, { x, z, r, vx: 0, vz: 0, w: 0, st: 0, cr: r, vys: null, uv: 0, rg: 1, tk: undefined, tp: undefined });
+    Object.assign(hra, { x, z, r, vx: 0, vz: 0, w: 0, st: 0, cr: r, avys: null, uv: 0, rg: 1, tk: undefined, tp: undefined });
 }
 
 function vratit(q) {
@@ -55,7 +55,7 @@ function nastup(q) {
   h.x = q.position.x;
   h.z = q.position.z;
   h.r = q.rotation.y;
-  Object.assign(h, { vx: 0, vz: 0, w: 0, st: 0, ax: 0, rg: 1, gl: 0, bl: 0, vys: null, uv: 0, tk: undefined, tp: undefined });
+  Object.assign(h, { vx: 0, vz: 0, w: 0, st: 0, ax: 0, rg: 1, gl: 0, bl: 0, avys: null, uv: 0, tk: undefined, tp: undefined });
   Object.assign(q.userData, { vx: 0, vz: 0, w: 0, rx: 0, rz: 0 });
   ozivit(q);
   h.co = 0;
@@ -138,50 +138,6 @@ function navrat() {
     naSilnici(moje, uzel(h.px, h.pz));
     zprava('Tvoje auto stojí na silnici');
   }
-}
-
-// lidé před autem vždy uskočí, srazit je nejde
-function hraUhyb(p, x, z, dt) {
-  p.ux ??= 0;
-  p.uz ??= 0;
-  const h = hra,
-    k = Math.exp(-dt * 0.9);
-  if (h.au) {
-    const [c, n] = vpred(h.r),
-      v = Math.abs(h.vx * c + h.vz * n),
-      zp = h.vx * c + h.vz * n < 0 ? -1 : 1,
-      l = h.au.userData.l / 2,
-      dx = x + p.ux - h.x,
-      dz = z + p.uz - h.z,
-      a = (dx * c + dz * n) * zp,
-      b = dx * n - dz * c,
-      s = b < 0 ? -1 : 1;
-    if (a > -l - 1 && a < l + 1.5 + v * 1.1 && Math.abs(b) < 2.7) {
-      const uv = a < l + 0.5 + v * 0.12 && Math.abs(b) < 1.5,
-        m = uv ? 1.5 - Math.abs(b) : Math.min(2.7 - Math.abs(b), dt * (4 + v * 0.35));
-      p.ux += n * s * m;
-      p.uz -= c * s * m;
-    } else {
-      p.ux *= k;
-      p.uz *= k;
-    }
-  } else if (h.let?.nad > 2.5) {
-    p.ux *= k;
-    p.uz *= k;
-  } else {
-    const dx = x + p.ux - h.px,
-      dz = z + p.uz - h.pz,
-      d = Math.hypot(dx, dz) || 1;
-    if (d < 0.7) {
-      p.ux += (dx / d) * (0.7 - d);
-      p.uz += (dz / d) * (0.7 - d);
-    } else {
-      p.ux *= k;
-      p.uz *= k;
-    }
-  }
-  pozdrav(p, x + p.ux, z + p.uz);
-  return [x + p.ux, z + p.uz];
 }
 
 // ---- překážky kolem auta
@@ -323,15 +279,15 @@ function jizdaKrok(dt) {
       zprava(mysl() ? 'Uvázlo? R tě vrátí na silnici.' : 'Uvázlo? Zpět tě vrátí na silnici.');
       h.kot[2] = -5;
     }
-    if (h.uv > 2) h.vys = volneMisto(h.x, h.z, h.r, L, 0.7);
+    if (h.uv > 2) h.avys = volneMisto(h.x, h.z, h.r, L, 0.7);
   } else {
     h.vx *= 0.9;
     h.vz *= 0.9;
-    h.vys ??= volneMisto(h.x, h.z, h.r, L);
-    if (!h.vys) naSilnici(q, uzel(h.x, h.z), -1);
+    h.avys ??= volneMisto(h.x, h.z, h.r, L);
+    if (!h.avys) naSilnici(q, uzel(h.x, h.z), -1);
   }
-  if (h.vys) {
-    const [x, z, r] = h.vys,
+  if (h.avys) {
+    const [x, z, r] = h.avys,
       d = Math.hypot(x - h.x, z - h.z),
       k = Math.min(1, (3 * dt) / (d || 1));
     h.x += (x - h.x) * k;
@@ -339,7 +295,7 @@ function jizdaKrok(dt) {
     h.r += uhel(r - h.r) * k;
     h.vx = h.vz = h.w = 0;
     if (k >= 1) {
-      h.vys = null;
+      h.avys = null;
       h.uv = 0;
     }
   }
@@ -458,8 +414,8 @@ function karoserie(dt) {
   for (let i = Math.max(1, Math.ceil(dt * 60)), e = dt / i; i--;) {
     h.nv = (h.nv || 0) + ((cn - (h.nak || 0)) * 90 - (h.nv || 0) * 11) * e;
     h.nak = (h.nak || 0) + h.nv * e;
-    h.pv = (h.pv || 0) + ((cp - (h.pch || 0)) * 90 - (h.pv || 0) * 10) * e;
-    h.pch = (h.pch || 0) + h.pv * e;
+    h.apv = (h.apv || 0) + ((cp - (h.pch || 0)) * 90 - (h.apv || 0) * 10) * e;
+    h.pch = (h.pch || 0) + h.apv * e;
   }
   const y = Math.max((pl + pp + zl + zp) / 4, vyska(h.x, h.z) - 0.04) + 0.05,
     U = q.material.uk;

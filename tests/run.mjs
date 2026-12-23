@@ -16,6 +16,16 @@ const T={
  zvuk_mista:[/naraz podle sily true/,/v mezich ano/,/kroky povrch true beh hlasitejsi true/,/dopad true/,/cvrcci v noci true/,/voda u Klenice true true/,/hospoda sumi true true/,/vitr ve vysce true/,/ve ctyri true/,/vlak a vystraha true/,/houpacka vrze true/,/mic se odrazi true/,/kroky ve hre true/,/nastup a jizda true/,/blinkr \d+ true/,/v pauze true/,/chyba zvuku zadna/,/bez zvuku hra bezi/],
  kvalita:[/60fps .*vysoká/,/20fps .*nízká/,/klik Kvalita: střední/],
  fyzika:[/fyzika v pořádku/],provoz:[/provoz v pořádku/],jizda:[/jizda v pořádku/],
+ pohyb:[/plynule true/,/dojezd .* true/,/ve zdi 0$/m,/vyskok .* true zpet na zemi true/,/stran true/,/v rece pomaleji true/],
+ obyvatele:[/^7 h .*true$/m,/^20 h .*true$/m,/navrh na navsi true/,/odskok true mluvi true/,/nejbliz k autu .* true/],
+ sport:[/basket Basket: .* true/,/fotbal Fotb.*[1-9]:\d/,/baba Všechny/],
+ zak_obedy:[/nabidka Začni tady: Obědy/,/obedy Hotovo/,/hvezdy [123]/],
+ zak_pes:[/hleda true/,/sedi jinde true/,/chycen true/,/pes Hotovo.*uklizeno true/],
+ zak_uklid:[/kose dnes 1 navrh 4/,/uklid Hotovo/],
+ zak_foto:[/foto Hotovo.*obrazku 10 ruzne 10/],
+ zak_taxi:[/taxi Hotovo.*jizd [1-9]/],
+ zak_hlidka:[/zamceno true/,/noc 21\.8/,/hlidka Hotovo.*zpet true/],
+ postup:[/ulozeno true/,/odemceno true/,/razitko true/,/opily false/,/napoveda true/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};
 const chce=process.argv.slice(2),F=(chce.length?chce:Object.keys(T)).slice();let spatne=0;const t0=Date.now();
 const jeden=n=>new Promise(ok=>{const t=Date.now(),p=spawn(D+'/../tools/slot.sh',['node',`${D}/${n}.cjs`,...(n=='mereni'?['0']:[])],{detached:true});let o='';const z=setTimeout(()=>{o+='\nPREKROCEN CAS';try{process.kill(-p.pid)}catch{}},+process.env.LIMIT||900000);

@@ -172,6 +172,31 @@ async function start() {
     napij,
     zapal,
     kamDal,
+    postup,
+    povest,
+    ZAK,
+    HR,
+    KAMLIDI,
+    pole,
+    hodina,
+    zaber,
+    TAXI,
+    delky,
+    uzel,
+    get mic() {
+      return koule_[0];
+    },
+    strel: (u, v, U, V, Y) => hra.akt?.strel?.(u, v, U, V, Y),
+    vRece,
+    get rekv() {
+      return rekv;
+    },
+    get ceka() {
+      return ceka;
+    },
+    get pan() {
+      return pan;
+    },
     get kou() {
       return kou;
     },

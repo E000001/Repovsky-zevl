@@ -1,32 +1,141 @@
-// ---------- pohyb pěšky ----------
+// ---------- pohyb pěšky: rozběh a dojezd, klouzání podél zdí, výskok a přelezení nízké překážky ----------
+const NIZKE = { lavice: 0.5, stul: 0.8, kvet: 0.65, zahon: 0.7, kola: 0.8 };
+let nizM, rekM;
+// rastr 1 m: výška nízkých plotů (v decimetrech) a koryto řeky
+function chuzeInit() {
+  const c = document.createElement('canvas');
+  c.width = D.W;
+  c.height = D.H;
+  const x = c.getContext('2d', { willReadFrequently: true }),
+    cti = () => {
+      const d = x.getImageData(0, 0, D.W, D.H).data,
+        o = new Uint8Array(D.W * D.H);
+      for (let i = 0; i < o.length; i++) o[i] = d[i * 4 + 3] > 50 ? 1 : 0;
+      x.clearRect(0, 0, D.W, D.H);
+      return o;
+    },
+    cara = (a, b, e, f) => {
+      x.beginPath();
+      x.moveTo(a + D.W / 2, b + D.H / 2);
+      x.lineTo(e + D.W / 2, f + D.H / 2);
+      x.stroke();
+    };
+  x.lineWidth = 0.8;
+  for (const [t, g, a, , b, e, , f] of D.ploty) if (!g && 'PWLMTKC'.includes(t)) cara(a, b, e, f);
+  nizM = cti();
+  x.lineCap = 'round';
+  for (const [w, l] of D.klen) {
+    x.lineWidth = w + 0.4;
+    for (let i = 3; i < l.length; i += 3) cara(l[i - 3], l[i - 1], l[i], l[i + 2]);
+  }
+  rekM = cti();
+}
+const bunka = (x, z) => Math.floor(z + D.H / 2) * D.W + Math.floor(x + D.W / 2),
+  vRece = (x, z) => (rekM || chuzeInit(), rekM)[bunka(x, z)] > 0 && !naMostu(x, z);
+// lavičky, truhlíky a stromky návrhu, v Dnes nestojí; obdélník podle natočení
+const PRV = { lavice: [0.95, 0.28], stul: [0.95, 0.9], kvet: [1, 0.5], zahon: [1.7, 0.65], kola: [1.5, 0.4], pitko: [0.2, 0.2], vyveska: [1, 0.1], strom: [0.25, 0.25], strom_m: [0.2, 0.2], tresen: [0.2, 0.2], lampa: [0.1, 0.1] };
+let prvG;
+function prvek(x, z, r) {
+  if (!navrh) return null;
+  if (!prvG) {
+    prvG = {};
+    for (const p of D.prvky) {
+      if (!PRV[p[0]]) continue;
+      for (const a of [-2, 2]) for (const b of [-2, 2]) (prvG[Math.floor((p[1] + a) / 4) + ',' + Math.floor((p[3] + b) / 4)] ??= new Set()).add(p);
+    }
+  }
+  for (const p of prvG[Math.floor(x / 4) + ',' + Math.floor(z / 4)] || []) {
+    const [c, n] = vpred(p[4]),
+      a = x - p[1],
+      b = z - p[3],
+      [w, d] = PRV[p[0]];
+    if (Math.abs(a * c + b * n) < w + r && Math.abs(a * n - b * c) < d + r) return p;
+  }
+  return null;
+}
+const pesKmen = (x, z, r) => {
+  const p = prvek(x, z, r);
+  if (p) return p;
+  const a = Math.floor(x / 4),
+    b = Math.floor(z / 4);
+  for (let i = -1; i < 2; i++)
+    for (let j = -1; j < 2; j++)
+      for (const k of kmeny?.[a + i + ',' + (b + j)] || []) if (!k[3] && Math.hypot(k[0] - x, k[1] - z) < k[2] + r) return k;
+  return null;
+};
+// výška nízké překážky v místě, 0 volno, 9 nepřekročitelné
+function prekazka(x, z) {
+  let v = 0;
+  if (!volno(x, z)) {
+    if (!(nizM || chuzeInit(), nizM)[bunka(x, z)]) return 9;
+    v = 1.3;
+  }
+  const p = pesKmen(x, z, 0.2);
+  if (p) {
+    if (!NIZKE[p[0]]) return 9;
+    v = Math.max(v, NIZKE[p[0]]);
+  }
+  return uvnitr(x, z) ? 9 : v;
+}
+const PSM = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
+function pesVolno(x, z, vys = 0) {
+  for (const [a, b] of PSM) if (!volno(x + a * 0.28, z + b * 0.28)) return false;
+  const p = pesKmen(x, z, 0.28);
+  return !(p && !(NIZKE[p[0]] < vys)) && !uvnitr(x, z);
+}
+// kam se dá přelézt: první volné místo za nízkou překážkou ve směru u
+function prelez(u, max) {
+  const h = hra,
+    [c, n] = vpred(u);
+  let v = 0;
+  for (let d = 0.25; d < 2.7; d += 0.12) {
+    const x = h.px + c * d,
+      z = h.pz + n * d,
+      p = prekazka(x, z);
+    if (p > max) return null;
+    v = Math.max(v, p);
+    if (v && !p && pesVolno(x + c * 0.15, z + n * 0.15)) return [x + c * 0.15, z + n * 0.15, v];
+    if (!v && d > 1) return null;
+  }
+  return null;
+}
+// fáze kroku tak, aby došlápnutá noha neklouzala po zemi
+const krokFaze = (v, am, be) => (v * Math.PI) / 2 / (0.86 * Math.max(0.2, am) * (0.44 + 0.34 * be));
+// otočení hlavy se do shaderu posílá spolu s během
+const hlava = (be, y) => be + 2 * Math.round((clamp(y, -1.4, 1.4) + 1.5) * 50);
 function pesKrok(dt) {
   const h = hra,
     f = plyn() - brzda(),
     s = -vlevo();
-  let v = 0;
+  if (h.pel) return prelezKrok(dt);
+  h.pv ??= 0;
+  h.vys ??= 0;
+  h.vy ??= 0;
+  let u = h.pr,
+    cil = 0;
   if (f || s) {
     const th = Math.atan2(s, f);
     if (h.zam && Math.abs(uhel(th - h.zam.T)) > 0.44) h.zam = null;
     h.zpt = Math.abs(th) > 2.6 ? (h.zpt || 0) + dt : 0;
     if (!h.zam && h.zpt > 0.45) h.zam = { T: th, U: h.cr - th };
-    const u =
-        (h.zam ? h.zam.U : h.cr - th) +
-        Math.sin(h.dech * 1.3) * Math.min(0.9, h.prom * 0.5) +
-        (h.toc > 0 ? Math.sin(h.dech * 3) * 0.6 : 0),
-      mk = Math.min(1, Math.hypot(f, s)),
-      rych = kl.ShiftLeft || kl.ShiftRight ? 6.6 : kou.m > 0 ? (mk < 0.6 ? 0.8 + mk * 3.2 : 2.72 + (mk - 0.6) * 7.2) : 2.6;
-    h.pr += uhel(u - h.pr) * Math.min(1, dt * 10);
-    const [c, n] = vpred(u),
-      ry_ = rych * (h.sil > 0 ? 1.2 : 1) * (h.kouri > 0 ? 0.85 : 1),
-      x = h.px + c * ry_ * dt,
-      z = h.pz + n * ry_ * dt,
-      ok = (x, z) => volno(x + 0.35 * Math.sign(c), z) && volno(x, z + 0.35 * Math.sign(n)) && !kmen(x, z, 0.3) && !uvnitr(x, z);
-    if (ok(x, z)) {
-      h.px = x;
-      h.pz = z;
-    } else if (ok(x, h.pz)) h.px = x;
-    else if (ok(h.px, z)) h.pz = z;
-    v = rych;
+    u =
+      (h.zam ? h.zam.U : h.cr - th) +
+      Math.sin(h.dech * 1.3) * Math.min(0.9, h.prom * 0.5) +
+      (h.toc > 0 ? Math.sin(h.dech * 3) * 0.6 : 0);
+    const mk = Math.min(1, Math.hypot(f, s));
+    cil = kl.ShiftLeft || kl.ShiftRight ? 6.6 : kou.m > 0 ? (mk < 0.6 ? 0.8 + mk * 3.2 : 2.72 + (mk - 0.6) * 7.2) : 2.6;
+    cil *= (h.sil > 0 ? 1.2 : 1) * (h.kouri > 0 ? 0.85 : 1);
+    const brod = h.vys < 0.2 && vRece(h.px, h.pz);
+    if (brod) {
+      cil *= 0.45;
+      if (!h.brod) zprava('Brr, Klenice studí. Přes most je to suchou nohou.', 3);
+    }
+    h.brod = brod;
+    // nejdřív se natočí, pak vyrazí; v běhu zatáčí obloukem
+    const o = uhel(u - h.pr),
+      ot = Math.min(Math.abs(o) * 12, h.pv > 4 ? 8 : 13) * dt;
+    h.pr += Math.sign(o) * Math.min(Math.abs(o), ot);
+    cil *= Math.abs(o) > 2 ? 0.15 : Math.max(0.35, Math.cos(o * 0.8));
     // pohled se sám stáčí za směrem chůze; rovně zpátky jde postava na kameru
     const a_ = uhel(u - h.cr),
       w_ =
@@ -42,14 +151,118 @@ function pesKrok(dt) {
     h.zpt = 0;
     h.ws = 0;
   }
-  h.faze += dt * v * (v > 4 ? 2.5 : 4.1);
+  if (h.vys <= 0 || cil > h.pv) h.pv += clamp(cil - h.pv, -15 * dt, (h.pv < 2 ? 12 : 8) * dt);
+  // výskok; před lavičkou nebo plotem se rovnou přeleze
+  if (kl.Space && !h.akt && !h.mise?.z?.foto && !h.skD && h.vys <= 0) {
+    const p = prelez(h.pr, 1.4);
+    if (p) return prelezStart(p);
+    h.vy = 3.7;
+    h.vys = 0.01;
+    zv('skok');
+  }
+  h.skD = kl.Space;
+  if (h.vys > 0) {
+    h.vy -= 11 * dt;
+    h.vys += h.vy * dt;
+    if (h.vys <= 0) {
+      zv('dopad', -h.vy);
+      h.vys = h.vy = 0;
+      h.dop = 0.16;
+    }
+  }
+  h.dop = Math.max(0, (h.dop || 0) - dt);
+  let zb = h.pv * dt,
+    usel = 0;
+  while (zb > 1e-5) {
+    const k = Math.min(zb, 0.12);
+    zb -= k;
+    const d = pesPosun(k);
+    usel += d;
+    if (d < k * 0.2) break;
+  }
+  const v = dt > 0 ? usel / dt : 0;
+  if (h.pv > 0.8 && v < h.pv * 0.25) {
+    h.naz = (h.naz || 0) + dt;
+    // do lavičky nebo truhlíku stačí chvíli tlačit
+    if (h.naz > 0.22 && !h.akt) {
+      const p = prelez(h.pr, 0.9);
+      if (p) return prelezStart(p);
+    }
+    h.pv = Math.max(0.8, h.pv - 20 * dt);
+  } else h.naz = 0;
   h.v = v;
-  const jd = v ? 1 : 0,
-    bh = v > 4 ? 1 : 0;
-  h.pa = (h.pa || 0) + (jd - (h.pa || 0)) * Math.min(1, dt * 9);
-  h.pb = (h.pb || 0) + (bh - (h.pb || 0)) * Math.min(1, dt * 7);
+  const am = v < 0.12 ? 0 : Math.min(1, 0.45 + v / 2.6),
+    be = clamp((v - 1.9) / 3, 0, 1);
+  h.pa = (h.pa || 0) + (am - (h.pa || 0)) * Math.min(1, dt * 10);
+  h.pb = (h.pb || 0) + (be - (h.pb || 0)) * Math.min(1, dt * 7);
+  h.faze += dt * krokFaze(v, h.pa, h.pb);
   h.dech = (h.dech || 0) + dt;
-  pan.hyb(h.faze, h.pa, h.pb, Math.sin(h.dech * 1.7));
-  pan.position.set(h.px, vyska(h.px, h.pz) + (navrh && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0), h.pz);
+  pesPostav();
+}
+function pesPosun(k) {
+  const h = hra;
+  if (!pesVolno(h.px, h.pz, h.vys)) {
+    // stojí v překážce (vystoupil u zdi, auto najelo): nejbližší volné místo
+    for (let r = 0.2; r < 4; r += 0.2)
+      for (const [a, b] of PSM)
+        if (pesVolno(h.px + a * r, h.pz + b * r, h.vys)) {
+          h.px += a * Math.min(r, 0.15);
+          h.pz += b * Math.min(r, 0.15);
+          return k;
+        }
+  }
+  for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.45, -1.45]) {
+    const w = o && (h.klz || 1) < 0 ? -o : o,
+      [c, n] = vpred(h.pr + w),
+      l = k * Math.cos(w),
+      x = h.px + c * l,
+      z = h.pz + n * l;
+    if (pesVolno(x, z, h.vys) && (!w || pesVolno(x + c * 0.12, z + n * 0.12, h.vys))) {
+      h.px = x;
+      h.pz = z;
+      if (w) h.klz = w;
+      return l;
+    }
+  }
+  return 0;
+}
+function prelezStart([x, z, v]) {
+  const h = hra;
+  h.pel = { t: 0, T: v > 1 ? 0.85 : 0.5, a: h.px, b: h.pz, x, z, v };
+  h.vys = h.vy = h.naz = 0;
+  h.skD = 1;
+}
+function prelezKrok(dt) {
+  const h = hra,
+    p = h.pel;
+  p.t = Math.min(1, p.t + dt / p.T);
+  const k = p.t * p.t * (3 - 2 * p.t);
+  h.px = p.a + (p.x - p.a) * k;
+  h.pz = p.b + (p.z - p.b) * k;
+  h.vys = Math.sin(Math.PI * p.t) * (p.v + 0.12);
+  h.v = h.pv = 2.4;
+  h.dech = (h.dech || 0) + dt;
+  h.pa = 0.9;
+  h.pb = 0.8;
+  h.faze += dt * 5;
+  pesPostav(p.v > 1 && p.t < 0.45 ? 2 : 0);
+  if (p.t >= 1) {
+    h.pel = null;
+    h.vys = 0;
+    h.dop = 0.12;
+    zv('dopad', 2.5);
+  }
+}
+function pesPostav(ruce) {
+  const h = hra,
+    vz = h.vys > 0.08,
+    y = h.v < 0.3 && !h.akt ? uhel(h.cr + h.co - h.pr) : 0;
+  h.oth = (h.oth || 0) + ((Math.abs(y) < 2 ? clamp(y, -1, 1) : 0) - (h.oth || 0)) * 0.12;
+  pan.hyb(vz && !h.pel ? 1.1 : h.faze, ruce || (vz ? 0.95 : h.pa), hlava(vz ? 0.7 : h.pb, h.oth), Math.sin(h.dech * 1.7));
+  pan.position.set(
+    h.px,
+    vyska(h.px, h.pz) + (navrh && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) + h.vys - Math.sin((h.dop / 0.16) * Math.PI) * 0.07,
+    h.pz,
+  );
   pan.rotation.set(0, h.pr, 0);
 }

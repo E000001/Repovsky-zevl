@@ -76,6 +76,22 @@ function hraPriprav() {
       if (q >= 0) spoj(n, q);
     }
   });
+  // ulice, které běží vedle sebe nebo se překrývají, se propojí všude, kde se dá přejet; jinak navigace posílá zpátky
+  const mriz = {};
+  L.forEach((a, k) => a.forEach(n => (mriz[Math.floor(N[n][0] / 5) + ',' + Math.floor(N[n][1] / 5)] ??= []).push([n, k])));
+  L.forEach((a, k) => {
+    for (const n of a) {
+      const [i, j] = [Math.floor(N[n][0] / 5), Math.floor(N[n][1] / 5)],
+        nej = {};
+      for (let u = -1; u < 2; u++)
+        for (let v = -1; v < 2; v++)
+          for (const [m, l] of mriz[i + u + ',' + (j + v)] || []) {
+            const d = Math.hypot(N[n][0] - N[m][0], N[n][1] - N[m][1]);
+            if (l > k && d < 5 && !(nej[l]?.[1] <= d) && volno((N[n][0] + N[m][0]) / 2, (N[n][1] + N[m][1]) / 2)) nej[l] = [m, d];
+          }
+      for (const l in nej) if (!E[n].some(e => e[0] === nej[l][0])) spoj(n, nej[l][0]);
+    }
+  });
   x.stroke(cUl);
   cestM = x.getImageData(0, 0, D.W, D.H).data;
   // jen propojená část od návsi
@@ -297,6 +313,7 @@ function hraKonec() {
   $('pauza').hidden = true;
   letKonec();
   konecAkt();
+  zakUklid();
   hra.nab = null;
   ulozInv();
   zab.visible = smyk.visible = false;
@@ -567,7 +584,7 @@ function hraOvladani() {
     if (k == 'Escape') return (hra.nab = null), $('pan').hidden ? pauzaDej(true) : panel(false);
     if (!$('pan').hidden) {
       const n = +e.key;
-      if (n >= 1 && n <= 5) hra.nab ? hra.nab(n - 1) : ukol(n - 1);
+      if (n >= 1 && n <= 9) hra.nab ? hra.nab(n - 1) : document.querySelectorAll('#pu [data-u]:not([data-u=v]):not([data-u=x]):not(:disabled)')[n - 1]?.click();
       return;
     }
     if (k == 'KeyL') return letat();
