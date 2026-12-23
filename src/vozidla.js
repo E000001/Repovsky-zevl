@@ -3,10 +3,14 @@
 const vozM = {};
 let vozH, vozB, vozT, vozN;
 // kola v shaderu: ko = střed kola (x, y = poloměr, z) a 1 u řízené nápravy; uk = natočení předních kol, ujetá dráha, náklon a klopení nástavby
-const KOLA = `attribute vec4 ko;uniform vec4 uk;varying vec3 vO;
+const KOLA = `attribute vec4 ko;uniform vec4 uk;uniform vec4 de[6];varying vec3 vO;varying float vD;
 vec3 kolo_(vec3 p,vec3 o){if(dl>1.5){float a=uk.y/max(ko.y,.1),c=cos(a),n=sin(a);vec3 d=p-o;d.xy=vec2(c*d.x+n*d.y,c*d.y-n*d.x);
 if(ko.w>.5){float e=cos(uk.x),f=sin(uk.x);d.xz=vec2(e*d.x+f*d.z,e*d.z-f*d.x);}return d+o;}
-float y=p.y-(o.y>0.?.35:0.);return p+vec3(-y*uk.w,p.x*uk.w-p.z*uk.z,y*uk.z);}`;
+float y=p.y-(o.y>0.?.35:0.);return p+vec3(-y*uk.w,p.x*uk.w-p.z*uk.z,y*uk.z);}
+float rana_=0.;
+vec3 mackej(vec3 p){vec3 o=vec3(0.);if(dl<1.5)for(int i=0;i<6;i++){float h=dot(de[i].zw,de[i].zw);if(h<1e-4)continue;
+vec2 e=p.xz-de[i].xy;float q=1.-dot(e,e)*.78-(p.y-.62)*(p.y-.62)*.8;if(q<=0.)continue;q*=q;
+o.xz+=de[i].zw*q*(1.+.38*sin(p.y*17.+p.z*9.+p.x*5.));o.y+=sqrt(h)*q*.3*sin(p.x*11.+p.z*13.);rana_+=q*sqrt(h)*2.6;}rana_=min(rana_,1.);return o;}`;
 // vrcholy kol se podle mezer v ose x rozdělí na nápravy, poslední vpředu je řízená
 function kolaStredy(f, n) {
   const A = new Float32Array(n * 4),
@@ -82,39 +86,49 @@ function osobni(b, druh) {
 // us: brzdová světla a blinkr (1 vlevo, -1 vpravo, 2 výstražná)
 function osobniMat(b, h) {
   const m = new THREE.MeshStandardMaterial({ map: vozT[h.a || ''], color: barva(b), envMapIntensity: 1.2 });
-  m.uk = { value: new THREE.Vector4(0, 0, 0, 0) } /* Vector4 má jinak w = 1 */;
+  m.uk = { value: new THREE.Vector4(0, 0, 0, 0) }; /* Vector4 má jinak w = 1 */
   m.us = { value: new THREE.Vector2() };
+  m.de = { value: Array.from({ length: PROMACEK }, () => new THREE.Vector4(0, 0, 0, 0)) };
   m.onBeforeCompile = q => {
+    q.uniforms.de = m.de;
     q.uniforms.sviti = sviti;
     q.uniforms.uk = m.uk;
     q.uniforms.us = m.us;
     q.uniforms.mk = { value: vozN[h.a || ''] };
     q.vertexShader = q.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float dl;' + KOLA)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=kolo_(objectNormal,vec3(0.));')
+      .replace(
+        '#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\nvec3 mo_=mackej(position);vD=rana_;objectNormal=normalize(objectNormal+rana_*.5*vec3(sin(position.z*8.3+position.y*6.1),sin(position.x*7.1+position.z*4.7),sin(position.y*9.7+position.x*5.3)));objectNormal=kolo_(objectNormal,vec3(0.));',
+      )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvO=position;transformed=kolo_(position,dl>1.5?ko.xyz:vec3(0.,1.,0.));',
+        '#include <begin_vertex>\nvO=position;transformed=kolo_(position+mo_,dl>1.5?ko.xyz:vec3(0.,1.,0.));',
       );
     q.fragmentShader = q.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float sviti;uniform vec2 us;uniform sampler2D mk;varying vec3 vO;',
+        `#include <common>
+uniform float sviti;uniform vec2 us;uniform sampler2D mk;varying vec3 vO;varying float vD;
+float ha_(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*4375.5);}
+float sum_(vec3 p){vec3 i=floor(p),f=fract(p);f*=f*(3.-2.*f);vec2 e=vec2(0.,1.);
+return mix(mix(mix(ha_(i),ha_(i+e.yxx),f.x),mix(ha_(i+e.xyx),ha_(i+e.yyx),f.x),f.y),mix(mix(ha_(i+e.xxy),ha_(i+e.yxy),f.x),mix(ha_(i+e.xyy),ha_(i+e.yyy),f.x),f.y),f.z);}`,
       )
       .replace(
         '#include <map_fragment>',
-        `vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
+        `vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));
+float od_=0.;if(vD>.02){od_=smoothstep(.55,.95,vD*.8+.75*(sum_(vO*vec3(5.,13.,5.))*.6+sum_(vO*vec3(17.,41.,17.))*.4)-.2);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.25*vD),vec3(.17,.16,.155),od_*.85);}`,
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93*(1.-od_*.8);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm.r>.5?.3:0.;')
       .replace(
         '#include <emissivemap_fragment>',
-        `float sm_=smoothstep(.5,.9,mm.b);totalEmissiveRadiance+=tx.rgb*sviti*sm_;
+        `float sm_=smoothstep(.5,.9,mm.b)*(1.-smoothstep(.3,.7,vD));totalEmissiveRadiance+=tx.rgb*sviti*sm_;
 if(vO.x<0.&&tx.r>tx.g*1.6)totalEmissiveRadiance+=vec3(1.4,.05,.03)*us.x*sm_;
 if(us.y>1.5||us.y*vO.z<-.45)totalEmissiveRadiance+=vec3(1.6,.62,.04)*sm_*step(.62,abs(vO.z));`,
       );
   };
-  m.customProgramCacheKey = () => 'vuz7';
+  m.customProgramCacheKey = () => 'vuz8';
   return m;
 }
 // jedoucí auto dostane vlastní materiál (stejný program), aby mělo svoje kola a světla

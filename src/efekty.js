@@ -72,7 +72,7 @@ function prachInit() {
   smyk.geometry.attributes.position.updateRange = { offset: 0, count: -1 };
   scene.add(prach);
 }
-function prasi(x, z, vx, vz, barva_, sila) {
+function prasi(x, z, vx, vz, barva_, sila, vys = 0) {
   const i = prach.n++ % (kvL ? PRACH_N : 24),
     q = prach.c[i],
     r = Math.random;
@@ -80,7 +80,7 @@ function prasi(x, z, vx, vz, barva_, sila) {
     t: 0,
     d: 0.8 + r() * 0.7,
     x: x + (r() - 0.5) * 0.4,
-    y: vyska(x, z) + 0.15,
+    y: vyska(x, z) + 0.15 + vys,
     z: z + (r() - 0.5) * 0.4,
     vx: vx + (r() - 0.5) * 1.2,
     vz: vz + (r() - 0.5) * 1.2,
@@ -102,6 +102,7 @@ function efektyJizdy(dt, c, n, L) {
     zad = !tr && v > 1.5 && (bok > 2 || ru),
     pred = !tr && v > 6 && (h.smy || 0) > 0.55 && brzda() > 0.5;
   if (!prach) prachInit();
+  kourMotoru(dt, c, n, L);
   if (h.sk) return (h.sm_ = []);
   for (const s of [0, 1]) {
     const o = s ? 0.74 : -0.74,

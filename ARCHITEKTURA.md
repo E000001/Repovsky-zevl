@@ -27,6 +27,10 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.
 - Řeč obyvatel: `src/rec.js`. `rekni(veta, postava, x, z)` pustí nahrávku podle věku a pohlaví (`recRole`), bez ní český hlas prohlížeče, jinak brblání. Nová věta bez nahrávky se tedy brblá; „Dobrý den“ jen tomu, komu se vyká. Kontrola: `npm run hlasy` (`tools/hlasy/kontrola.mjs`) najde ve zdrojáku všechny hlášky a nepustí commit, když některé chybí nahrávka nebo řádek ve `vety.txt`; hook `.githooks/pre-commit` zapne `npm ci`. Seznam hlášek musí být pojmenovaná konstanta, ne poskládaný za běhu. Přímá řeč „…“, která se jen píše, patří do `jen_text.txt`. Zvuk ověří `node tests/run.mjs hlasky`.
 - `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
+## Bouračky a řízení
+- `src/bourani.js`: náraz přidá autu prohlubeň (`material.de`, nejvýš 6), zbytek dělá shader ve `vozidla.js`; síť se nemění. R auto opraví, auto v provozu se opraví při přesunu mimo záběr. Po síti jde `presence.d` v centimetrech.
+- Volant: `s.zl` ve `fyzika.js` se dotáčí 0,3 s a s rychlostí má menší doraz; s ruční brzdou a ve smyku je plný a hned, na tom stojí drift.
+
 ## Lampy a sloupy
 - `veVozovce` v `mobiliar.js` hlídá, aby lampa ani sloup s dráty nestály v žádné ulici, na návsi ani v křižovatce. Test: `node tests/run.mjs lampy`.
 

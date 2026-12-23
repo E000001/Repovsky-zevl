@@ -364,6 +364,7 @@ function ridKrok(dt_, ted, zavreno) {
         });
         u.nx = u.nz = u.rx = u.rz = 0;
         q.position.set(e.x, e.y, e.z);
+        opravAuto(q);
         continue;
       }
       u.ign = 2.5;

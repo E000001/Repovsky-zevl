@@ -29,10 +29,16 @@ function fyzKrok(s, u, dt, P, T, skl = 0) {
   // pedály nejsou vypínače
   s.gl = (s.gl || 0) + meze(u.g - (s.gl || 0), -9 * dt, 4.5 * dt);
   s.bl = (s.bl || 0) + meze(u.b - (s.bl || 0), -12 * dt, 7 * dt);
-  // volant: dorazy se s rychlostí zužují, ve smyku se kola sama stáčejí po směru jízdy
-  let mez = Math.min(P.st, Math.atan((R * T.mu * TIHA * 0.85) / (v * v + 0.1)) + 0.09);
+  // volant: klávesa se dotáčí postupně, malá výchylka páčky je jemná; s ruční brzdou a ve smyku je řízení plné a hned
+  const ostre = Math.max(sm, u.ru && vf > 4 ? 1 : 0),
+    zc = u.z * (Math.abs(u.z) + (1 - Math.abs(u.z)) * 0.55),
+    zr = (Math.abs(zc) < Math.abs(s.zl || 0) || zc * (s.zl || 0) < 0 ? 7 : 3.4) + ostre * 14;
+  s.zl = (s.zl || 0) + meze(zc - (s.zl || 0), -zr * dt, zr * dt);
+  // dorazy se s rychlostí zužují, ve smyku se kola sama stáčejí po směru jízdy
+  let mez = Math.min(P.st, Math.atan((R * T.mu * TIHA * 0.66) / (v * v + 0.1)) + 0.055);
+  mez += (Math.min(P.st, Math.atan((R * T.mu * TIHA * 0.85) / (v * v + 0.1)) + 0.09) - mez) * ostre;
   mez += (P.st - mez) * sm;
-  const cil = meze(u.z * mez + sm * meze(be * 0.8, -0.5, 0.5), -P.st, P.st),
+  const cil = meze(s.zl * mez + sm * meze(be * 0.8, -0.5, 0.5), -P.st, P.st),
     zpet = Math.abs(cil) < Math.abs(s.st) || cil * s.st < 0;
   s.st = meze(s.st + (cil - s.st) * (1 - Math.exp(-dt * (zpet ? 16 : 12))), -P.st, P.st);
   // podélně
@@ -178,7 +184,9 @@ function posun(s, dt, P, volne, dotyk) {
     const d = dotyk(x, z, s.r);
     if (!d) break;
     s.dot = 1;
-    I = Math.max(I, odraz(s, P, ...d));
+    const j = odraz(s, P, ...d);
+    if (j > I) s.nab = d;
+    I = Math.max(I, j);
     for (const o of [0.03, 0.12, 0.3]) if (zk(s.x + s.vx * dt + d[0] * o, s.z + s.vz * dt + d[1] * o, s.r)) return I;
   }
   // natočení se nevešlo: zkusí se posun s původním úhlem, pak jen úhel, jinak auto stojí

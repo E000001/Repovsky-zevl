@@ -8,6 +8,7 @@ const T={
  multi_mobil:[390,360,844,667].flatMap(w=>[new RegExp(w+' ukol prekryv zadny'),new RegExp(w+' chuze prekryv zadny'),new RegExp(w+' seznam true'),new RegExp(w+' poslano true')]),
  stavby:[/ve zdech 0 true/,/čekárna průchozí true/,/zadní stěna drží true/,/stáří domů true/,/volání .* true/],
  avatar:[/zlomyslná data true/,/výchozí postava true/,/hra stojí true/,/jméno nehýbe hrou true/,/klávesnice true/,/tažení otáčí true/,/Esc zahodí true/,/vymění postavu true/,/auto, let, Radnice true/,/paměť drží true/,/po načtení zůstane true/,/nechá postavu true/,/vadný zápis true/,/z nabídky true/,/náhodně true/,/^okno true/m,/zrušit true/],
+ bourani:[/ťuknutí nic true/,/čelo true druhé auto bok true vlastní materiál true/,/víc true nejvíc 0,5 m true/,/R opraví true/],
  lampy:[/ve vozovce 0 /,/sloupy s dráty ve vozovce 0/,/návrh ve vozovce 0/,/lamp dost true/],
  skok:[/(pomalu true[^]*){2}/,/(rychle true[^]*){2}/,/hrb true/,/návrat true/],
  dite:[/editor true/,/vzrůst true/,/odloží true/,/nic pro dospělé true/,/Radnice true/,/sedí true/,/cizí data true/],

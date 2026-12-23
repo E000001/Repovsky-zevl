@@ -78,6 +78,7 @@ function nastup(q) {
     vz: 0,
     w: 0,
     st: 0,
+    zl: 0,
     ax: 0,
     rg: 1,
     gl: 0,
@@ -166,9 +167,11 @@ function navrat() {
       const n = uzel(h.x, h.z);
       naSilnici(h.au, n, h.nav ? h.nav.p[n] : -1);
     }
-    zprava('Zpátky na silnici');
+    zprava(h.au.rozbite ? 'Zpátky na silnici, auto je vyklepané' : 'Zpátky na silnici');
+    opravAuto(h.au);
   } else {
     naSilnici(moje, uzel(h.px, h.pz));
+    opravAuto(moje);
     zprava('Tvoje auto stojí na silnici');
   }
 }
@@ -300,6 +303,8 @@ function jizdaKrok(dt) {
   let I = 0;
   if (volne(h.x, h.z, h.r0)) {
     I = posun(h, dt, P, volne, (x, z, r) => dotykAuta(x, z, r, L));
+    if (I && h.nab) promackniAuto(q, h.x, h.z, h.r, h.nab[2], h.nab[3], h.nab[0], h.nab[1], I);
+    h.nab = null;
     // zaklíněné auto: řidič šlape a nic, po chvíli se kousek posune samo
     h.dt_ = h.dot ? 0.4 : Math.max(0, (h.dt_ || 0) - dt);
     h.uv = (u.g || u.b) && h.dt_ && Math.hypot(h.vx, h.vz) < 1.1 ? (h.uv || 0) + dt : 0;
@@ -394,6 +399,7 @@ function razyAut(h, q, L, P) {
           w: u.w || 0,
         },
         j = razDvou(h, P, t, parAuta(o), ...N),
+        Mo = parAuta(o).m,
         X = h.x + N[0] * (1.86 - m),
         Z = h.z + N[1] * (1.86 - m);
       if (mistoAuta(X, Z, h.r, L)) {
@@ -419,6 +425,10 @@ function razyAut(h, q, L, P) {
           u.vz = t.vz;
           u.w = t.w;
         }
+      }
+      if (j > 2) {
+        promackniAuto(q, h.x, h.z, h.r, N[2], N[3], N[0], N[1], j * 1.5);
+        promackniAuto(o, p.x, p.z, o.rotation.y, N[2], N[3], -N[0], -N[1], (j * 1.5 * P.m) / Mo);
       }
       I = Math.max(I, j);
     }

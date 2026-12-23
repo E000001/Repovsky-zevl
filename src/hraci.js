@@ -242,6 +242,7 @@ function hraciKresli(h, dt) {
     h.toc = (h.toc + h.jel) % 1000;
     q.material.uk?.value.set(h.st, h.toc, h.ko, 0);
     q.material.us?.value.set(h.br, 0);
+    if (q.de_ !== h.de) promackyDo(q, (q.de_ = h.de));
   } else {
     hraciAutoPryc(h);
     G.position.set(h.x, h.y, h.z);

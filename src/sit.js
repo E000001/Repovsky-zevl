@@ -155,6 +155,8 @@ function sitKrok(hned) {
     Z.g = [((sitMoje.g?.[0] || 0) + 1) % 1e6, sitGe ? GESTA.findIndex(q => q[1] == sitGe.k) : -1];
   }
   if (i.join() !== sitMoje.i?.join()) Z.i = i;
+  const d = promackyVen(h?.au);
+  if (d.join() !== (sitMoje.d || []).join()) Z.d = d;
   // po zastavení se poloha jednou zopakuje, kdyby se poslední zpráva ztratila; pak je ticho
   if (P !== sitText) sitZnovu = 0;
   if (P !== sitText || (!sitZnovu && t - sitPosl > 400 && (sitZnovu = 1))) Z.p = [Math.round(t), ...p];
@@ -261,6 +263,7 @@ function sitPrijmi(q) {
     h.druh = sitCele(i[3], SIT_DRUHY.length) ? i[3] : 0;
     h.uvnitr = i[4] === 1 ? 1 : 0;
   }
+  h.de = P.d;
   if (sitDalsi(P.g) && P.g[0] !== h.gN) {
     const G = GESTA[P.g[1]];
     if (G && !(G[1] == 'pivo' && avDite(h.avatar?.t))) h.ge = { k: G[1], T: G[2], t: 0 };
