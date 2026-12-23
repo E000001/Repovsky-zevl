@@ -165,7 +165,7 @@ function sloupy(o) {
     },
     pot = POT(2.3, -11.2),
     lze = (x, z) =>
-      Math.hypot(x - pot[0], z - pot[1]) > 26 &&       Math.abs(x) < D.W / 2 - 20 && Math.abs(z) < D.H / 2 - 20 && volno(x, z) && !osy.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]) && plM[ix(x, z) + 3] < 20 && !vse.some(q => Math.hypot(q[0] - x, q[1] - z) < 14) && !BEZKERU.some(P => uvPoly(P, x, z)) && !naMostu(x, z, 3) && !veVozovce(x, z, 0.2);
+      Math.hypot(x - pot[0], z - pot[1]) > 26 &&       Math.abs(x) < D.W / 2 - 20 && Math.abs(z) < D.H / 2 - 20 && volno(x, z) && !osy.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]) && plM[ix(x, z) + 3] < 20 && !vse.some(q => Math.hypot(q[0] - x, q[1] - z) < 14) && !BEZKERU.some(P => uvPoly(P, x, z)) && !naMostu(x, z, 3) && !veVozovce(x, z, 0.2) && sloupMisto(x, z) && !uvnitr1(x, z, parkuje);
   let k = 0;
   for (const s of [0, 2, 7, 15, 17, 19, 25, 37, 39, 40, 43, 60, 75, 68, 23, 45]) {
     const w = s ? 3.55 : 4.4;
@@ -275,6 +275,7 @@ function znacky(o) {
   // místo, azimut, kam se dívá líc, a seznam [obrázek, výška středu]
   const da = (x, z, az, L) => {
       const f = Math.PI - (az * Math.PI) / 180, M = new THREE.Matrix4().makeRotationY(f).setPosition(x, vyska(x, z), z), s = L[0][0] > 7, v = Math.max(...L.map(q => q[1])) + 0.3;
+      sloupky.push([x, z]);
       for (const e of s ? [-0.5, 0.5] : [0]) dil(o, OSM, '#9ea3a5', e, v / 2, -0.035, 0.032, v, 0.032, M);
       for (const [i, h] of L) {
         const W = s ? 0.62 : 0.33, H = s ? 0.31 : 0.33, a = (i % 4) / 4 + 0.003, b = 1 - ((i / 4) | 0) / 3 - 0.004, dU = (s ? 0.5 : 0.25) - 0.006;
@@ -288,9 +289,10 @@ function znacky(o) {
     },
     u0 = krokem(D.ulice[0], 1.5),
     // vedle hlavní silnice v místě z; st: strana po směru (1) nebo proti (-1) úsečky
-    kr = (zc, st, L, az) => {
+    kr = (zc, st, L, az, n = 0) => {
       const q = u0.reduce((a, b) => (Math.abs(b[1] - zc) < Math.abs(a[1] - zc) ? b : a)), x = q[0] + q[2] * 4.7 * st, z = q[1] + q[3] * 4.7 * st;
-      if (volno(x, z)) da(x, z, az, L);
+      if (volno(x, z) && sloupMisto(x, z)) da(x, z, az, L);
+      else if (n < 8) kr(zc + (n % 2 ? -3 : 3) * (n + 1), st, L, az, n + 1);
     };
   da(...POT(11.6, -11.4), -14, [[0, 2.3]]);
   da(133.3, 46.4, -5, [[0, 2.4], [5, 1.6]]);

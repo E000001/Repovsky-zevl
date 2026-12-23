@@ -10,6 +10,8 @@ const T={
  avatar:[/zlomyslná data true/,/výchozí postava true/,/hra stojí true/,/jméno nehýbe hrou true/,/klávesnice true/,/tažení otáčí true/,/Esc zahodí true/,/vymění postavu true/,/auto, let, Radnice true/,/paměť drží true/,/po načtení zůstane true/,/nechá postavu true/,/vadný zápis true/,/z nabídky true/,/náhodně true/,/^okno true/m,/zrušit true/],
  bourani:[/ťuknutí nic true/,/čelo true druhé auto bok true vlastní materiál true/,/víc true nejvíc 0,5 m true/,/R opraví true/],
  zpet:[/okno zavřeno true/,/z okna pauza true/,/z pauzy hra true/,/tlačítko true/,/postava true/,/stránka zůstala true/],
+ prekazky:[/^stromy ve vozovce 0$/m,/^stromy v domě 0$/m,/^stromy v sobě 0$/m,/^keře ve vozovce 0$/m,/^keře v domě 0$/m,/^popelnice ve vozovce nebo ve zdi 0$/m,/^popelnice v plotu 0$/m,/^sloupy ve vozovce nebo ve zdi 0$/m,/^sloupy ve stromu nebo v popelnici 0$/m,/^sloupy v sobě 0$/m,/^auta v pruhu 0$/m,/^auta v něčem 0$/m,/^nakreslené ve vozovce 0$/m,/^ve vzduchu 0$/m,/^sloup se dá projít 0$/m,/^ulicí neprojde člověk 0$/m,/^ulicí neprojede auto 0$/m,/věcí dost true/,/auto na lávku 0/,/mimo mapu 0 z [5-9]\d/],
+ stahovani:[/obraz za .* MB true,/,/start za .* MB true/,/až po startu true každý soubor jednou true/,/ukazatel sedí true/,/bez odložených hra běží true/],
  lampy:[/ve vozovce 0 /,/sloupy s dráty ve vozovce 0/,/návrh ve vozovce 0/,/lamp dost true/],
  skok:[/(pomalu true[^]*){2}/,/(rychle true[^]*){2}/,/hrb true/,/návrat true/],
  dite:[/editor true/,/vzrůst true/,/odloží true/,/nic pro dospělé true/,/Radnice true/,/sedí true/,/cizí data true/],

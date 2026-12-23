@@ -7,8 +7,8 @@ const DAV = [0, 1, 2, 3, 5, 6, 7, 9], // typy v davu; 4 hráč, 8 fotbalista, 10
   postD = {},
   postS = [];
 let postH, postB;
-async function postavyNacti(b, obr) {
-  postB = await b.arrayBuffer();
+function postavyNacti(b, obr) {
+  postB = b;
   const n = new DataView(postB).getUint32(0, true);
   postH = JSON.parse(new TextDecoder().decode(new Uint8Array(postB, 4, n)));
   postS.o = 4 + n;

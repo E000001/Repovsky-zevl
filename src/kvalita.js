@@ -493,7 +493,8 @@ function kvKrok(dt) {
   for (let m = 1; m < 10; m++) if (skup[m] && skup[m].k > 0.01 && skup[m].k < 0.99) stZn = Math.max(stZn, 1);
 }
 // ostré dlaždice snímku se nahrávají kolem kamery a vzdálené se uvolní
-const dlO = {};
+const dlO = {},
+  dlCh = {}; // dlaždice, které se nestáhly, zkusí se znovu za minutu
 async function dlazdice(R, x, z) {
   if (mobil) return;
   const V = [];
@@ -514,14 +515,14 @@ async function dlazdice(R, x, z) {
         }
         o.dispose();
         delete dlO[k];
-      } else if (!o && d < R) V.push([d, i, j, k]);
+      } else if (!o && d < R && !(dlCh[k] > performance.now())) V.push([d, i, j, k]);
     }
   if (!V.length || dlB) return;
   V.sort((a, b) => a[0] - b[0]);
   const [, i, j, k] = V[0];
   dlB = 1;
   try {
-    const t = await obrTex(await (await fetch(`h${i}${j}.jpg`)).blob(), 2048);
+    const t = await obrTex(await (await fetch(`h${i}${j}.webp`)).blob(), 2048);
     t.anisotropy = KV[kvL].an;
     for (const m of dlazd[k] || []) {
       m.userData.hr ??= [m.map, m.userData.uo.value.clone()];
@@ -533,7 +534,7 @@ async function dlazdice(R, x, z) {
     kvT = Math.min(kvT, 0.2);
   } catch (e) {
     console.warn(e);
-    kvT = 8;
+    dlCh[k] = performance.now() + 6e4;
   }
   dlB = 0;
 }
