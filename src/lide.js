@@ -175,6 +175,7 @@ let postavC = 0;
 function postava(typ, ...b) {
   const G_ = new THREE.Group(),
     m = postavyIm(typ, 1);
+  G_.typ = typ;
   m.setMatrixAt(0, new THREE.Matrix4());
   m.oblec(0, ...b);
   G_.add(m);

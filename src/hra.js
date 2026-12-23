@@ -173,6 +173,7 @@ const kmen = (x, z, r) => {
 // ---- start a konec
 function hraStart() {
   if (hra) return;
+  recNacti();
   if (!graf) hraPriprav();
   if (pes) chodit(false);
   txt('hst', navrh ? 'Návrh' : 'Dnes');
@@ -336,7 +337,7 @@ function hraKonec() {
   txt('hrad', 'Rádio vypnuto');
   if (sipky) sipky.visible = false;
   kruhy.forEach(q => (q.visible = false));
-  window.speechSynthesis?.cancel();
+  recTicho();
   cam.up.set(0, 1, 0);
   $('tma').style.opacity = 0;
   if (!hra.byl && provoz) $('prov').click();

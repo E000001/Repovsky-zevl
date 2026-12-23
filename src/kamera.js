@@ -26,7 +26,7 @@ function popis() {
     ? 'Rozsah stoleté vody podle VÚV TGM. Hloubku data neuvádějí.'
     : navrh
       ? 'Návrh, vzhled prvků je ilustrativní.'
-      : 'Poloha a výška domů podle dat ČÚZK, barvy asi třetiny domů podle Panoramy Mapy.com. Okna, ostatní fasády a provoz jsou ilustrativní. Postavy: MakeHuman (CC0).';
+      : 'Poloha a výška domů podle dat ČÚZK, barvy asi třetiny domů podle Panoramy Mapy.com. Okna, ostatní fasády a provoz jsou ilustrativní. Postavy: MakeHuman (CC0). Hlasy: umělé, elevenlabs.io.';
   document.querySelectorAll('#mista button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == misto));
 }
 function stav(n) {

@@ -497,7 +497,7 @@ function radioKrok() {
 }
 // ---- obyvatelé
 const HLASKY = [
-  'Dobrý den!',
+  'Ahoj!',
   'No nazdar, kampak?',
   'Jdeš na pivko na Radnici?',
   'Zase ty kamiony přes náves, viď.',
@@ -566,21 +566,6 @@ function napisBub(b, t) {
   b.material.map.needsUpdate = true;
   b.visible = true;
 }
-function rekni(t, vys = 1) {
-  if (!zvuk?.on || !window.speechSynthesis) return;
-  try {
-    const h = speechSynthesis.getVoices().find(v => /^cs/i.test(v.lang));
-    if (!h) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
-    u.voice = h;
-    u.lang = 'cs-CZ';
-    u.rate = 1.15;
-    u.pitch = vys;
-    u.volume = ZV_UR[zvUr] ?? 1;
-    speechSynthesis.speak(u);
-  } catch (e) {}
-}
 // kdo je blízko, zamává a něco prohodí
 function pozdrav(p, x, z) {
   const h = hra;
@@ -602,12 +587,12 @@ function pozdrav(p, x, z) {
     })();
     mluvi = p;
     mluvT = 3.4;
-    const H = h.let ? LETHL : HLASKY,
+    const H = h.let ? recVyber(LETHL, p) : HLASKY,
       i = (h.hl = (h.hl ?? (Math.random() * 17) | 0) + 1) % H.length;
     const t = h.let ? H[i] : hlaska(p);
     napisBub(bubL, t);
     bubL.position.set(x, vyska(x, z) + 2, z);
-    rekni(t.replace(/Rk/g, 'erk'), lide.indexOf(p) % 2 ? 1.25 : 0.85);
+    mluvT = Math.max(mluvT, rekni(t, p, x, z) + 0.3);
   }
 }
 function mluvKrok(dt) {

@@ -14,7 +14,7 @@ function pauzaDej(on) {
     pauzaPopis();
     $('pauza').querySelector('.zn').focus({ preventScroll: true });
   } else document.activeElement?.blur?.();
-  if (on) window.speechSynthesis?.cancel();
+  if (on) recTicho();
   zvukPauza();
   klidT = 1;
 }

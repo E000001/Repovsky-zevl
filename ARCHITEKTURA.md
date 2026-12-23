@@ -25,6 +25,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.
 - `h.blik` = 1, −1 nebo 0 ovládá blinkr; dokud není nastavené, cvaká sám při pomalém delším zatáčení.
 - Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.
+- Řeč obyvatel: `src/rec.js`. `rekni(veta, postava, x, z)` pustí nahrávku podle věku a pohlaví (`recRole`), bez ní český hlas prohlížeče, jinak brblání. Nová věta bez nahrávky se tedy brblá; „Dobrý den“ jen tomu, komu se vyká. Kontrola: `node tests/run.mjs hlasky`.
 - `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
 ## Hlas (`src/hlas.js`)
 - Mikrofon se zapíná jen kliknutím, mluví se držením Q nebo tlačítka, případně volně s bránou. V tichu a bez hráče v doslechu se neposílá nic.

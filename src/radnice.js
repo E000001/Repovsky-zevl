@@ -808,7 +808,7 @@ function rdVstup() {
   bubL.visible = false;
   mluvi = null;
   dum.sc.add(bubL);
-  rdRekni(rd.hosp, n < 10 ? 'Dobré ráno, co to bude?' : 'Dobrý den, co to bude?');
+  rdRekni(rd.hosp, n < 10 ? 'Dobré ráno, co si dáte?' : 'Dobrý den, co si dáte?');
   zv('cink', 4, h.px, h.pz);
 }
 function rdVen() {
@@ -929,9 +929,10 @@ function rdKrok(dt) {
     geKrok(p, dt);
     if ((p.cek -= dt) < 0) {
       p.cek = 5 + Math.random() * 12;
-      if (k2(x, z, p.position.x, p.position.z) < 2.3 && !mluvi && $('pan').hidden)
-        rdRekni(p, (p.fan ? RD_SLAV : RD_REC)[(h.rdn = (h.rdn || 0) + 1) % (p.fan ? 6 : RD_REC.length)]);
-      else delej(p, Math.random() < 0.7 ? 'pije' : 'tlesk');
+      if (k2(x, z, p.position.x, p.position.z) < 2.3 && !mluvi && $('pan').hidden) {
+        const V = recVyber(p.fan ? RD_SLAV : RD_REC, p);
+        rdRekni(p, V[(h.rdn = (h.rdn || 0) + 1) % V.length]);
+      } else delej(p, Math.random() < 0.7 ? 'pije' : 'tlesk');
     }
     const u = uhel(Math.atan2(-(z - p.position.z), x - p.position.x) - p.rotation.y),
       c = Math.abs(u) < 1.9 && k2(x, z, p.position.x, p.position.z) < 3 ? clamp(u, -1.1, 1.1) : 0;
@@ -977,7 +978,7 @@ function rdGesto(k) {
         ? 'Slavia! Slavia!'
         : k == 'hra' || k == 'pojd'
           ? 'Teď ne, dopíjím.'
-          : ODP[k][(Math.random() * ODP[k].length) | 0],
+          : ODP[k],
   );
 }
 // ---- kamera: za postavou, uvnitř stěn; couvnout smí i za stěnu, zezadu jsou stěny průhledné

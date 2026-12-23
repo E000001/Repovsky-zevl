@@ -381,7 +381,7 @@ const HL_AUTO = ['Pomalu, jo?', 'Tady se chodí!', 'Hele, přechod!', 'Uf, to by
   HL_CAS = {
     rano: ['Dobré ráno!', 'Ještě kafe a budu člověk.', 'Autobus jede za chvilku. Snad.'],
     den: null,
-    vecer: ['Dobrý večer!', 'Jdu na jedno. Na Rko.', 'Už se šeří, svítí ti světla?', 'Zítra do práce, dneska ještě ne.'],
+    vecer: ['Hezký večer!', 'Jdu na jedno. Na Rko.', 'Už se šeří, svítí ti světla?', 'Zítra do práce, dneska ještě ne.'],
   },
   HL_MISTO = {
     zast: ['Čekám na autobus.', 'Aspoň že tu máme střechu.', 'Přejít ke krámu je tu o život.'],
@@ -409,11 +409,12 @@ function hlaska(p) {
   if (h < 9) L.push(HL_CAS.rano);
   if (h > 18) L.push(HL_CAS.vecer);
   L.push(HLASKY, HLASKY);
-  const o = L[hlN % L.length];
+  const o = recVyber(L[hlN % L.length], p);
   return o[(hlN++ * 7 + Math.max(0, lide.indexOf(p))) % o.length];
 }
 function povidej(p, x, z, T, s = 2.6) {
   if (mluvi && mluvi !== p && mluvT > 1.6) return;
+  if (typeof T != 'string') T = recVyber(T, p);
   const t = typeof T == 'string' ? T : T[(Math.random() * T.length) | 0];
   if (!bubL) scene.add((bubL = bublina()));
   mluvi = p;
@@ -421,7 +422,7 @@ function povidej(p, x, z, T, s = 2.6) {
   mluvC = 0;
   napisBub(bubL, t);
   bubL.position.set(x, vyska(x, z) + 2, z);
-  rekni(t.replace(/Rk/g, 'erk'), lide.indexOf(p) % 2 ? 1.25 : 0.85);
+  mluvT = Math.max(s, rekni(t, p, x, z) + 0.3);
 }
 // houkačka, smyk a náraz polekají okolí
 let udH = 0,

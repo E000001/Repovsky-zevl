@@ -858,8 +858,7 @@ function vratInit() {
 }
 function krikni(t, s = 2.6) {
   napisBub(vrat.bub, t);
-  vrat.t = s;
-  rekni(t, 0.7);
+  vrat.t = Math.max(s, rekni(t, vrat, vrat.x, vrat.z) + 0.2);
 }
 function vratKrok(dt, X, Z) {
   if (!vrat) vratInit();

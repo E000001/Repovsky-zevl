@@ -162,6 +162,22 @@ async function start() {
     akce,
     hraKrok,
     zvukApi,
+    recApi: {
+      rekni,
+      nacti: recNacti,
+      klip: recKlip,
+      role: recRole,
+      vyber: recVyber,
+      get i() {
+        return recI;
+      },
+      set i(v) {
+        recI = v;
+      },
+      get h() {
+        return recH;
+      },
+    },
     hlasApi,
     kl,
     get hra() {

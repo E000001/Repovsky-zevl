@@ -9,6 +9,7 @@ AI agenti začínají v `AGENTS.md`.
 `modely/` jsou skripty, které vyrobily vozidla (`vozy.py`, tvary a výkresy ve `vozy_typy.py`), postavy (`postavy.py`) a jejich vzdálené verze (`zmensi_dalku.mjs`).
 Vozidla jsou vlastní výtvor: obecné tvary bez značek, SPZ obsahují písmena, která se v Česku nepřidělují (kromě „3D REPOV“).
 Data: ČÚZK (CC BY 4.0), VÚV.
+Hlasy obyvatel `web/hlasy.mp3` jsou umělé, namluvené v elevenlabs.io (model eleven_v4, bezplatný účet: jen nekomerční použití a s uvedením zdroje, před jiným použitím ověř podmínky). Věty, nálady a role jsou v `tools/hlasy/vety.txt`, stříhá je `rez.py` a skládá `balik.py` tamtéž.
 Stáří domů: RÚIAN, ČÚZK (`STARI` v `src/domy.js`).
 
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.

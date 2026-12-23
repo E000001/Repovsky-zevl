@@ -81,7 +81,7 @@ function zvukDal(n) {
   zvUr = n ?? ((zvUr ?? 2) + 1) % ZV_UR.length;
   uloz('zvuk', zvUr + 1);
   zvTlac();
-  if (!zvUr) window.speechSynthesis?.cancel();
+  if (!zvUr) recTicho();
   if (!zvuk) return;
   zvuk.on = zvUr ? 1 : 0;
   zvukPauza();
