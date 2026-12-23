@@ -3,14 +3,18 @@
 //   const Mistnost=require('./_mistnost.cjs');
 //   const m=Mistnost({zpozdeni:60,kolisani:30,ztrata:.05});      // ms, ms, podíl ztracených dávek; kdykoli m.nastav({...})
 //   const {stranky:[a,b],konec}=await m.hra(2,{w:800,h:500});    // server, prohlížeč a N stránek hry, už připojených; nakonec await konec()
+//   (kresli:0 vypne vykreslování mimo chvíle, kdy je window.KRESLI=1; bez grafiky pak hra běží 60x/s i dvakrát naráz)
 // nebo do vlastní stránky, vždy PŘED goto:  await m.pripoj(page,{jmeno:'a'})
 //
 // Volby stránky (třetí parametr m.hra je pole voleb po stránkách, jinak druhý parametr m.pripoj):
 //   chybi:true        use('room') vrátí null (nepřihlášený)
+//   ws:true          místnost nabídne jako mistnostWS() (vlastní server) místo window.claude
 //   cekej:ms          za jak dlouho use() odpoví
 //   odmitni:'kod'     místnost odmítne vše konečnou chybou (not_granted, revoked)
 //   smi:['zprava']    jen tahle témata smí stránka posílat, jinak emit odmítne not_permitted; výchozí je vše
 //   by, guest, kind, isMe, peer   údaje odesílatele; stejné `by` u dvou stránek = dvě karty jednoho člověka
+// POZOR na skutečnou místnost: emit smí bez nastavení jen Editor a výš. Témata pro Contributor a výš se otevřou v deklaraci
+// {room:{topics:{zprava:'interact',hlas:'interact'}}}; Viewer a Commenter emit nesmějí nikdy, presence smí každý. Zkus to volbou smi:[].
 // Rozbočovač:
 //   m.umely(presence,{volby})    -> umělý hráč {peer, presence(patch), emit(tema,data), odejdi()}; nehlídá limity, posílá i zlomyslná data.
 //                                   Řetězec místo objektu se pošle jako surový JSON (třeba '{"x":1e999}' dá Infinity).
@@ -254,6 +258,7 @@ function vStrance(V) {
             if (!konec) ven({ d: 'a' });
           }, V.cekej || 0),
         ));
+  if (V.ws) return void (window.mistnostWS = () => use('room'));
   Object.defineProperty(window, 'claude', { value: Object.freeze({ use }), configurable: true });
 }
 
@@ -342,7 +347,8 @@ module.exports = (volby = {}) => {
           pryc();
           k = { peer: V.peer || id(), page, V, mist: new Map(), on: true, fronta: [], stat: novaStat() };
           P.set(k.peer, k);
-          return setTimeout(() => k && doStranky(k, { d: 's', on: true }, 1), N.zpozdeni);
+          setTimeout(() => k && doStranky(k, { d: 's', on: true }, 1), N.zpozdeni);
+          return;
         }
         if (!k || !k.on) return;
         const s = o.d == 'e' ? o.s : JSON.stringify(o.p ?? {}),
@@ -412,7 +418,7 @@ module.exports = (volby = {}) => {
       k.on = false;
     },
     // celá hra N krát v jednom prohlížeči, každá ve vlastním kontextu (vlastní localStorage)
-    async hra(n = 2, { w = 720, h = 450, adresa = '/', hrat = true, cekej = 500, kontext = {}, args = [], kvalita = 0, pred } = {}, V = []) {
+    async hra(n = 2, { w = 720, h = 450, adresa = '/', hrat = true, cekej = 500, kontext = {}, args = [], kvalita = 0, pred, kresli = 1 } = {}, V = []) {
       const path = require('path'),
         fs = require('fs'),
         { chromium } = require('playwright'),
@@ -433,7 +439,7 @@ module.exports = (volby = {}) => {
         const c = await b.newContext({ viewport: { width: w, height: h }, ...kontext }),
           p = await c.newPage();
         p.on('console', m => m.type() == 'error' && console.log('ERR', i, m.text()));
-        p.on('pageerror', e => console.log('PE', i, e.message));
+        p.on('pageerror', e => console.log('PE', i, (e.stack || e.message).slice(0, 500)));
         await p.route('https://cdn.jsdelivr.net/**', r =>
           r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(VEN + r.request().url().split('0.147.0/')[1]) }),
         );
@@ -443,13 +449,20 @@ module.exports = (volby = {}) => {
         await p.goto('http://localhost:' + sv.address().port + adresa);
         await p.waitForFunction(() => window.sim, null, { timeout: 90000 });
         await p.evaluate(
-          ([q, hrat]) => {
+          ([q, hrat, kresli]) => {
             sim.adapt = false;
+            // kresli: 5 vykreslí jen každý pátý snímek, hra pak v softwarovém WebGL běží plynule; 0 jen když test nastaví window.KRESLI
+            const R = sim.ren.render;
+            let n = 0;
+            if (kresli != 1)
+              sim.ren.render = (...a) => {
+                if (window.KRESLI || (kresli && ++n % kresli == 0)) R.apply(sim.ren, a);
+              };
             sim.kvNastav(q);
             if (hrat && !sim.hra) sim.hraStart();
             if (hrat) document.getElementById('pan').hidden = true;
           },
-          [kvalita, hrat],
+          [kvalita, hrat, kresli],
         );
         stranky.push(p);
       }

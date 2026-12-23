@@ -179,6 +179,7 @@ function mapka(X, Z) {
     x.fillText('S', Math.max(16, Math.min(w - 16, n[0])), Math.max(18, Math.min(w - 18, n[1])));
   }
   mapaSvet(x, na, te, w);
+  if (sit.hraci.size) hraciMapa(x, na, te, w);
   if (h.cil) {
     const q = na(...h.cil),
       r = 30,

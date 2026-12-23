@@ -4,6 +4,8 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 // kde není flock (Windows, Mac), běží testy přímo a počet hlídá jen VLAKEN
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
+ multi:[/vidi se true/,/stani posila \d+ true/,/chuze true/,/\/s true poloha/,/gesto true/,/zprava true/,/zprava bez prava true/,/auto true/,/prenest true true/,/teleport true/,/let true/,/pauza true true/,/hospoda true true/,/vypadek true true zpet true true/,/zlomyslni true \[204,true,true,12,true,0\]/,/seznam true/,/skryt true/,/esc zavre true/,/uklid true/,/odchod true/,/odpojeno true/,/hra bezi dal true/,/bez claude true .*není zapnutá/,/null true .*není zapnutá/,/mlci true/,/odmitne true/],
+ multi_mobil:[390,360,844,667].flatMap(w=>[new RegExp(w+' ukol prekryv zadny'),new RegExp(w+' chuze prekryv zadny'),new RegExp(w+' seznam true'),new RegExp(w+' poslano true')]),
  stavby:[/ve zdech 0 true/,/čekárna průchozí true/,/zadní stěna drží true/,/stáří domů true/,/volání .* true/],
  obrazovka:[/výzva na výšku true/,/zapne a otočí true/,/výzva zmizí true/,/klávesa ukončí true/,/nevnucuje true/,/na výšku jde hrát true/],
  radovky:[/pokusů \d+ true/,/ve zdech 0 true/,/svodidla drží true/,/ulicí se projde true/,/ke dveřím čp. 245 true/,/stáří pro každý dům true/,/volání .* true/],

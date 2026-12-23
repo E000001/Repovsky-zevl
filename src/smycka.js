@@ -117,11 +117,11 @@ function snimek(ms) {
     da = Math.min(0.1, dt),
     st = pauza();
   t0 = ms;
-  // při pauze stačí obraz obnovit čtyřikrát za sekundu
+  // při pauze stačí obraz obnovit čtyřikrát za sekundu, s ostatními hráči na dohled šestnáctkrát
   if (st) {
     mT = ms;
     mN = 0;
-    if ((klidT += dt) < 0.25) return;
+    if ((klidT += dt) < (hraciVidet() ? 0.06 : 0.25)) return;
     klidT = 0;
   } else klidT = 1;
   if (let_) {
@@ -169,6 +169,10 @@ function snimek(ms) {
           ? Math.min(420, 80 + hra.let.nad * 1.6)
           : 80
         : Math.min(420, Math.max(60, cam.position.distanceTo(c) * 0.95));
+  if (sitR) {
+    sitKrok();
+    hraciKrok();
+  }
   kvKrok(da);
   stinKrok(c, r);
   if (!pes && !hra) znacKrok();

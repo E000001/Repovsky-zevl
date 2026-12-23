@@ -45,6 +45,14 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `kameraKrok(dt, X, Z)` je kamera za hráčem; `pruhled` hlídá domy, ploty i listí.
 - `provozKrok` řídí cizí auta: `u.obl` oblouk na křižovatce, `u.obj` objíždění, `u.sok` po nárazu, `u.cek` jak dlouho čeká. `vidno(x, y, z)` říká, jestli to místo je v záběru; auto smí zmizet jen mimo něj. Chodce řidiči vidí přes `p.wx`, `p.wz`.
 - Každé jedoucí auto má vlastní materiál (`ozivit`), uniformy `uk` (kola, náklon) a `us` (brzdy, blinkr).
+## Více hráčů (`src/sit.js`, `src/hraci.js`)
+- `sitMistnost()` je jediné místo, které ví, odkud místnost je: `mistnostWS` (ws.js, vlastní server), jinak `window.claude.use('room')`, jinak null a hra je pro jednoho. Bez místnosti se v `snimek` nevolá nic.
+- Posílá se nejvýš 10× za sekundu a jen pole, která se změnila; formát je v záhlaví `sit.js`. Změna významu polí = zvednout `SIT_V`, jiná verze se nekreslí. Odesílá se to, co je vidět (poloha, náklon a póza `pan` nebo auta), takže nová činnost hráče se u ostatních ukáže sama.
+- Příjem: `sitVzor` ověří každé číslo, `avatarOver` avatara, jméno projde `sitJmeno` a kreslí se jen přes canvas nebo textContent. Do hry nikdy nepouštěj pole z presence přímo.
+- `hraciPohyb` ukazuje stav asi před 150 ms (podle kolísání až 400), výpadek dopočítá nejvýš 0,3 s, rychlejší pohyb než 12/70/65 m/s je přenesení bez klouzání.
+- Kreslí se nejvýš 12 nejbližších, ostatní jsou na mapce. S hráči nejsou srážky. Hodina, provoz a obyvatelé jsou u každého vlastní.
+- Na zprávy (`sitPosli`, `sitNa`) se nespoléhej, mohou se ztratit nebo být zakázané; co musí dojít, patří do `sitPole`.
+- Zkouší se přes `tests/_mistnost.cjs` (náhradní místnost, zpoždění, ztráta, zlomyslní hráči; návod v záhlaví): `node tests/run.mjs multi multi_mobil`.
 ## Pravidla
 - Snímky Mapy.com Panorama (../data/most, ../data/naves, ../data/fasady; © Seznam.cz) jsou jen předloha pro oči. Do hry, do `web/` ani do gitu nesmí. Do hry jen vlastní výtvor nebo CC0 / ČÚZK CC BY 4.0, zdroj zapiš.
 - Klíč k api.mapy.com přidává proxy sama. Nikdy ho nehledej a nikam nepiš.
