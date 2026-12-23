@@ -5,6 +5,7 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
  stavby:[/ve zdech 0 true/,/čekárna průchozí true/,/zadní stěna drží true/,/stáří domů true/,/volání .* true/],
+ avatar:[/zlomyslná data true/,/výchozí postava true/,/hra stojí true/,/jméno nehýbe hrou true/,/klávesnice true/,/tažení otáčí true/,/Esc zahodí true/,/vymění postavu true/,/auto, let, Radnice true/,/paměť drží true/,/po načtení zůstane true/,/nechá postavu true/,/vadný zápis true/,/z nabídky true/,/náhodně true/,/^okno true/m,/zrušit true/],
  obrazovka:[/výzva na výšku true/,/zapne a otočí true/,/výzva zmizí true/,/klávesa ukončí true/,/nevnucuje true/,/na výšku jde hrát true/],
  radovky:[/pokusů \d+ true/,/ve zdech 0 true/,/svodidla drží true/,/ulicí se projde true/,/ke dveřím čp. 245 true/,/stáří pro každý dům true/,/volání .* true/],
  radnice:[/uvnitř true/,/ve zdi 0 true/,/kamera mimo 0 true/,/přešel místnost .*true/,/pivo zaplaceno 445 true/,/sedí true/,/neletí true/,/slávistů 6 true/,/fandí true/,/venku true/,/chodit true/,/ráno venku true/],

@@ -107,12 +107,24 @@ async function start() {
     zprava(mysl() ? 'WASD nebo koule vpravo dole, tažením se rozhlížíš' : 'Levou koulí chodíš, tažením se rozhlížíš', 5);
   }
   obrazovka();
+  avatarInit();
   $('nac').remove();
   document.body.classList.remove('nacita');
   requestAnimationFrame(snimek);
   performance.mark('hotovo');
   window.sim = {
     pauzaDej,
+    avatarMuj,
+    avatarOver,
+    avatarPostava,
+    avatarUvolni,
+    avatarOtevri,
+    avatarNahodne,
+    avatarUloz,
+    avatarZmena,
+    get avE() {
+      return avE;
+    },
     sklad,
     plynule,
     snimek,

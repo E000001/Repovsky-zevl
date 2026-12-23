@@ -113,6 +113,7 @@ function hraKrok(dt) {
 function snimek(ms) {
   if (tStart > 1e11) tStart = ms;
   requestAnimationFrame(snimek);
+  if (avatarSnimek(ms)) return;
   const dt = Math.max(0, Math.min(DT_MAX, (ms - t0) / 1000 || 0)),
     da = Math.min(0.1, dt),
     st = pauza();

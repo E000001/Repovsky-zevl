@@ -43,7 +43,7 @@ const sklad = {
     }
   },
   // nový začátek: smaže všechno od hry kromě nastavení
-  smaz(nech = ['kvalita', 'zvuk', 'parta']) {
+  smaz(nech = ['kvalita', 'zvuk', 'avatar', 'parta']) {
     for (const k in this.pam) if (!nech.includes(k)) delete this.pam[k];
     try {
       for (const k of Object.keys(localStorage))
