@@ -5,7 +5,7 @@ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--
 const mob=process.argv[2]=='m',p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
 p.on('console',m=>m.type()=='error'&&console.log('ERR',m.text()));p.on('pageerror',e=>console.log('PE',e.message));
 await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(VENDOR+r.request().url().split('0.147.0/')[1])}));
-await p.goto('http://localhost:'+PORT+'/?uvod');await p.waitForFunction(()=>window.sim,null,{timeout:40000});await p.evaluate(()=>{sim.adapt=false});await p.waitForTimeout(+process.env.CEKEJ||4000);
+await p.goto('http://localhost:'+PORT+'/?uvod');await p.waitForFunction(()=>window.sim,null,{timeout:40000});await p.evaluate(()=>{sim.adapt=false;if(document.body.classList.contains('dotyk'))document.getElementById('otocn')?.click()});await p.waitForTimeout(+process.env.CEKEJ||4000);
 
 
 const sn=n=>p.screenshot({path:S+'z_'+n+'.jpg',type:'jpeg',quality:80});

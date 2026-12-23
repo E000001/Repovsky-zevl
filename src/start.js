@@ -106,6 +106,7 @@ async function start() {
     panel(false);
     zprava(mysl() ? 'WASD nebo koule vpravo dole, tažením se rozhlížíš' : 'Levou koulí chodíš, tažením se rozhlížíš', 5);
   }
+  obrazovka();
   $('nac').remove();
   document.body.classList.remove('nacita');
   requestAnimationFrame(snimek);
