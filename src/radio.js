@@ -514,6 +514,7 @@ const HLASKY = [
   'Hezká bunda. Růžová. No jo.',
   'Řekni starostovi, ať sem dá lavičky.',
   'Já nic, já jen stojím.',
+  'Kdybys šel na Rko, mávni. Půjdu s tebou.',
 ];
 let bubL,
   mluvi = null,

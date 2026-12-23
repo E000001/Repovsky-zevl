@@ -154,6 +154,7 @@ async function start() {
     clovekVolno,
     plotU,
     postava,
+    gesto,
     poza,
     krokFaze,
     kloubyT: t => postH[t].k,

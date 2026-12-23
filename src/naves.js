@@ -753,6 +753,8 @@ function naves() {
     });
     // palisáda terasy a zavřené slunečníky
     for (let i = 0; i < 34; i++) {
+      // vchod na terasu od ulice
+      if (i > 13 && i < 18) continue;
       const t = i / 33,
         X = 99.2 + (103.2 - 99.2) * Math.min(1, t * 1.6) - (t > 0.62 ? (t - 0.62) * 16 : 0),
         Z = -41 + t * 17.5,

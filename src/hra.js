@@ -414,6 +414,7 @@ function hraFyz(dt) {
   const h = hra;
   h.ct += dt;
   h.nt = (h.nt || 0) - dt;
+  gestaKrok(dt);
   if (h.let) return letKrok(dt);
   if (h.au) autoKrok(dt);
   else if (!h.akt?.vl) pesKrok(dt);
@@ -570,6 +571,7 @@ function hraOvladani() {
     stav(!navrh);
     zprava(navrh ? 'Obec po úpravách' : 'Obec dnes');
   };
+  gestaInit();
   $('hzv').onclick = () => zvukDal();
   document.querySelectorAll('#hud button').forEach(b =>
     b.addEventListener('click', e => {
@@ -582,6 +584,7 @@ function hraOvladani() {
       const k = b.dataset.k;
       if (!$('pan').hidden) return;
       if (k == 'KeyE') akce();
+      else if (k == 'KeyG') gestaOtevri();
       else if (k == 'KeyR') hra?.let ? (kl.Dolu = 1) : navrat();
       else kl[k] = 1;
     };
@@ -597,13 +600,16 @@ function hraOvladani() {
     const k = e.code;
     if (k == 'Escape') return ((hra.nab = null), $('pan').hidden ? pauzaDej(true) : panel(false));
     if (!$('pan').hidden) {
-      const n = +e.key;
+      const n = +(/^(?:Digit|Numpad)(\d)$/.exec(k)?.[1] ?? e.key); // česká klávesnice má na číslech písmena
       if (n >= 1 && n <= 9)
         hra.nab
           ? hra.nab(n - 1)
           : document.querySelectorAll('#pu [data-u]:not([data-u=v]):not([data-u=x]):not(:disabled)')[n - 1]?.click();
       return;
     }
+    const cis = /^(?:Digit|Numpad)([1-7])$/.exec(k);
+    if (cis) return gesto(cis[1] - 1);
+    if (k == 'KeyG') return gestaOtevri();
     if (k == 'KeyL') return letat();
     if (hra.let && /Key[VCRF]/.test(k)) return;
     if (k == 'KeyV') vypij();

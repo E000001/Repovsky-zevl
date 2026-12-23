@@ -145,6 +145,7 @@ function bodMista(p, k) {
 const LAV = () => (LAV.l ??= D.prvky.filter(p => p[0] == 'lavice' && p[5] == 1).map(p => ({ x: p[1], z: p[3], r: p[4] })));
 function kamJit(p) {
   const drive = p.kam;
+  p.jdes = null;
   p.kam = vyberMisto(p);
   p.lav = null;
   if (p.kam == 'naves' && navrh && Math.random() < 0.45) {
@@ -189,6 +190,12 @@ function volnyKrok(p, i, dt) {
     p.navrh = navrh;
   }
   p.lek = Math.max(0, (p.lek || 0) - dt);
+  // host, který šel napřed a hráč ho nevidí, na místo prostě dorazí
+  if (p.jdes?.sam && hra && p.ces > 0) {
+    const X = hra.au ? hra.x : hra.px,
+      Z = hra.au ? hra.z : hra.pz;
+    if (k2(p.x, p.z, X, Z) > 45 && k2(p.tx, p.tz, X, Z) > 14) [p.x, p.z] = [p.tx, p.tz];
+  }
   let v = 0,
     smer_ = null;
   if (p.lek > 0) {
@@ -196,6 +203,8 @@ function volnyKrok(p, i, dt) {
     p.cek = 0;
     v = 3.6;
     smer_ = p.utek;
+  } else if (p.jdes && !p.jdes.sam && hra) {
+    [v, smer_] = hostKrok(p, dt);
   } else if (p.cek > 0) {
     p.cek -= dt;
     if (p.lav && !p.sedi) p.sedi = 1;
@@ -207,10 +216,11 @@ function volnyKrok(p, i, dt) {
     const d = k2(p.x, p.z, p.tx, p.tz);
     p.ces += dt;
     if (d < 0.35) {
-      p.cek = p.lav ? 18 + Math.random() * 40 : 6 + Math.random() * 22;
+      p.cek = p.jdes ? 90 : p.lav ? 18 + Math.random() * 40 : 6 + Math.random() * 22;
       p.zas = 0;
     } else {
       v = p.v0 ??= 1.15 + ((i * 7) % 5) * 0.09;
+      if (p.jdes) v = 3;
       const P = pole(p.kam),
         q = poBunka(p.x, p.z);
       if (d < 7 || q < 0) smer_ = Math.atan2(-(p.tz - p.z), p.tx - p.x);
@@ -447,7 +457,8 @@ function lideKrok(dt, ted) {
       be = 0,
       rych = p.v;
     if (p.volny) {
-      if (!navrh && i % 3) ok = false;
+      if (!navrh && i % 3 && !p.host) ok = false;
+      geKrok(p, dt);
       volnyKrok(p, i, dt);
       ({ x, z } = p);
       sm = p.rr;
@@ -493,6 +504,7 @@ function lideKrok(dt, ted) {
       x = b.x + Math.sin(b.r) * p.oo;
       z = b.z + Math.cos(b.r) * p.oo;
       y = b.y + (navrh ? 0.14 : 0);
+      geKrok(p, dt);
       jde = p.stuj > 0 ? 0 : 1;
       rych = jde * p.v;
       kr = ok && /^kraj/.test(n);
@@ -551,7 +563,16 @@ function lideKrok(dt, ted) {
     O3.updateMatrix();
     m.setMatrixAt(k, O3.matrix);
     if (O3.scale.x)
-      pozaDej(m, k, p.fz, p.mav && !p.sedi ? 3 + Math.max(0, p.am) : p.am, hlava(be, p.hl), Math.sin(ted * 1.7 + i), i);
+      pozaDej(
+        m,
+        k,
+        p.fz,
+        p.mav && !p.sedi && !p.ge ? 3 + Math.max(0, p.am) : p.am,
+        hlava(be, p.hl),
+        Math.sin(ted * 1.7 + i),
+        i,
+        p.ge?.t > 0 ? p.ge : null,
+      );
     O3.rotation.set(0, 0, 0);
     O3.scale.setScalar(kr ? 1 : 0);
     O3.position.set(x, y + 0.2, z);

@@ -27,7 +27,7 @@ const T={
  zak_taxi:[/taxi Hotovo.*jizd [1-9]/],
  zak_hlidka:[/zamceno true/,/noc 21\.8/,/hlidka Hotovo.*zpet true/],
  postup:[/ulozeno true/,/odemceno true/,/razitko true/,/opily false/,/napoveda true/],
- ploty:[/ploty drží/,/ploty obcházejí/,/mezerníkem přeleze true/],postoj:[/nohy neklouzou/],
+ ploty:[/ploty drží/,/ploty obcházejí/,/mezerníkem přeleze true/],gesta:[/pozvan true/,/cestou .* true/,/runda Runda pro oba.*true/,/host zustal true/,/jde se mnou true/,/rozlouceni true/,/zahrat true dojde sam true hriste na hristi true/,/tanec true/,/ukonci true/,/deti nejdou true/,/rano odmitne true/,/nabidka true 7/,/klik true zavre true/],postoj:[/nohy neklouzou/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};
 const chce=process.argv.slice(2),F=(chce.length?chce:Object.keys(T)).slice();const CS=D+'/out/casy.json';let casy={};try{casy=JSON.parse(fs.readFileSync(CS))}catch{}F.sort((a,b)=>(casy[b]??1e9)-(casy[a]??1e9)); // nejdelší první, ať na konci nečeká jedno vlákno
 let spatne=0;const t0=Date.now();

@@ -593,7 +593,9 @@ const RECI = [
   '„Auto nech stát, jo?“',
 ];
 function hospoda() {
+  const L = hosteTu('pivo', 'rad');
   nabidka('Restaurace Radnice', () => [
+    ...(L.length ? [runda(L)] : []),
     [
       'Točená Plzeň, 55 Kč',
       PROM(),
@@ -668,6 +670,10 @@ const uDeti = () => k2(hra.px, hra.pz, 91, -56) < 17;
 function zacni(a) {
   const h = hra;
   h.akt = a;
+  if (/Basket|Fotb/.test(a.nazev)) {
+    const L = hosteTu('hra', a.nazev == 'Basket' ? 'kurt' : 'hriste', 30);
+    if (L[0]) odpovez(L[0], 'Do toho! Fandím ti!');
+  }
   document.body.classList.toggle('mic', !!a.mic);
   tlSkok(a.mic ? 'Střela' : 'Skok');
   for (const k in kl) delete kl[k];
@@ -1408,7 +1414,8 @@ function zabavaKrok(dt, X, Z) {
       p.f += dt * krokFaze(v, p.am, v > 3 ? 1 : 0, p.m * p.scale.x);
       p.position.set(p.x, vyska(p.x, p.z) + (p.chyt ? Math.abs(Math.sin(h.dech * 5 + i)) * 0.18 : 0), p.z);
       p.rotation.y = p.r;
-      p.hyb(p.f, p.am, v > 3 ? 1 : 0);
+      geKrok(p, dt);
+      p.hyb(p.f, p.am, v > 3 ? 1 : 0, 0, p.ge?.t > 0 ? p.ge : null);
     });
   }
   if (!h.au && uDeti()) {

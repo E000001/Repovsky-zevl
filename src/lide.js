@@ -44,7 +44,7 @@ void tocX(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.zy
 void tocY(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.xz-=s;p.xz=vec2(c*p.x+q*p.z,c*p.z-q*p.x)+s;n.xz=vec2(c*n.x+q*n.z,c*n.z-q*n.x);}
 void postoj(inout vec3 p,inout vec3 n){float hy=kk[2].y,y0=p.y,ry=mix(y0,kk[4].y,step(.01,vb.x)*smoothstep(0.,.5,vb.x)),tr=1.-va.x,vy=smoothstep(hy-.02,kk[4].y,ry)*tr;
  float sg=vb.w>.5?clamp((-p.z+clamp((iA.x-iA.y)*3.,-1.,1.)*clamp((p.x-kk[2].x)/.04,-1.,1.)*.075)/.05,-1.,1.):clamp(-p.z/.018,-1.,1.),k=.5+.5*sg;
- if(va.x>0.){tocZ(p,n,kk[0],va.z*mix(iB.y,iB.x,k));tocZ(p,n,kk[1],-va.y*mix(iA.w,iA.z,k));tocZ(p,n,kk[2],va.x*mix(iA.y,iA.x,k));vec2 h=vec2(-sg*kz.x,hy);tocX(p,n,h,va.x*mix(iB.w,iB.z,k));tocY(p,n,vec2(kk[2].x,h.x),va.x*.10*sg);}
+ if(va.x>0.){tocZ(p,n,kk[0],va.z*mix(iB.y,iB.x,k));tocZ(p,n,kk[1],-va.y*mix(iA.w,iA.z,k));tocZ(p,n,kk[2],va.x*mix(iA.y,iA.x,k));vec2 h=vec2(-sg*kz.x,hy);tocX(p,n,h,va.x*mix(iB.w,iB.z,k));tocY(p,n,vec2(kk[2].x,h.x),va.x*sg*(.07+1.3*max(0.,-sg*mix(iB.w,iB.z,k))));}
  if(vb.x>0.){float z=-sg*kz.y;tocZ(p,n,kk[3],vb.y*mix(iC.w,iC.z,k));tocY(p,n,vec2(kk[3].x,-sg*kz.z),-sg*vb.x*(1.-smoothstep(kk[3].y+.03,kk[4].y,y0))*mix(iD.w,iD.z,k));tocZ(p,n,kk[4],vb.x*mix(iC.y,iC.x,k));tocX(p,n,vec2(z,kk[4].y),-sg*vb.x*mix(iD.y,iD.x,k));}
  if(va.w>0.){tocZ(p,n,kk[5],va.w*iE.w);tocY(p,n,vec2(kk[5].x,0.),va.w*iE.z);}
  tocY(p,n,vec2(0.),iE.x*mix(-.8*smoothstep(.1,hy,min(ry,hy)),1.,vy));
@@ -68,6 +68,7 @@ function klouby(typ) {
       return n ? s / n : 0;
     };
   k.hz = st(i => (b.getW(i) > 0.5 ? 0 : a.getY(i))) || 0.09;
+  for (let i = 0; i < b.count; i++) if (b.getW(i) > 0.5) k.su = 1;
   k.sz = st(i => b.getX(i)) || 0.17;
   k.ez = st(i => b.getY(i)) || 0.22;
   return k;
@@ -173,7 +174,7 @@ function postava(typ, ...b) {
   G_.add(m);
   G_.s = ((postavC += 1) * 2.7) % 19;
   G_.m = m.kl[5] / 0.95;
-  G_.hyb = (f, a, r, d = 0) => pozaDej(m, 0, f, a, r, d, G_.s);
+  G_.hyb = (f, a, r, d = 0, ge) => pozaDej(m, 0, f, a, r, d, G_.s, ge);
   G_.hyb(0, 0, 0);
   return G_;
 }

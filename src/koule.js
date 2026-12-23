@@ -158,6 +158,8 @@ function padKrok(dt) {
   drz('Space', B(0) > 0.5);
   drz('ShiftLeft', B(5) > 0.5);
   drz('KeyH', B(4) > 0.5);
+  // křížek: mávnout, na pivko, zahrát si, pojď se mnou
+  [12, 15, 13, 14].forEach((b, i) => H[b] && gesto(i));
   if (H[3]) akce();
   if (H[1]) navrat();
   if (H[2] && hra?.au) radio();

@@ -275,7 +275,7 @@ function pesPostav(ruce) {
     vz = h.vys > 0.08,
     y = h.v < 0.3 && !h.akt ? uhel(h.cr + h.co - h.pr) : 0;
   h.oth = (h.oth || 0) + ((Math.abs(y) < 2 ? clamp(y, -1, 1) : 0) - (h.oth || 0)) * 0.12;
-  pan.hyb(h.faze, ruce || (vz && !h.pel ? 5 : h.pa), hlava(h.pb, h.oth), Math.sin(h.dech * 1.7));
+  pan.hyb(h.faze, ruce || (vz && !h.pel ? 5 : h.pa), hlava(h.pb, h.oth), Math.sin(h.dech * 1.7), h.ge);
   pan.position.set(
     h.px,
     vyska(h.px, h.pz) +
