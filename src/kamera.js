@@ -202,6 +202,14 @@ function pruhled(x, y, z, a, b, c, prisne) {
   const L = Math.hypot(a - x, b - y, c - z),
     n = Math.max(1, Math.ceil(L / 0.35));
   let venku = 0;
+  if (!prisne && hra && L > 0.5) {
+    const e = (a - x) / L,
+      f = (c - z) / L;
+    for (const [X, Z] of stozary) {
+      const d = (X - x) * e + (Z - z) * f;
+      if (d > 0.6 && d < L + 0.4 && d > L - 1.8 && Math.abs((X - x) * f - (Z - z) * e) < 0.24) return [d - 0.4, 1];
+    }
+  }
   for (let i = 1; i <= n; i++) {
     const t = i / n,
       X = x + (a - x) * t,

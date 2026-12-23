@@ -94,6 +94,7 @@ function mobiliar() {
               [0, 1, -1, 1.7, -1.7].some(k => plM[ix(x + k, z) + 3] > 20 || plM[ix(x, z + k) + 3] > 20) ||
               D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
             o = dn ? oD : o0;
+          stozary.push([x, z]);
           lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn]);
           dil(o, 'v', Z < -100 ? '#3f7f82' : '#8b9193', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
           dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);

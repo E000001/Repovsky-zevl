@@ -614,7 +614,20 @@ function domy(tex) {
       const v = [];
       for (let i = 0; i < ex.length; i += 3) v.push([ex[i], ex[i + 1], ex[i + 2]]);
       roof(...v);
-      if (S > 70) komin(mx + 1, hr + 0.1, mz);
+      // komín do největšího trojúhelníku u nejvyššího bodu, ať nestojí mimo střechu
+      if (S > 70) {
+        let m = null;
+        for (let i = 0; i < v.length; i += 3) {
+          const T = v.slice(i, i + 3),
+            h = T.reduce((a, b) => (b[1] > a[1] ? b : a)),
+            pl = Math.abs((T[1][0] - T[0][0]) * (T[2][2] - T[0][2]) - (T[2][0] - T[0][0]) * (T[1][2] - T[0][2])),
+            q = h[1] * 4 + Math.min(pl, 40) * 0.1;
+          if (!m || q > m[0]) m = [q, h, T];
+        }
+        const [, h, T] = m,
+          [x, y, z] = [0, 1, 2].map(j => h[j] * 0.7 + (T[0][j] + T[1][j] + T[2][j]) * 0.1);
+        komin(x, y + 0.6, z);
+      }
     } else {
       for (const f of THREE.ShapeUtils.triangulateShape(P, [])) roof(...f.map(i => [P[i].x, ok, P[i].y]));
       for (let i = 0; i < L; i++) {
@@ -637,7 +650,14 @@ function domy(tex) {
               .setPosition((a.x + q.x) / 2, ok + 0.08, (a.y + q.y) / 2),
           );
       }
-      if (S > 70 && !vel) komin(mx + 1.5, ok + 0.5, mz);
+      if (S > 70 && !vel) {
+        // těžiště největšího trojúhelníku půdorysu leží vždy na střeše
+        const T = THREE.ShapeUtils.triangulateShape(P, [])
+          .map(f => f.map(i => P[i]))
+          .map(f => [Math.abs((f[1].x - f[0].x) * (f[2].y - f[0].y) - (f[2].x - f[0].x) * (f[1].y - f[0].y)), f])
+          .reduce((a, b) => (b[0] > a[0] ? b : a))[1];
+        komin((T[0].x + T[1].x + T[2].x) / 3, ok + 0.5, (T[0].y + T[1].y + T[2].y) / 3);
+      }
     }
     // stěny líc ven, jinak se na nich ve stínu dělá šum
     const uv = (x, z) => {

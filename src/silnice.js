@@ -157,6 +157,7 @@ function sloupy(o) {
       if (!be) dil(o, 'k', '#9b9285', 0.16, 0.6, 0, 0.16, 1.5, 0.18, M);
       dil(o, 'k', b, 0, 7.45, 0, 0.1, 0.1, 1.5, M);
       vse.push([x, z]);
+      stozary.push([x, z]);
       return [-0.65, 0, 0.65].map(u => {
         dil(o, OSM, '#3a2a24', 0, u ? 7.58 : 7.86, u, 0.05, 0.16, 0.05, M);
         return new THREE.Vector3(0, u ? 7.66 : 7.94, u).applyMatrix4(M);

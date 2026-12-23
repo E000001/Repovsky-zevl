@@ -69,3 +69,6 @@ let navrh = true,
 const skup = {},
   znac = {};
 const barva = (h, l = 1) => new THREE.Color(h).multiplyScalar(l);
+
+// sloupy lamp a vedení; kamera se jim vyhne, když by stály těsně před ní
+const stozary = [];
