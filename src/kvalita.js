@@ -446,6 +446,7 @@ function kvKrok(dt) {
   auta.forEach(auto);
   (hra ? stoji : parkuje).forEach(auto);
   if (hra?.au) auto(hra.au);
+  if (hraciL.length) hraciStiny(auto, F, K.stat);
   for (const [m, N, D_] of lidN) {
     let n = 0,
       d = 0;

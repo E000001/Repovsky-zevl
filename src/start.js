@@ -112,7 +112,6 @@ async function start() {
   document.body.classList.remove('nacita');
   requestAnimationFrame(snimek);
   performance.mark('hotovo');
-  sitStart();
   window.sim = {
     pauzaDej,
     avatarMuj,
@@ -287,8 +286,21 @@ async function start() {
     strecha,
     padKrok,
     prejezd: () => bod(cesty.s3, PREJ),
+    sit,
+    avatarZmena,
+    sitPole,
+    sitPosli,
+    sitNa,
+    sitKrok,
+    hraciKrok,
+    hraciPrenes,
+    hraciRekni,
+    get hraciL() {
+      return hraciL;
+    },
     mistoAuta,
   };
+  sitStart();
   if (location.hash == '#hra') hraStart();
 }
 start().catch(e => {

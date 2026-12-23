@@ -42,7 +42,6 @@
   "radnice",
   "hud",
   "zvuk",
-  "avatar",
   "ws",
   "sit",
   "hlas",
@@ -50,6 +49,8 @@
   "listi",
   "kvalita",
   "obrazovka",
+  "avatar",
+  "hraci",
   "smycka",
   "start"
 ]

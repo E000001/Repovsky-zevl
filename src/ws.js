@@ -2,6 +2,63 @@
 // Vrací objekt se stejnými voláními, jako má místnost na claude.ai, nebo null. Kód party je v adrese: #parta=kód.
 // Ven jdou stavy jako {p:{pole}}, zprávy {e:[téma,data]} a hlas binárně: [délka hlavičky][hlavička JSON][zvuk].
 const wsDuvod = { 4001: 'Parta je plná', 4003: 'Kód party neplatí' };
+let wsKonec = '', // proč to nejde
+  wsServer = 0; // 1 = na téhle adrese server je
+const wsZde = () => /^https?:$/.test(location.protocol) && !/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname);
+// bez kódu se jen zjistí, jestli tu server je, aby šlo kód zadat
+async function wsHledej() {
+  if (!wsZde()) return;
+  if (!wsKod()) {
+    const o = await fetch('/ws').catch(() => null);
+    if (o?.status != 426) return;
+  }
+  wsServer = 1;
+  hraciStav();
+}
+function wsPanel() {
+  const P = $('parta'),
+    je = sit.stav == 'je',
+    druh = !wsServer ? '' : je ? 'je' : sit.stav == 'ne' || wsKonec == wsDuvod[4003] ? 'ne' : '';
+  P.hidden = !druh;
+  if (P.dataset.d === druh) return;
+  P.dataset.d = druh;
+  P.replaceChildren();
+  const b = document.createElement('button');
+  if (je) {
+    b.textContent = 'Zkopírovat pozvánku';
+    b.onclick = async () => {
+      const u = location.origin + location.pathname + '#parta=' + wsKod();
+      try {
+        await navigator.clipboard.writeText(u);
+        b.textContent = 'Zkopírováno';
+      } catch {
+        b.textContent = u;
+      }
+    };
+    P.append(b);
+  } else if (druh) {
+    const i = document.createElement('input'),
+      f = document.createElement('form'),
+      dej = () => {
+        const k = i.value.trim().toLowerCase();
+        if (!/^[a-z0-9-]{8,40}$/.test(k)) return i.focus();
+        location.hash = 'parta=' + k;
+        location.reload();
+      };
+    i.placeholder = 'Kód party';
+    i.setAttribute('aria-label', 'Kód party');
+    i.maxLength = 40;
+    i.autocapitalize = 'none';
+    b.textContent = 'Připojit';
+    f.style.cssText = 'display:contents';
+    f.onsubmit = e => {
+      e.preventDefault();
+      dej();
+    };
+    f.append(i, b);
+    P.append(f);
+  }
+}
 function wsKod() {
   const m = /(?:^|[#&])parta=([a-z0-9-]{8,40})(?:&|$)/.exec(location.hash);
   if (m) sklad.pis('parta', { k: m[1] });
@@ -24,8 +81,7 @@ function mistnostWS() {
     je = false,
     pokus = 0,
     slysel = 0,
-    ceka = null,
-    konec = null;
+    ceka = null;
   const peer = (id, presence, sam) =>
       Object.freeze({
         peer: id,
@@ -69,6 +125,7 @@ function mistnostWS() {
       H.set(ja, peer(ja, { ...moje }, true));
       for (const [id, s] of d.h) H.set(id, peer(id, objekt(s) ? s : {}, false));
       pokus = 0;
+      wsKonec = '';
       ceka = null;
       // po výpadku znovu celý můj stav
       if (Object.keys(moje).length) w.send(JSON.stringify({ p: moje }));
@@ -110,12 +167,14 @@ function mistnostWS() {
     s.onclose = e => {
       if (s !== w) return;
       spojeni(false);
-      konec = wsDuvod[e.code] || null;
+      wsKonec = wsDuvod[e.code] || '';
       // špatný kód nemá smysl zkoušet znovu
       if (e.code == 4003) {
         sklad.pis('parta', {});
-        return;
+        history.replaceState(null, '', location.pathname);
+        return hraciStav();
       }
+      hraciStav();
       setTimeout(spoj, (e.code == 4001 ? 15000 : Math.min(15000, 800 * 2 ** pokus++)) * (0.8 + Math.random() * 0.4));
     };
   }
@@ -171,6 +230,5 @@ function mistnostWS() {
     connected: () => je,
     peers: () => [...H.values()],
     bin: true,
-    duvod: () => konec,
   };
 }

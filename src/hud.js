@@ -64,14 +64,14 @@ function hraHud(dt = 0, X = 0, Z = 0) {
             ? 'Cesta, ' + Math.round(h.nav.d[uzelR(X, Z)] / 10) * 10 + ' m'
             : m?.z
               ? m.z.stav
-            : m
-              ? UKOLY[m.i][0] +
-                (m.C.length > 1 ? ' ' + Math.min(m.f + 1, m.C.length) + '/' + m.C.length : '') +
-                ', ' +
-                (z > 950 ? (z / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(z / 10) * 10 + ' m')
-              : h.prom > 0.05
-                ? PROM()
-                : '',
+              : m
+                ? UKOLY[m.i][0] +
+                  (m.C.length > 1 ? ' ' + Math.min(m.f + 1, m.C.length) + '/' + m.C.length : '') +
+                  ', ' +
+                  (z > 950 ? (z / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(z / 10) * 10 + ' m')
+                : h.prom > 0.05
+                  ? PROM()
+                  : '',
   );
   txt('hcas', m ? (m.cas ? mmss(m.cas - m.t) : mmss(m.t)) : '');
   $('hcas').classList.toggle('malo', !!m?.cas && m.cas - m.t < 10);
@@ -179,6 +179,7 @@ function mapka(X, Z) {
     x.fillText('S', Math.max(16, Math.min(w - 16, n[0])), Math.max(18, Math.min(w - 18, n[1])));
   }
   mapaSvet(x, na, te, w);
+  if (sit.hraci.size) hraciMapa(x, na, te, w);
   if (h.cil) {
     const q = na(...h.cil),
       r = 30,
