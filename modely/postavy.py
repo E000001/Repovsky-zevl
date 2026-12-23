@@ -1,6 +1,7 @@
 # Postavy z dat MakeHuman (CC0): tělo podle věku a pohlaví, oblečení, vlasy, boty -> zmenšená síť + jedna textura na typ.
-# python postavy.py <data> <data> <výstup> <složka s node_modules/meshoptimizer> [typ,typ]
-# <data> = usr/share/makehuman/data z balíčku makehuman-data_1.1.1-1_all.deb (archive.ubuntu.com, pool/universe/m/makehuman)
+# python postavy.py <data 1.3.2> <data 1.1.1> <výstup> <složka s node_modules/meshoptimizer> [typ,typ]
+# <data 1.3.2> = makehuman/data z balíčku makehuman 1.3.2 na PyPI (jen targets.npz, tvary těl)
+# <data 1.1.1> = usr/share/makehuman/data z makehuman-data_1.1.1-1_all.deb (archive.ubuntu.com, pool/universe/m/makehuman)
 import sys,json,re,os,subprocess
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageFont
@@ -10,7 +11,7 @@ TYP={0:dict(p='male',v=.0,sat='male_casualsuit06',boty='shoes02',vlas='short02',
  1:dict(p='female',v=0,sat='female_elegantsuit01',boty='shoes03',vlas='long01',cil={'head/head-oval':.5,'nose/nose-hump-decr':.5,'chin/chin-width-decr':.4},kuze='young_lightskinned_female_diffuse',tri=(5200,3200)),
  2:dict(p='male',v=.55,sat='male_casualsuit05',boty='shoes04',vlas='short04',kuze='middleage_lightskinned_male_diffuse',cepice=1,vaha=.25,cil={'nose/nose-scale-vert-incr':.3,'chin/chin-prominent-incr':.3},tri=(5200,3200)),
  3:dict(p='female',v=.35,sat='female_casualsuit01',boty='shoes06',vlas='ponytail01',kuze='middleage_lightskinned_female_diffuse',batoh=1,cil={'head/head-oval':.6,'nose/nose-scale-horiz-decr':.3},tri=(5200,3200)),
- 4:dict(p='male',v=.1,sat='male_casualsuit01',boty='shoes05',vlas='short02',kuze='young_lightskinned_male_diffuse2',cil={'head/head-rectangular':.3,'chin/chin-jaw-drop-decr':.3},tri=(9500,4500)),
+ 4:dict(p='male',v=.1,sat='male_casualsuit01',boty='shoes05',zahyby=1,vlas='short01',kuze='young_lightskinned_male_diffuse2',cil={'head/head-rectangular':.3,'chin/chin-jaw-drop-decr':.3},tri=(9500,4500)),
  5:dict(p='male',v=1,sat='male_casualsuit03',boty='shoes01',vlas='short04',vaha=.2,cil={'nose/nose-scale-depth-incr':.3,'head/head-rectangular':.4},kuze='old_lightskinned_male_diffuse',tri=(5200,3200)),
  10:dict(p='male',v=-1,sat='male_casualsuit04',boty='shoes05',vlas='short02',kuze='young_lightskinned_male_diffuse',tri=(4200,2600)),
  6:dict(p='male',v=.3,sat='male_worksuit01',boty='shoes04',vlas='short01',kuze='middleage_lightskinned_male_diffuse2',cepice=2,sval=.3,cil={'nose/nose-hump-incr':.4,'head/head-square':.4},tri=(5200,3200)),
@@ -19,9 +20,9 @@ TYP={0:dict(p='male',v=.0,sat='male_casualsuit06',boty='shoes02',vlas='short02',
  9:dict(p='male',v=.5,sat='male_casualsuit02',boty='shoes02',vlas='short02',kuze='middleage_lightskinned_male_diffuse2',vaha=.75,cil={'head/head-round':.6,'neck/neck-double-incr':.4,'nose/nose-volume-incr':.4},tri=(5200,3200)),
  11:dict(p='female',v=-1,sat='female_casualsuit01',boty='shoes06',vlas='ponytail01',kuze='young_lightskinned_female_diffuse',tri=(4200,2600))}
 if len(sys.argv)>5:TYP={k:v for k,v in TYP.items() if str(k) in sys.argv[5].split(',')}
-Z=np.load(SRC+'/3dobjs/base.npz');V0=Z['coord'].astype(float);UV0=Z['texco'].astype(float);F0=Z['fvert'].astype(int);FU=Z['fuvs'].astype(int)
-jmg=Z['fgstr'].tobytes().decode();gi=[*Z['fgidx'],len(jmg)];FG=np.array([jmg[a:b] for a,b in zip(gi,gi[1:])])[Z['group']];CILE=np.load(SRC+'/targets.npz',allow_pickle=True)
-W=json.load(open(SRC+'/rigs/default_weights.mhw'))['weights'];S=json.load(open(SRC+'/rigs/default.mhskel'))
+Z=np.load(DEB+'/3dobjs/base.npz');V0=Z['coord'].astype(float);UV0=Z['texco'].astype(float);F0=Z['fvert'].astype(int);FU=Z['fuvs'].astype(int)
+jmg=Z['fgstr'].tobytes().decode();gi=[*Z['fgidx'],len(jmg)];FG=np.array([jmg[a:b] for a,b in zip(gi,gi[1:])])[Z['group']];CILE=np.load(SRC+'/targets.npz',allow_pickle=True)   # z 1.3.2, licence CC0 je zapsaná uvnitř souboru
+W=json.load(open(DEB+'/rigs/default_weights.mhw'))['weights'];S=json.load(open(DEB+'/rigs/default.mhskel'))
 R={}
 def kam(b):
     s=1 if b.endswith('.L') else 2
@@ -98,7 +99,7 @@ def postav(typ,c):
     sat=oblek(B,'clothes',c['sat']);bo=oblek(B,'clothes',c['boty']);vl=oblek(B,'hair',c['vlas'])
     try:ob=oblek(B,'eyebrows',c.get('oboci','eyebrow001'))
     except Exception as e:ob=None
-    at=Image.new('RGBA',AT,(128,128,128,255));C=[]   # části: v,uv(px),f,fu,w,mt
+    oblmt=None;at=Image.new('RGBA',AT,(128,128,128,255));C=[]   # části: v,uv(px),f,fu,w,mt
     jm=lambda n:np.array([B[i] for i in S['joints'][n]]).mean(0)
     def vloz(o,rect,mt,maska=None,uprav=None,okraj=8):
         F,U=o['f'],o['fu']
@@ -107,6 +108,7 @@ def postav(typ,c):
         if uprav:im=uprav(im,F,U,uv)
         W_,H_=im.size;k=im.crop((int(lo[0]*W_),int(lo[1]*H_),int(hi[0]*W_),int(hi[1]*H_)))
         x,y,w,h=rect;k=k.resize((w,h),Image.LANCZOS)
+        if c.get('zahyby') and mt is oblmt:nm=Image.open(o['tex'].replace('_diffuse','_normal')).convert('RGB').resize((W_,H_)).crop((int(lo[0]*W_),int(lo[1]*H_),int(hi[0]*W_),int(hi[1]*H_))).resize((w,h),Image.LANCZOS);nm=np.asarray(nm).copy();nm[:,:,1]=255-nm[:,:,1];q=Image.new('RGB',AT,(128,128,255));q.paste(Image.fromarray(nm),(x,y));q.resize((1024,512),Image.LANCZOS).save(f'{OUT}/t{typ}n.webp',quality=88,method=5)
         at.paste(k,(x,y));p=(uv-lo)/(hi-lo)*[w-1,h-1]+[x+.5,y+.5];C.append(dict(v=o['v'],uv=p,f=F,fu=U,w=o['w'],mt=np.broadcast_to(mt,len(p)).astype(float)))
     # --- oblečení: horní díl a kalhoty přebarvitelné
     # díly poznáme podle švů ve střihu (ostrovy textury) a podle spojených částí sítě
@@ -137,7 +139,7 @@ def postav(typ,c):
         ao=c_ao(c['sat'],(W_,H_));L=a@[.3,.59,.11]
         if '_casualsuit0' in c['sat'] and c['sat'][-1] in '1246' and c['sat']!='male_casualsuit01':   # triko bez potisku: rovná látka s vlastními měkkými záhyby
             from scipy.ndimage import gaussian_filter as gf
-            rg=np.random.default_rng(typ+5);ob_=np.zeros((H_,W_),bool);ob_[:int(H_*.42)]=1;ob_[:int(H_*.97),int(W_*.735):]=1;sm=lambda a,b:(lambda q:q/q.std())(gf(rg.standard_normal((H_,W_)),(a*H_,b*W_)));L=np.where(ob_,110+3.2*sm(.006,.03)+3.*sm(.02,.012)+1.0*sm(.0012,.0012),L)
+            rg=np.random.default_rng(typ+5);ob_=np.zeros((H_,W_),bool);ob_[:int(H_*.42)]=1;ob_[:int(H_*.97),int(W_*.735):]=1;sm=lambda a,b:(lambda q:q/q.std())(gf(rg.standard_normal((H_,W_)),(a*H_,b*W_)));L=np.where(ob_,110+1.3*sm(.05,.05)+1.8*sm(.035,.010)+.7*sm(.0009,.0009),L)
             p_=f"{DEB}/clothes/{c['sat']}/{c['sat']}_ao.png";ao=np.where(ob_,.35+.65*np.asarray(Image.open(p_).convert('L').resize((W_,H_)))/255. if os.path.exists(p_) else 1.,ao)
         out=np.full_like(a,158.);vse=np.zeros((H_,W_),bool)
         for m in(1,2,7):
@@ -150,7 +152,7 @@ def postav(typ,c):
         if c.get('dres'):
             q=Image.fromarray(np.clip(out,0,255).astype('uint8'));d=ImageDraw.Draw(q);d.text((int(W_*.165),int(H_*.19)),c['dres'],font=ImageFont.truetype(PISMO,int(H_*.15)),fill=(252,252,252),anchor='mm');out=np.asarray(q).astype(float)
         return Image.fromarray(np.dstack([np.clip(out,0,255),np.full((H_,W_),255)]).astype('uint8'),'RGBA')
-    vloz(sat,(0,0,1024,1024),mt,uprav=seda);C[-1]['su']=sukne
+    oblmt=mt;vloz(sat,(0,0,1024,1024),mt,uprav=seda);C[-1]['su']=sukne
     # --- tělo: hlava a krk, ruce (a holé paže u trička)
     Bp=B.copy()
     for n,sg in(('L',1),('R',-1)):
@@ -169,15 +171,24 @@ def postav(typ,c):
     from scipy.spatial import cKDTree
     hv=np.unique(F0[(FG=='body')&(R['head',0][F0].mean(1)>.5)]);oy=B[np.unique(F0[FG=='helper-l-eye'])].mean(0)[1];st=np.array([0,oy+.3,B[hv,2].mean()-.1])
     dd=cKDTree(np.r_[vl['v'],vl['v'][vl['f']].mean(1)]).query(B[hv])[0];kk=np.clip((.42-dd)/.2,0,1)*np.clip((B[hv,1]-oy-.35)/.35,0,1)*np.clip((st[2]+.75-B[hv,2])/.4,.25,1);sm_=B[hv]-st;Bp[hv]=Bp[hv]-sm_/np.linalg.norm(sm_,axis=1)[:,None]*kk[:,None]*.17
+    dvl=np.full(len(B),9.);dvl[hv]=dd
     zak=set(sat['sm'])|set(bo['sm']);bf=FG=='body';dl=np.array([all(i in zak for i in f) for f in F0])
+    if lem>-99:
+        for n,sg in(('L',1),('R',-1)):
+            u_,k_=jm(f'upperleg01.{n}____head'),jm(f'lowerleg01.{n}____head');q=(R['leg',1 if sg>0 else 2]+R['shin',1 if sg>0 else 2]>.3)&(B[:,1]>lem-.8);t=((u_[1]-B[q,1])/(u_[1]-k_[1]))[:,None];os_=u_+(k_-u_)*t;kk=.16*np.clip((B[q,1]-lem+.8)/.8,0,1)[:,None];Bp[q]-=(Bp[q]-os_)*kk*[1,0,1]
     T=dict(v=Bp,f=F0,fu=FU,uv=UV0,w=R,tex=DEB+'/skins/textures/'+c['kuze']+'.png')
     if not os.path.exists(T['tex']):T['tex']=[os.path.join(r,q) for r,_,s in os.walk(DEB+'/skins') for q in s if q==c['kuze']+'.png'][0]
     hl=(R['head',0]+R['neck',0])[F0].mean(1)>.35;x0=UV0[FU][:,:,0].mean(1);hlu=hl&(x0>.6)
     # vnitřek úst a jazyk pryč: ostatní ostrovy hlavy se nepoužijí
-    ton=lambda im,F,U,uv:Image.fromarray(np.clip(np.asarray(im.convert('RGB'))*np.array(c.get('ton',(1,1,1))),0,255).astype('uint8')).convert('RGBA')
+    def ton(im,F,U,uv):   # barva pleti a stín pod vlasy, ať hranice účesu není ostrá
+        W_,H_=im.size;q=Image.new('L',(W_,H_));d=ImageDraw.Draw(q);b=np.clip(1-dvl/.42,0,1)*np.clip((B[:,1]-oy+.9)/.5,0,1)
+        for f,u in zip(F,U):
+            t=b[f].mean()
+            if t>.02:d.polygon([tuple(uv[j]*[W_,H_]) for j in u],fill=int(255*t))
+        k=1-.62*np.asarray(q.filter(ImageFilter.GaussianBlur(W_/170))).astype(float)/255;a=np.asarray(im.convert('RGB'))*np.array(c.get('ton',(1,1,1)))*np.dstack([k**.8,k,k**1.1]);return Image.fromarray(np.clip(a,0,255).astype('uint8')).convert('RGBA')
     vloz(T,(1024,0,512,768),3,bf&~dl&hlu,ton)
     ost=bf&~dl&~hlu&~(hl&(UV0[FU][:,:,0].mean(1)<.12))&~((R['head',0][F0].mean(1)>.5)&(UV0[FU][:,:,1].mean(1)<.45))
-    if lem>-99:ost&=~((B[F0][:,:,1].min(1)>lem)&(B[F0][:,:,1].max(1)<boky+1.5)&(np.abs(B[F0][:,:,0]).max(1)<2.2))
+    if lem>-99:ost&=~((B[F0][:,:,1].min(1)>lem+1.6)&(B[F0][:,:,1].max(1)<boky+1.5)&(np.abs(B[F0][:,:,0]).max(1)<2.2))
     def podle_tvare(im,F,U,uv):   # paže a nohy ladí s barvou obličeje
         a=np.asarray(im.convert('RGB')).astype(float);H_,W_=a.shape[:2];b=lambda m:np.median(a[np.clip(((1-UV0[FU[m],1])*H_).ravel().astype(int),0,H_-1),np.clip((UV0[FU[m],0]*W_).ravel().astype(int),0,W_-1)],0);k=b(bf&hlu&~dl)*c.get('ton',(1,1,1))/b(ost);return Image.fromarray(np.clip(a*(1+(k-1)*.8),0,255).astype('uint8')).convert('RGBA')
     if ost.any():
@@ -194,7 +205,7 @@ def postav(typ,c):
     oci=B[np.unique(F0[FG=='helper-l-eye'])].mean(0)
     if c.get('cepice'):m=V['v'][V['f']][:,:,1].max(1)<oci[1]+.42
     def sv(im,F,U,uv):
-        a=np.asarray(im).astype(float);L=a[:,:,:3]@[.3,.59,.11];q=a[:,:,3]>120;st=np.median(L[q]);k=np.clip(.55+(L-st)/max(20,L[q].std()*2.4)*.22,.1,1)*255
+        a=np.asarray(im).astype(float);L=a[:,:,:3]@[.3,.59,.11];q=a[:,:,3]>120;st=np.median(L[q]);k=np.clip(.55+(L-st)/max(20,L[q].std()*2.4)*.30,.1,1)*255
         k=np.where(a[:,:,3]>8,k,.45*255);return Image.fromarray(np.dstack([k,k,k,a[:,:,3]]).astype('uint8'),'RGBA')
     if m is None or m.any():vloz(V,(1536,0,512,512),4,m,sv)
     vloz(bo,(1536,512,256,256),5,None if 'elegant' in c['sat'] and c['p']=='female' else bo['v'][bo['f']][:,:,1].max(1)<jm('foot.L____head')[1]+.35)
@@ -261,18 +272,26 @@ def postav(typ,c):
             w=sum(q['w'].get((k,s),0) for k in('arm','fore','hand'))+.22*q['w'].get(('clav',s),0)
             if np.isscalar(w):continue
             w=np.clip(w,0,1);sg=1 if s==1 else -1;t=-w*a*sg;p=q['v']-r;c_,s_=np.cos(t),np.sin(t);q['v']=np.c_[c_*p[:,0]-s_*p[:,1],s_*p[:,0]+c_*p[:,1],p[:,2]]+r
-        loket=ot3(l,r,-a*(1 if s==1 else -1));zap=ot3(z,r,-a*(1 if s==1 else -1));osa_=zap-loket;Lp=np.linalg.norm(osa_);osa_/=Lp
+        loket=ot3(l,r,-a*(1 if s==1 else -1));zap=ot3(z,r,-a*(1 if s==1 else -1));
+        # paže svisle, loket jen lehce pokrčený: otočení v rovině předozadní
+        ot_x=lambda p,o,t:(lambda q,t:np.c_[q[:,0],q[:,2]*np.sin(t)+q[:,1]*np.cos(t),q[:,2]*np.cos(t)-q[:,1]*np.sin(t)]+o)(p-o,np.broadcast_to(t,len(p)));uhel=lambda a_,b_:np.arctan2(b_[2]-a_[2],a_[1]-b_[1])
+        t1=-.03-uhel(r,loket)
+        for q in C:
+            w=np.clip(sum(np.broadcast_to(q['w'].get((k,s),0),len(q['v'])) for k in('arm','fore','hand')),0,1);q['v']=ot_x(q['v'],r,w*t1)
+        loket,zap=ot_x(loket[None],r,t1)[0],ot_x(zap[None],r,t1)[0];t2=.15-uhel(loket,zap)
+        for q in C:
+            w=np.clip(sum(np.broadcast_to(q['w'].get((k,s),0),len(q['v'])) for k in('fore','hand')),0,1);q['v']=ot_x(q['v'],loket,w*t2)
+        zap=ot_x(zap[None],loket,t2)[0]
+        osa_=zap-loket;Lp=np.linalg.norm(osa_);osa_/=Lp
         def krut(p,w,t):
             p=p-loket;t=(w*t)[:,None];return p*np.cos(t)+np.cross(osa_,p)*np.sin(t)+osa_*(p@osa_)[:,None]*(1-np.cos(t))+loket
-        pal=ot3(klic(jm(f'finger1-3.{n}____tail'),s),r,-a*(1 if s==1 else -1))[None];uh=max((-1,1),key=lambda q:krut(pal,np.ones(1),q*.9)[0,2])*(.38 if not dite else .3)
+        pal=ot_x(ot_x(ot3(klic(jm(f'finger1-3.{n}____tail'),s),r,-a*(1 if s==1 else -1))[None],r,t1),loket,t2);uh=max((-1,1),key=lambda q:krut(pal,np.ones(1),q*.9)[0,2])*(.38 if not dite else .3)
         for q in C:
             w=sum(np.broadcast_to(q['w'].get((k,s),0),len(q['v'])) for k in('fore','hand'))
             if not np.any(w):continue
             q['v']=krut(q['v'],np.clip(w,0,1)*np.clip(((q['v']-loket)@osa_)/Lp,0,1),uh)
         if s==1:
-            def bod(p):
-                p=p-r;t=-a;return np.array([np.cos(t)*p[0]-np.sin(t)*p[1],np.sin(t)*p[0]+np.cos(t)*p[1],p[2]])+r
-            KL=[bod(l),r]
+            KL=[loket,r]
     y0=min(q['v'][:,1].min() for q in C[:1]+C);y1=B[:13380,1].max();vyska=1.78 if c['p']=='male' or dite else 1.68;k=vyska/(y1-y0)
     P=lambda p:[float((p[2])*k),float((p[1]-y0)*k)]
     stred=jm('upperleg01.L____head')[2]
@@ -282,14 +301,14 @@ def postav(typ,c):
     VV=[];II=[];o=0
     for q in C:
         g=lambda n:sum((q['w'].get((n,s),0) for s in(0,1,2)));N=len(q['v']);z=lambda a:np.broadcast_to(a,N).astype(float)
-        su_=np.asarray(q.get('su',np.zeros(N)));noha=z(g('leg'))+z(g('shin'))+z(g('foot'));hol=(z(g('shin'))+z(g('foot')))*(1-su_);ch=z(g('foot'));hlv=z(g('head'))+.5*z(g('neck'));paz=z(g('arm'))+z(g('fore'))+z(g('hand'));pre=z(g('fore'))+z(g('hand'));
+        su_=np.asarray(q.get('su',np.zeros(N)));noha=np.where(su_>0,np.clip((boky+.4-q['v'][:,1])/1.9,0,1),z(g('leg'))+z(g('shin'))+z(g('foot')));hol=(z(g('shin'))+z(g('foot')))*(1-su_)*(np.clip((lem+.1-q['v'][:,1])/.9,0,1) if lem>-99 and q['mt'][0]==3 else 1);ch=z(g('foot'));hlv=z(g('head'))+.5*z(g('neck'));paz=z(g('arm'))+z(g('fore'))+z(g('hand'));pre=z(g('fore'))+z(g('hand'));
         A=np.c_[(q['v'][:,2]-stred)*k,(q['v'][:,1]-y0)*k,-q['v'][:,0]*k,noha,hol,ch,hlv,paz,pre,q.get('su',np.zeros(N))]
         kl_=q['f'].astype(np.int64)*10**6+q['fu'];u,iv=np.unique(kl_,return_inverse=True);iv=iv.reshape(-1,4);a=u//10**6;b=u%10**6
         # hladké normály podle polohy
         f=q['f'];n=np.zeros((N,3));p=A[:,:3];e=np.cross(p[f[:,2]]-p[f[:,0]],p[f[:,3]]-p[f[:,1]]);[np.add.at(n,f[:,i],e) for i in range(4)];n/=np.linalg.norm(n,axis=1)[:,None]+1e-12
         VV.append(np.c_[A[a],q['uv'][b]/AT,n[a],q['mt'][b]]);t=np.r_[iv[:,[0,1,2]],iv[:,[0,2,3]]];t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])];II.append(t+o);o+=len(u)
     VV=np.concatenate(VV).astype('<f4');II=np.concatenate(II).astype('<u4')
-    b=f'{OUT}/t{typ}';VV.tofile(b+'.v');II.tofile(b+'.i');at=at if typ<6 or typ>9 else at.resize((1024,512),Image.LANCZOS);json.dump(dict(kl=kl,tri=c['tri'],n=len(VV)),open(b+'.json','w'));at.save(b+'.webp',quality=86,alpha_quality=80,method=5);at.convert('RGB').save(b+'_n.jpg')
+    b=f'{OUT}/t{typ}';VV.tofile(b+'.v');II.tofile(b+'.i');at=at.resize((1024,1024 if typ==4 else 512),Image.LANCZOS);json.dump(dict(kl=kl,tri=c['tri'],n=len(VV)),open(b+'.json','w'));at.save(b+'.webp',quality=86,alpha_quality=80,method=5);at.convert('RGB').save(b+'_n.jpg')
     print(typ,'vrcholů',len(VV),'troj',len(II),'klouby',[round(q,2) for q in kl],os.path.getsize(b+'.webp')//1024,'kB')
 _ao={}
 def c_ao(n,s):

@@ -1,5 +1,6 @@
 // ---------- načtení ----------
 const POSTAV_T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; // typy postav z postavy.py
+const VOZY_A = ['', '2', '3', '4', '5']; // atlasy vozidel z vozy_typy.py
 async function stahni() {
   const f = [
       'data.json',
@@ -10,13 +11,9 @@ async function stahni() {
       'o11.jpg',
       'postavy.json',
       'vozy.json',
-      'vozy.webp',
-      'vozy_m.webp',
       ...POSTAV_T.map(t => 't' + t + '.webp'),
-      'vozy2.webp',
-      'vozy2_m.webp',
-      'vozy3.webp',
-      'vozy3_m.webp',
+      't4n.webp', // záhyby hráčova oblečení
+      ...VOZY_A.flatMap(a => ['vozy' + a + '.webp', 'vozy' + a + '_m.webp']),
     ],
     CELKEM = 13.2e6;
   let mam = 0;
@@ -54,16 +51,21 @@ async function stahni() {
     t.needsUpdate = true;
     return t;
   };
-  const po = {};
-  await Promise.all(POSTAV_T.map(async (t, i) => (po[t] = await kr(b[10 + i]))));
+  const dej = n => b[f.indexOf(n)],
+    po = {};
+  await Promise.all(POSTAV_T.map(async t => (po[t] = await kr(dej('t' + t + '.webp')))));
+  po['4n'] = await kr(dej('t4n.webp'), 1);
   const bin = async x => new Blob([Uint8Array.from(atob(JSON.parse(await x.text())), c => c.charCodeAt(0))]);
   await postavyNacti(await bin(b[6]), po);
-  const vz = b.slice(10 + POSTAV_T.length);
-  await vozyNacti(
-    await bin(b[7]),
-    { '': await kr(b[8]), 2: await kr(vz[0]), 3: await kr(vz[2]) },
-    { '': await kr(b[9], 1), 2: await kr(vz[1], 1), 3: await kr(vz[3], 1) },
+  const vt = {},
+    vm = {};
+  await Promise.all(
+    VOZY_A.map(async a => {
+      vt[a] = await kr(dej('vozy' + a + '.webp'));
+      vm[a] = await kr(dej('vozy' + a + '_m.webp'), 1);
+    }),
   );
+  await vozyNacti(await bin(b[7]), vt, vm);
   return [JSON.parse(await b[0].text()), tex];
 }
 async function obrTex(x, k) {
