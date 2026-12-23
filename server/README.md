@@ -3,6 +3,7 @@ Jeden Worker vydává soubory z `web/` a předává zprávy mezi hráči (`/ws`)
 
 ## Napojení na GitHub (bez příkazové řádky)
 Cloudflare → Workers & Pages → Create → Import a repository → tento repozitář.
+- Název projektu: `repovsky-zevl` (musí sedět s `server/wrangler.toml`)
 - Build command: `npm ci && npm run build`
 - Deploy command: `npx wrangler@4.177.0 deploy -c server/wrangler.toml`
 - Po prvním nasazení: Settings → Variables and Secrets → přidat Secret `PARTY` = kód party (malá písmena, číslice a pomlčky, 8 až 40 znaků, nedá se uhodnout). Víc part odděl čárkou.
