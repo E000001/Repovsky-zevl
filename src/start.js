@@ -88,6 +88,7 @@ async function start() {
     ukol,
     akce,
     hraKrok,
+    zvukApi,
     kl,
     get hra() {
       return hra;
