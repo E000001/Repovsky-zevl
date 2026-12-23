@@ -205,7 +205,7 @@ const ZAK = {
     },
     get stav() {
       const m = hra.mise;
-      return m.f < 0 ? 'Obědy z Radnice' : `Oběd ${m.f + 1}/4, teplo ${Math.ceil(m.teplo)} %, polévka ${Math.ceil(m.pol)} %`;
+      return m.f < 0 ? 'Obědy z Radnice' : `Teplo ${Math.ceil(m.teplo)}, polévka ${Math.ceil(m.pol)}`;
     },
     rada() {
       const h = hra,
@@ -278,7 +278,7 @@ const ZAK = {
     get stav() {
       const m = hra.mise,
         d = k2(hra.au ? hra.x : hra.px, hra.au ? hra.z : hra.pz, rekv.pes.x, rekv.pes.z);
-      return m.f == 0 ? 'Kde je Bobík?' : m.f == 1 ? 'Štěkot: ' + (d < 12 ? 'je tady!' : d < 30 ? 'blízko' : d < 65 ? 'slabě' : 'nic není slyšet') : 'Bobík ' + (rekv.pes.st == 'auto' ? 'jede s tebou' : 'jde za tebou');
+      return m.f == 0 ? 'Kde je Bobík?' : m.f == 1 ? 'Štěkot: ' + (d < 12 ? 'je tady!' : d < 30 ? 'blízko' : d < 65 ? 'slabě' : 'ticho') : 'Bobík ' + (rekv.pes.st == 'auto' ? 'jede s tebou' : 'jde za tebou');
     },
     rada() {
       const h = hra,
@@ -495,7 +495,7 @@ const ZAK = {
       m.mam = 0;
       m.sk = 0;
       m.al = [];
-      document.body.classList.add('mic');
+      tlSkok('Foť');
       cilNa(...m.V[0], 2.2);
     },
     get smer() {
@@ -503,7 +503,7 @@ const ZAK = {
     },
     get stav() {
       const m = hra.mise;
-      return `Fotky ${m.f + 1}/5: ${MISTA[m.M[m.f]]?.[0]}`;
+      return `Fotky ${m.f + 1}/5`;
     },
     presne() {
       const h = hra,
@@ -553,7 +553,7 @@ const ZAK = {
       m.dr = kl.Space;
     },
     konec() {
-      document.body.classList.remove('mic');
+      tlSkok('Skok');
     },
     pridat: m =>
       '<div class="ka">' +
@@ -579,13 +579,13 @@ const ZAK = {
     },
     get stav() {
       const m = hra.mise;
-      return `Taxi, jízdy ${m.n}` + (m.jede && m.dr == 1 ? `, dort ${Math.ceil(m.poh)} %` : '') + `, ${kc(m.vyd)}`;
+      return `Jízdy ${m.n}` + (m.jede && m.dr == 1 ? `, dort ${Math.ceil(m.poh)} %` : m.vyd ? `, +${kc(m.vyd)}` : '');
     },
     krok(dt, X, Z, m) {
       const h = hra,
         z = TAXI;
       if (m.t > m.cas) {
-        const r = zapisRekord('taxi', m.n);
+        const r = m.n ? zapisRekord('taxi', m.n) : '';
         return hotovo(m, m.n > 4 ? 3 : m.n > 2 ? 2 : m.n ? 1 : 0, 'Směna skončila, jízdy: ' + m.n + '.' + r);
       }
       const stoji_ = Math.abs(h.v) < 2.2 && h.au;
@@ -599,7 +599,7 @@ const ZAK = {
           m.nk = navrh;
           m.uk = 0;
           m.nas = m.t;
-          cilNa(z.M[m.kam][1], z.M[m.kam][2]);
+          cilNa(...z.bod(m.kam));
           m.L = h.nav.d[uzelR(X, Z)];
           m.lim = m.L / 9.5 + 6;
           zv('cil');
@@ -707,6 +707,9 @@ const TAXI = {
     ['k řece', 183, -113, 'Nábřeží'],
   ],
   D: ['„Fofr, ujede mi vlak!“', '„Opatrně, vezu dort.“', '„Ukaž mi, jak se to tu změní.“ (N)'],
+  bod(i) {
+    return graf.N[uzel(this.M[i][1], this.M[i][2])];
+  },
   nove(m) {
     const h = hra,
       X = h.au ? h.x : h.px,
@@ -720,7 +723,7 @@ const TAXI = {
     m.k = m.n % 3;
     m.jede = 0;
     for (const q of ceka) q.visible = false;
-    const [, x, z] = this.M[m.kde];
+    const [x, z] = this.bod(m.kde);
     m.p = kraj(x, z);
     cilNa(x, z);
   },
@@ -834,7 +837,8 @@ function zakKrok(dt, X, Z) {
     const [x, z] = h.cil,
       s = m.kr / 5;
     maj.position.set(x, vyska(x, z) - 0.5, z);
-    maj.scale.set(s, s < 0.2 ? 0.06 : s < 0.6 ? 0.3 : 1, s);
+    // pěší kruh je zdálky vidět jako sloup, zblízka jen nízký u země
+    maj.scale.set(s, s < 0.2 ? 0.06 : s < 0.7 ? clamp((k2(X, Z, x, z) - 9) / 25, 0.07, 1) : 1, s);
   }
 }
 function hotovo(m, hv, t) {

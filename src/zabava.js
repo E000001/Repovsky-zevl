@@ -45,6 +45,11 @@ let zab = null,
   koule_,
   smyk,
   stamgasti = [];
+// popisek dotykového tlačítka mezerníku pěšky
+const tlSkok = t => {
+  const e = document.querySelector('#dot [data-k=Space] .pe');
+  if (e) e.textContent = t;
+};
 const nah = (a, b) => a + Math.random() * (b - a),
   k2 = (x, z, a, b) => Math.hypot(x - a, z - b),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -715,6 +720,7 @@ function zacni(a) {
   const h = hra;
   h.akt = a;
   document.body.classList.toggle('mic', !!a.mic);
+  tlSkok(a.mic ? 'Střela' : 'Skok');
   for (const k in kl) delete kl[k];
 }
 function konecAkt(t) {
@@ -723,6 +729,7 @@ function konecAkt(t) {
   if (!a) return;
   h.akt = null;
   document.body.classList.remove('mic');
+  tlSkok('Skok');
   a.konec?.();
   for (const p of hraci) p.visible = false;
   $('sila').hidden = true;

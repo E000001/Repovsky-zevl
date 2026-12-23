@@ -125,6 +125,9 @@ async function start() {
     pole,
     hodina,
     zaber,
+    TAXI,
+    delky,
+    uzel,
     get mic() {
       return koule_[0];
     },
