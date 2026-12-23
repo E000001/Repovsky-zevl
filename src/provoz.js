@@ -83,12 +83,18 @@ function vidno(x, y, z, l = 5) {
   );
 }
 // je hlavní silnice volná? v obou směrech na dobu, než tam auto dojede
-function volnoHlavni(K, q, smer_) {
+function volnoHlavni(K, q, smer_, trp = 0) {
+  if (K.zab) return false;
   for (const w of auta) {
     const u = w.userData;
     if (w === q || u.t !== K.t || (smer_ && u.dir !== smer_)) continue;
     const d = (K.S - u.s) * u.dir;
-    if (d > -11 - u.l / 2 && d < 9 + u.v * 4.2 && !(u.odb && d > 4)) return false;
+    if (
+      d > -11 - u.l / 2 &&
+      d < 8 + Math.max(u.v, 3) * ((q.userData.l > 6 ? 4.6 : 3.1) - Math.min(1.9, trp * 0.07)) &&
+      !(u.odb && d > 4)
+    )
+      return false;
   }
   if (hra) {
     const X = hra.au ? hra.x : hra.px,
@@ -101,7 +107,9 @@ function volnoHlavni(K, q, smer_) {
   return true;
 }
 // oblouk mezi dvěma silnicemi nebo pruhy
-function oblouk(q, t, dir, s) {
+function oblouk(q, t, dir, s, K, smery) {
+  // křižovatkou projíždí vždy jen jedno auto; smery = pruhy hlavní silnice, které přitom zabere
+  if (K) K.zab = { q, smery };
   const u = q.userData,
     p = q.position,
     [a, b] = vpred(q.rotation.y),
@@ -124,6 +132,7 @@ function oblouk(q, t, dir, s) {
   }
   o_.L = L;
   // vzdálenost po oblouku se převádí na polohu za cílem, aby ti za ním viděli, kde je
+  u.trp = 0;
   u.obl = o_;
   u.t = t;
   u.dir = dir;
@@ -144,16 +153,19 @@ function preddemnou(q, dt, i) {
     t = u.t,
     [c, n] = vpred(q.rotation.y),
     dos = 12 + u.v * 2.4,
-    vl = (pruh(t) + (u.stv || 0)) * u.dir * (1 - 2 * (u.ob || 0));
+    pr = (pruh(t) + (u.stv || 0)) * u.dir,
+    vl = pr * (1 - 2 * (u.ob || 0)),
+    // stojící překážku auto při objíždění měří od pruhu, do kterého míří
+    vc = u.obj > 0 ? -pr : vl;
   let g = 1e9,
     vp = 0;
   u.stat = 0;
   u.str = 0;
   // místo v pruhu: u blízkých věcí přímka, dál se jde po trase, aby v zatáčce nevadil protisměr
-  const bok = (x, z, a) => {
-    if (u.obl || a < 6) return (x - p.x) * n - (z - p.z) * c;
+  const bok = (x, z, a, o) => {
+    if (u.obl || (a < 6 && o === vl)) return (x - p.x) * n - (z - p.z) * c;
     const b = bod(t, u.s + u.dir * a);
-    return -((x - b.x) * Math.sin(b.r) + (z - b.z) * Math.cos(b.r) - vl) * u.dir;
+    return -((x - b.x) * Math.sin(b.r) + (z - b.z) * Math.cos(b.r) - o) * u.dir;
   };
   const dej = (x, z, r, sire, v, druh) => {
     const dx = x - p.x,
@@ -161,7 +173,7 @@ function preddemnou(q, dt, i) {
     if (dx > dos || dx < -dos || dz > dos || dz < -dos) return;
     const a = dx * c + dz * n;
     if (a < 0.5 || a > dos) return;
-    const b = bok(x, z, a);
+    const b = bok(x, z, a, druh === 1 || druh === 2 ? vc : vl);
     if (Math.abs(b) > sire) return b;
     const m = a - u.l / 2 - r;
     if (m < g) {
@@ -174,11 +186,11 @@ function preddemnou(q, dt, i) {
   for (const w of auta) {
     if (w === q) continue;
     const e = w.userData,
-      s = e.t === t && e.dir === u.dir && !e.obl && !u.obl;
+      s = e.t === t && e.dir === u.dir;
     if (s) {
-      let d = (e.s - u.s) * u.dir;
-      if (d < -t.L / 2 && t === cesty.s1) d += t.L;
-      const m = d - (e.l + u.l) / 2;
+      const d = (e.s - u.s) * u.dir;
+      // kdo teprve najíždí obloukem, je ve skutečnosti o zbytek oblouku blíž
+      const m = d - (e.l + u.l) / 2 - (e.obl ? e.obl.L - e.obl.s : 0);
       if (d > 0 && m < g) {
         g = m;
         vp = e.v;
@@ -196,7 +208,7 @@ function preddemnou(q, dt, i) {
       z0 = g;
     for (const j of e.l > 6 ? [-1, -0.33, 0.33, 1] : [-1, 0, 1])
       dej(o.x + f * l * j, o.z + k * l * j, 1, 1.75, stejne > 0 ? e.v * stejne : 0, 0);
-    if (g < z0 && i > w.ri && e.v < 0.3 && u.v < 0.3) {
+    if (g < z0 && stejne < 0.6 && i > w.ri && e.v < 0.3 && u.v < 0.3) {
       u.zas = (u.zas || 0) + dt;
       if (u.zas > 3) {
         u.zas = 0;
@@ -249,6 +261,7 @@ function ridKrok(dt, ted, zavreno) {
     Z = hra ? (hra.au ? hra.z : hra.pz) : cam.position.z,
     blik = (ted * 1.45) % 1 < 0.5;
   auta.forEach((q, i) => (q.ri = i));
+  for (const K of krizky) if (K.zab && (!K.zab.q.userData.obl || !auta.includes(K.zab.q))) K.zab = null;
   for (let i = 0; i < auta.length; i++) {
     const q = auta[i],
       u = q.userData,
@@ -295,10 +308,13 @@ function ridKrok(dt, ted, zavreno) {
           // blinkr podle toho, na kterou stranu se odbočí
           const b = bod(K.t, K.S).r + (u.kam < 0 ? Math.PI : 0);
           bli = uhel(b - q.rotation.y) > 0 ? 1 : -1;
-          const d = u.s - u.l / 2 - 5;
+          const d = u.s - u.l / 2 - 8.5;
           v0 = Math.min(v0, Math.sqrt(9 + 3.2 * Math.max(0, d)));
-          if (d < 2.5 && volnoHlavni(K, q)) {
-            oblouk(q, K.t, u.kam, meze(K.S + u.kam * (9 + u.l / 2), 0, K.t.L));
+          if (d < 4.5) u.trp = (u.trp || 0) + dt;
+          // vpravo stačí volný bližší pruh, vlevo musí být volno z obou stran
+          if (d < 4.5 && volnoHlavni(K, q, bli < 0 ? u.kam : 0, u.trp)) {
+            u.trp = 0;
+            oblouk(q, K.t, u.kam, meze(K.S + u.kam * (9 + u.l / 2), 0, K.t.L), K, bli < 0 ? [u.kam] : [1, -1]);
             u.kam = 0;
           } else if (d < g) {
             g = Math.max(0, d);
@@ -306,10 +322,15 @@ function ridKrok(dt, ted, zavreno) {
           }
         } else if (t === K.t) {
           const d = (K.S - u.s) * u.dir;
+          if (K.zab && K.zab.q !== q && K.zab.smery.includes(u.dir)) {
+            const m = d - 11 - u.l / 2;
+            if (m > -3 && m < 60 && m > (u.v * u.v) / 15 - 3) g = Math.min(g, Math.max(0, m));
+          }
           if (d < 0 || d > 75) {
             if (u.odb === K || u.odb === 0) u.odb = undefined;
             continue;
           }
+          if (t === cesty.s1 && d < 60) v0 = Math.min(v0, u.l > 6 ? 10 : 12);
           if (u.odb === undefined) {
             let m = 0;
             for (const w of auta) if (w.userData.t === K.b || w.userData.odb === K) m++;
@@ -322,7 +343,8 @@ function ridKrok(dt, ted, zavreno) {
             bli = vlevo_ ? 1 : -1;
             v0 = Math.min(v0, Math.sqrt(16 + 3.2 * Math.max(0, e)));
             if (e < 1.5) {
-              if (!vlevo_ || volnoHlavni(K, q, -u.dir)) oblouk(q, K.b, 1, 10 + u.l / 2);
+              if (vlevo_ ? volnoHlavni(K, q, -u.dir, (u.trp = (u.trp || 0) + dt)) : !K.zab)
+                oblouk(q, K.b, 1, 10 + u.l / 2, K, vlevo_ ? [-u.dir] : []);
               else g = Math.min(g, Math.max(0, e));
             }
           }
@@ -339,11 +361,19 @@ function ridKrok(dt, ted, zavreno) {
         const e = bod(t, u.dir > 0 ? t.L : 0),
           s1 = t === cesty.s1,
           f = s1 ? bod(t, u.dir > 0 ? 0 : t.L) : e;
-        if (kon < u.l / 2 + 7 || (kon < 3 && s1)) {
+        if (kon < u.l / 2 + 7) {
           if (!s1 && u.l < 6 && vidno(e.x, e.y, e.z)) {
             // na konci silnice se před očima otočí
             if (u.v < 5) oblouk(q, t, -u.dir, u.s - u.dir * 1.5);
-          } else if (!vidno(q.position.x, q.position.y, q.position.z, u.l) && !vidno(f.x, f.y, f.z, u.l)) {
+          } else if (
+            !vidno(q.position.x, q.position.y, q.position.z, u.l) &&
+            !vidno(f.x, f.y, f.z, u.l) &&
+            !auta.some(w => {
+              const e = w.userData,
+                d = s1 ? (u.dir > 0 ? e.s : t.L - e.s) : t.L - e.s;
+              return w !== q && e.t === t && e.dir === (s1 ? u.dir : -u.dir) && d < 9 + (e.l + u.l) / 2;
+            })
+          ) {
             if (s1) u.s = u.dir > 0 ? 1 : t.L - 1;
             else u.dir *= -1;
             u.ob = u.obj = 0;
@@ -377,7 +407,7 @@ function ridKrok(dt, ted, zavreno) {
     if (u.obj > 0) {
       v0 = Math.min(v0, 5);
       u.obj -= dt * Math.max(u.v, 0.6);
-    } else if ((u.stat === 1 || u.stat === 2) && u.v < 0.5 && g < 8 && !u.obl) {
+    } else if ((u.stat === 1 || u.stat === 2) && u.v < 0.5 && g < 9 && !u.obl) {
       u.cek = (u.cek || 0) + dt;
       if (u.cek > (u.stat === 2 ? 5 : 2.2)) {
         const pd = u.s + u.dir * 20;
@@ -406,7 +436,7 @@ function ridKrok(dt, ted, zavreno) {
       v0 = 0;
       bli = 2;
     }
-    const ss = RID.s0 + Math.max(0, u.v * RID.T + (u.v * (u.v - vp)) / (2 * Math.sqrt(RID.a * RID.b))),
+    const ss = (u.stat ? 4.2 : RID.s0) + Math.max(0, u.v * RID.T + (u.v * (u.v - vp)) / (2 * Math.sqrt(RID.a * RID.b))),
       a = v0 < 0.05 ? -9 : RID.a * (1 - (u.v / v0) ** 4 - (g < 1e8 ? (ss / Math.max(g, 0.15)) ** 2 : 0)),
       ac = meze(a, -8.5, RID.a) * (u.l > 6 && a > 0 ? 0.55 : 1),
       v1 = Math.max(0, u.v + ac * dt),
@@ -430,11 +460,11 @@ function ridKrok(dt, ted, zavreno) {
       if (k >= 1) u.obl = null;
     } else {
       u.s = meze(u.s + ds * u.dir, 0, t.L);
-      u.ob =
-        (u.ob || 0) + ((u.obj > 0 ? 1 : 0) - (u.ob || 0)) * Math.min(1, dt * 1.3 * Math.min(1, u.v / 2 + (u.obj > 0 ? 0 : 0.2)));
+      u.ob = (u.ob || 0) + ((u.obj > 0 ? 1 : 0) - (u.ob || 0)) * Math.min(1, (u.v * dt) / 2.6);
       u.stv = (u.stv || 0) + ((u.str || 0) - (u.stv || 0)) * Math.min(1, dt * 1.5);
       // poloha přední a zadní nápravy na trase dá plynulé natočení i v ostrém zlomu
-      const R = u.l > 6 ? 3.6 : 1.6,
+      const ob0 = u.ob0 ?? u.ob,
+        R = u.l > 6 ? 3.6 : 1.6,
         w = (pruh(t) + u.stv) * u.dir * (1 - 2 * u.ob),
         A = bod(t, u.s + R),
         B = bod(t, u.s - R),
@@ -445,6 +475,9 @@ function ridKrok(dt, ted, zavreno) {
       x = (A.x + B.x) / 2 - (ez / l) * w * 1;
       z = (A.z + B.z) / 2 + (ex / l) * w;
       y = (A.y + B.y) / 2;
+      // při vyhnutí se auto natočí po směru, kterým se opravdu pohybuje
+      if (ds > 0.001) r += meze(Math.atan2(2 * pruh(t) * (u.ob - ob0), ds), -0.6, 0.6);
+      u.ob0 = u.ob;
       if (u.obj > 0 && u.ob < 0.6) bli = bli || 1;
       else if (u.ob > 0.4) bli = bli || -1;
     }

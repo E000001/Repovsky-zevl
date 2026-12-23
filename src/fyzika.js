@@ -1,4 +1,4 @@
-// ---------- fyzika auta: čisté funkce kroku dt bez three.js a bez světa (zkouší je tests/fyzika.mjs v Node) ----------
+// ---------- fyzika auta: čisté funkce kroku dt bez three.js a bez světa (zkouší je tests/fyzika.cjs v Node) ----------
 // Jednostopý model: přední a zadní náprava mají vlastní skluzový úhel, boční síla roste podle křivky
 // D·sin(C·atan(B·α)) a zatížení náprav se přelévá s brzděním a plynem. Pod 4 m/s se přechází na čistou geometrii,
 // protože skluzové úhly tam nejsou určité. Síly jsou na kilogram (m/s²), úhel r a točení w rostou doleva.

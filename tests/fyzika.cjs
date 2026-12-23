@@ -1,6 +1,6 @@
 // Zkouška fyziky auta bez prohlížeče: čte src/fyzika.js a pouští ji na rovině, na trávě a proti zdi.
-import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
-const F=path.join(path.dirname(fileURLToPath(import.meta.url)),'../src/fyzika.js');
+const fs=require('fs'),path=require('path');
+const F=path.join(__dirname,'../src/fyzika.js');
 const M=new Function(fs.readFileSync(F,'utf8')+';return{fyzKrok,odraz,posun,razDvou,AUTO_,KAMION_,ASFALT,TRAVA,PLAC}')();
 const {fyzKrok,posun,razDvou,AUTO_,KAMION_,ASFALT,TRAVA,PLAC}=M;
 const novy=(o={})=>({x:0,z:0,r:0,vx:0,vz:0,w:0,st:0,...o}),U=(o={})=>({g:0,b:0,ru:0,z:0,...o});
