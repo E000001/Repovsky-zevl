@@ -428,14 +428,20 @@ function naves() {
     hotovo('t', tas, B);
     // jalovec, sloup vedení, značka
     const [jx, jz] = POT(11, -8.4);
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4,
-        q = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.75, 1),
-          new THREE.MeshStandardMaterial({ color: barva(i % 2 ? '#3d5230' : '#4b6138'), roughness: 1, flatShading: true }),
-        );
-      q.scale.set(1.2, 0.62, 1);
-      q.position.set(jx + Math.cos(a) * 1.3, vyska(jx, jz) + 0.5 + (i % 3) * 0.25, jz + Math.sin(a) * 0.8);
+    {
+      const p = [],
+        c = [],
+        g = new THREE.IcosahedronGeometry(0.75, 1);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4,
+          b = barva(i % 2 ? '#3d5230' : '#4b6138'),
+          q = g.clone().applyMatrix4(
+            new THREE.Matrix4().makeScale(1.2, 0.62, 1).setPosition(jx + Math.cos(a) * 1.3, vyska(jx, jz) + 0.5 + (i % 3) * 0.25, jz + Math.sin(a) * 0.8),
+          ).attributes.position.array;
+        for (let k = 0; k < q.length; k++) p.push(q[k]);
+        for (let k = 0; k < q.length / 3; k++) c.push(b.r, b.g, b.b);
+      }
+      const q = new THREE.Mesh(geo(p, { col: c }), new THREE.MeshLambertMaterial({ vertexColors: true }));
       q.castShadow = true;
       G_.add(q);
     }

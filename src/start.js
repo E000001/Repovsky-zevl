@@ -6,7 +6,7 @@ async function start() {
   // měkčí křivka než ACES: stíny nezčernají a barvy zůstanou jako na fotce
   THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
     'vec3 CustomToneMapping( vec3 color ) { return color; }',
-    'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; float l = dot( color, vec3( .3, .59, .11 ) ); color = mix( vec3( l ), color, 1.12 ); color = max( color, 0. ); color *= mix( vec3( 1. ), color / ( color + .035 ), .6 ); return color * ( 1. + color * .12 ) / ( 1. + color * .84 ); }',
+    'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; float l = dot( color, vec3( .3, .59, .11 ) ); color = mix( vec3( l ), color, 1.12 ); color = max( color, 0. ); return color * ( color + .014 ) * ( 1. + color * .12 ) / ( ( color + .035 ) * ( 1. + color * .84 ) ); }',
   );
   ren.toneMapping = THREE.CustomToneMapping;
   ren.toneMappingExposure = 1.42;

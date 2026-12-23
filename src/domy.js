@@ -246,7 +246,7 @@ function domy(tex) {
     }
     const pr = fs[6] || '-',
       MT = { o: 0, c: 1, k: 4, p: 3 }[fs[2]] || 0,
-      b = vel ? barva(n == 288 ? '#e9e7e0' : ['#dfe2e1', '#cbd2d6', '#e6e5de'][n % 3]) : fb(fs[1]),
+      b = vel ? barva(n == 288 ? '#e9e7e0' : ['#eff1f0', '#dde4e8', '#f0efe9'][n % 3]) : fb(fs[1]),
       rm = HNEDE[fs[4]] || 0,
       bezo = fs[4] == 'x',
       rovna = pr.includes('F');
@@ -429,7 +429,16 @@ function domy(tex) {
       const B = n % 2 ? '#93492f' : '#c9bfb0';
       dil(ko, 'k', B, x, y, z, 0.55, 1.9, 0.55, I4);
       dil(ko, 'k', '#6c6660', x, y + 0.98, z, 0.72, 0.09, 0.72, I4);
-      dil(ko, 'v', '#7d4a3a', x, y + 1.15, z, 0.11, 0.3, 0.11, I4);
+      dil(ko, 'k', '#7d4a3a', x, y + 1.15, z, 0.2, 0.3, 0.2, I4);
+      // anténa na stožárku
+      if (n % 3 == 0) {
+        dil(ko, 'k', '#8d9294', x + 0.3, y + 1.7, z, 0.035, 2.6, 0.035, I4);
+        for (const [h, l] of [
+          [2.9, 0.9],
+          [2.6, 0.6],
+        ])
+          dil(ko, 'k', '#8d9294', x + 0.3, y + h, z, 0.03, 0.03, l, I4);
+      }
     };
     // balkon na uliční straně
     if (pr.includes('B') && !vel) {
@@ -731,7 +740,7 @@ function domy(tex) {
   });
   add(
     geo(ve.p, { col: ve.c, uv: ve.u }),
-    new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, map: pl, roughness: 0.6, metalness: 0.2 }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, map: pl, roughness: 0.65 }),
   );
   add(geo(ko.p, { col: ko.c, no: ko.no }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
   for (const k in ro) {

@@ -62,7 +62,7 @@ function okoli() {
   const O = [],
     a = D.W / 2,
     b = D.H / 2,
-    K = 16;
+    K = 20;
   for (let x = -a; x < a; x += K) O.push([x, -b]);
   for (let z = -b; z < b; z += K) O.push([a, z]);
   for (let x = a; x > -a; x -= K) O.push([x, b]);
@@ -109,6 +109,10 @@ function okoli() {
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb*vec3(.88,.74,.86),vc.rgb,vc.a);');
   };
   const zem = new THREE.Mesh(g, mt);
+  // nepatrný posun: velikost je malá, tak se nedělí na čtverce (méně volání kreslení)
+  zem.position.y = 1e-4;
+  // až po obci: co zakrývá, se už nepočítá
+  zem.renderOrder = 1;
   zem.frustumCulled = false;
   scene.add(zem);
   // remízky a okraje lesa jako kulisy se siluetou stromů
@@ -172,7 +176,8 @@ function okoli() {
     }
   }
   const ku = new THREE.Mesh(geo(P, { uv: U, no: N }), new THREE.MeshLambertMaterial({ map: sil, alphaTest: 0.5, side: 2 }));
-  ku.material.onBeforeCompile = q => (q.fragmentShader = q.fragmentShader.replace('gl_FrontFacing', 'true'));
+  ku.material.onBeforeCompile = q => (q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;'));
+  ku.renderOrder = 1;
   ku.frustumCulled = false;
   scene.add(ku);
   sd = r0;

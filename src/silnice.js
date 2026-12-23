@@ -71,7 +71,8 @@ function silnice() {
     });
   });
   D.ulice.forEach((l, s) => {
-    const P = s < 2 ? hl[s] : krokem(l, 1.5), w = s == 1 ? 3.6 : s ? 2.2 : 2.7;
+    const kr = s < 2 ? 1.5 : 2.6,
+      P = s < 2 ? hl[s] : krokem(l, kr), w = s == 1 ? 3.6 : s ? 2.2 : 2.7;
     let u = (r() - 0.5) * 1.4, spara = r() < 0.7, kan = 8 + r() * 20;
     for (let i = 0; i < P.length - 1; i++) {
       const [x, z, nx, nz] = P[i], n = P[i + 1];
@@ -104,7 +105,7 @@ function silnice() {
           a = b;
         }
       }
-      if ((kan -= 1.5) < 0) {
+      if ((kan -= kr) < 0) {
         kan = 24 + r() * 26;
         const a = (r() - 0.5) * 1.6, b = (w - 0.12) * (r() < 0.5 ? -1 : 1);
         poklop(x + nx * a, z + nz * a);
@@ -136,15 +137,15 @@ function silnice() {
     geo(p, { col: c, no }),
     new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
   );
+  // nepatrný posun: velikost je malá, tak se nedělí na čtverce (méně volání kreslení)
+  m.position.y = 1e-4;
   m.receiveShadow = true;
   scene.add(m);
-  sloupy();
-  znacky();
 }
 const OSM = new THREE.CylinderGeometry(0.8, 1, 1, 7).toNonIndexed();
-// dřevěné a betonové sloupy s prověšenými dráty
-function sloupy() {
-  const o = { p: [], c: [] }, dr = [], vse = [],
+// dřevěné a betonové sloupy s prověšenými dráty; tělesa jdou do společné sítě mobiliáře
+function sloupy(o) {
+  const dr = [], vse = [],
     osy = D.ulice.flatMap((l, i) => krokem(l, 2).map(q => [q[0], q[1], i ? 10.5 : 16])),
     drat = (a, b, pv) => {
       for (let i = 0; i < 8; i++)
@@ -202,9 +203,6 @@ function sloupy() {
       drat(a, C[i], 0.5);
     });
   }
-  const m = new THREE.Mesh(geo(o.p, { col: o.c, no: o.no }), new THREE.MeshLambertMaterial({ vertexColors: true }));
-  m.castShadow = m.receiveShadow = true;
-  scene.add(m);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(dr, 3));
   const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x24282b, transparent: true, opacity: 0.75 }));
@@ -214,7 +212,7 @@ function sloupy() {
   scene.add(l);
 }
 // svislé značky z jednoho atlasu
-function znacky() {
+function znacky(o) {
   const C = 128,
     t = platno(C * 4, C * 3, x => {
       const b = (i, f) => {
@@ -271,7 +269,7 @@ function znacky() {
         x.restore();
       }
     }),
-    p = [], u = [], n = [], o = { p: [], c: [] };
+    p = [], u = [], n = [];
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   // místo, azimut, kam se dívá líc, a seznam [obrázek, výška středu]
   const da = (x, z, az, L) => {
@@ -308,7 +306,5 @@ function znacky() {
   m.material.onBeforeCompile = q =>
     (q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.3,.32,.33);'));
   m.castShadow = true;
-  const s = new THREE.Mesh(geo(o.p, { col: o.c, no: o.no }), new THREE.MeshLambertMaterial({ vertexColors: true }));
-  s.castShadow = true;
-  scene.add(m, s);
+  scene.add(m);
 }

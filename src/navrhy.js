@@ -2,13 +2,15 @@
 const G = {
   k: new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
   v: new THREE.CylinderGeometry(1, 1, 1, 14).toNonIndexed(),
+  // tenké trubky a sloupky: méně hran, na obrazovce mají pár bodů
+  u: new THREE.CylinderGeometry(1, 1, 1, 6).toNonIndexed(),
   s: new THREE.IcosahedronGeometry(1, 2),
 };
 function dil(o, g, b, x, y, z, sx, sy, sz, M) {
   const m = new THREE.Matrix4()
       .compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz))
       .premultiply(M),
-    gg = (typeof g == 'string' ? G[g] : g).clone().applyMatrix4(m),
+    gg = (typeof g == 'string' ? G[g == 'v' && sx < 0.13 && sz < 0.13 ? 'u' : g] : g).clone().applyMatrix4(m),
     q = gg.attributes.position.array,
     nn = gg.attributes.normal.array,
     c = barva(b);

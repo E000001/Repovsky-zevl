@@ -86,7 +86,7 @@ if(distance(ip,blz.xy)>=blz.z)transformed*=0.;
         // koruna z několika hrud: mezi nimi je vidět dovnitř a obrys není koule
         hr = Math.max(...HRUDY.map(h => d.x * h[0] + d.y * h[1] + d.z * h[2])),
         R = 0.3 + 0.52 * THREE.MathUtils.smoothstep(hr, 0.55, 0.97) + rnd() * 0.12 - (d.y < -0.4 ? 0.1 : 0),
-        s = vel * (0.8 + rnd() * 0.4),
+        s = vel * (0.8 + rnd() * 0.4) * (d.y < -0.15 ? 0.78 : 1),
         od = rnd();
       q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d).multiply(
         new THREE.Quaternion().setFromEuler(e.set(rnd() * 1.1 - 0.55, rnd() * 1.1 - 0.55, rnd() * 6.28)),
@@ -125,7 +125,7 @@ const zel = (b, c, svet) => {
   c.getHSL(H);
   let h = H.h;
   if (h > 0.3) h = 0.275 + (h - 0.3) * 0.12;
-  else if (h > 0.16) h = Math.max(0.215, h);
+  else if (h > 0.16) h = Math.max(0.235, h);
   return c.setHSL(h, Math.min(0.55, Math.max(0.3, H.s + 0.14)), Math.min(0.36, Math.max(0.18, H.l * svet * 0.9)));
 };
 const instan = (g, m, L, st = true) => {
@@ -153,7 +153,15 @@ function stromy() {
       const q = Math.floor((x / D.W + 0.5) * 8) + ',' + Math.floor((z / D.H + 0.5) * 8);
       (bl[q] ??= { k: [], t: [], b: [] })[k].push(v);
     };
+  const je = [];
   D.stromy.forEach(([x, z, h, r, b], i) => {
+    // asi každý osmý strom je smrk nebo túje
+    if (h > 4.5 && (i * 7919) % 97 < 12) {
+      const t = (i * 31) % 5 < 2,
+        w = t ? h * 0.13 + 0.25 : Math.min(r * 0.95, h * 0.24);
+      je.push([x, vyska(x, z) - 0.05, z, w, h * (t ? 0.8 : 1), w, i, new THREE.Color().setHSL(t ? 0.26 : 0.31, 0.24, (t ? 0.24 : 0.2) + (i % 5) * 0.012)]);
+      return;
+    }
     const y = vyska(x, z),
       kh = h * 0.8,
       w = r * 1.12;
@@ -166,7 +174,8 @@ function stromy() {
       w = 1.25 + (i % 5) * 0.12 + (mobil ? 0.5 : 0);
     do_('b', x, z, [x, y + h * 0.45, z, w, h * 0.62, w, i * 1.7, zel(b, new THREE.Color(), 1.05 + (i % 4) * 0.05)]);
   });
-  const tr = new THREE.CylinderGeometry(0.55, 1, 1, 7),
+  jehlicnany(je);
+  const tr = new THREE.CylinderGeometry(0.55, 1, 1, 7, 1, true),
     mt = new THREE.MeshStandardMaterial({ color: barva('#5e5346'), roughness: 1 });
   const ram = (m, L) => {
     const s = new THREE.Box3();
@@ -185,6 +194,60 @@ function stromy() {
     }
     if (B.b.length) ram(instan(gKer, matList, B.b, false), B.b);
   }
+}
+// smrky a túje: vrstvené sukně s roztřepeným okrajem, 42 trojúhelníků na strom
+function jehlicnany(L) {
+  const t = platno(256, 128, (x, w, h) => {
+      for (let i = 0; i < 900; i++) {
+        const X = rnd() * w,
+          Y = rnd() * h * 0.8,
+          l = 0.45 + rnd() * 0.55;
+        x.strokeStyle = `rgb(${(225 * l) | 0},${(245 * l) | 0},${(215 * l) | 0})`;
+        x.lineWidth = 2 + rnd() * 2.5;
+        for (const q of [-w, 0, w]) {
+          x.beginPath();
+          x.moveTo(X + q, Y - 8);
+          x.lineTo(X + q + (rnd() - 0.5) * 9, Y + 12 + rnd() * h * 0.2);
+          x.stroke();
+        }
+      }
+    }),
+    p = [],
+    u = [],
+    n = [],
+    c = [],
+    N = 7,
+    V = 6;
+  t.wrapT = THREE.ClampToEdgeWrapping;
+  for (let v = 0; v < V; v++) {
+    const y0 = 0.07 + (v / V) * 0.86,
+      y1 = Math.min(1, y0 + 0.3),
+      R = (1 - y0) ** 0.8 * 1.02;
+    for (let i = 0; i < N; i++) {
+      const b = q => {
+          const a = ((q + v * 0.5) / N) * 6.2832,
+            k = R * (q % 2 ? 0.86 : 1.08);
+          return [Math.cos(a) * k, y0 - (q % 2 ? 0 : 0.025), Math.sin(a) * k];
+        },
+        A = b(i),
+        B = b(i + 1);
+      for (const [q, U, W, l] of [
+        [A, i, 0, 1],
+        [[0, y1, 0], i + 0.5, 1, 0.5],
+        [B, i + 1, 0, 1],
+      ]) {
+        p.push(...q);
+        u.push(U / 2 + v * 0.3, W);
+        const m = new THREE.Vector3(q[0], 0.45, q[2]).normalize();
+        n.push(m.x, m.y, m.z);
+        c.push(l, l, l);
+      }
+    }
+  }
+  const m = instan(geo(p, { uv: u, col: c, no: n }), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.35, side: 2, vertexColors: true, color: barva('#ffffff').multiplyScalar(1.7) }), L);
+  m.material.onBeforeCompile = q => (q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;'));
+  m.frustumCulled = false;
+  scene.add(m);
 }
 // tráva kolem chodce
 let oPlat,

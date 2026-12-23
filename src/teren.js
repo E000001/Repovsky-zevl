@@ -89,6 +89,16 @@ function maska() {
   for (const [a, b] of NAVESP) x.lineTo((a + D.W / 2) * k, (b + D.H / 2) * k);
   x.fill();
   cary('#00f', i => (i == 1 ? 9 : i ? 8.6 : 9.4));
+  // koryto Klenice (i pod mostem) zůstane břehem, ne asfaltem
+  x.globalCompositeOperation = 'multiply';
+  x.strokeStyle = '#f00';
+  x.lineCap = 'butt';
+  for (const [w, l] of D.klen) {
+    x.lineWidth = (w + 7) * k;
+    x.beginPath();
+    for (let i = 0; i < l.length; i += 3) x.lineTo((l[i] + D.W / 2) * k, (l[i + 2] + D.H / 2) * k);
+    x.stroke();
+  }
   texAO.image = c;
   texAO.minFilter = THREE.LinearFilter;
   texAO.generateMipmaps = false;
