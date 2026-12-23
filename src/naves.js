@@ -831,6 +831,7 @@ function naves() {
       0.2,
     );
   }
+  return G_;
 }
 // ---- vrátný
 const VRB = [192.5, -529.6];

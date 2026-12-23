@@ -335,6 +335,7 @@ function navrhy() {
         pl.push(q);
       });
     scene.add(g);
+    plotZModelu(g, 1);
     skup[m] = { g, pl, k: 1 };
   }
   matLampa = new THREE.MeshBasicMaterial({ color: 0xffe2a8 });

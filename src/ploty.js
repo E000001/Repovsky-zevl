@@ -227,6 +227,8 @@ function ploty() {
   for (const [t, g, X0, Y0, Z0, X1, Y1, Z1] of D.ploty) {
     const dx = X1 - X0,
       dz = Z1 - Z0;
+    // živé ploty a zdi se nepřelézají; otevřená brána má jen sloupky a křídla
+    if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYR'.includes(t) && !g ? 9 : 1.35);
     if (t == 'H' && !g) {
       const L = Math.hypot(dx, dz);
       for (let s = 0.35; s < L; s += 0.62) {
@@ -265,6 +267,7 @@ function ploty() {
         ]) {
           const s = volnaStrana(x, q, nx, nz);
           lst(x, y, q, x + nx * s, y, q + nz * s, 0.08, 1.35, c, 0.004, 0.125);
+          plotPridej(x, q, x + nx * s, q + nz * s, 1.35);
         }
       }
       continue;
@@ -355,3 +358,79 @@ const volnaStrana = (x, z, nx, nz) => {
     }
   return a > b ? -1 : 1;
 };
+
+// přesné úsečky plotů v mřížce po 4 m: rastr překážek je po metru a šikmý plot v něm má mezery
+const plotM = new Map();
+function plotPridej(a, b, c, d, v, jenN) {
+  const q = [a, b, c, d, v, jenN],
+    n = Math.ceil(Math.hypot(c - a, d - b)) + 1,
+    K = new Set();
+  for (let i = 0; i <= n; i++)
+    for (const [e, f] of [
+      [-0.5, -0.5],
+      [0.5, -0.5],
+      [-0.5, 0.5],
+      [0.5, 0.5],
+    ])
+      K.add(plotKlic(a + ((c - a) * i) / n + e, b + ((d - b) * i) / n + f));
+  for (const k of K) plotM.has(k) ? plotM.get(k).push(q) : plotM.set(k, [q]);
+}
+function plotKlic(x, z) {
+  return Math.floor(x / 4) * 8192 + Math.floor(z / 4);
+}
+// výška plotu, ke kterému je to blíž než r (r do 0,5 m), jinak 0
+function plotU(x, z, r) {
+  const L = plotM.get(plotKlic(x, z));
+  let v = 0;
+  if (L)
+    for (const [a, b, c, d, w, jenN] of L) {
+      if (jenN && !navrh) continue;
+      const e = c - a,
+        f = d - b,
+        t = Math.max(0, Math.min(1, ((x - a) * e + (z - b) * f) / (e * e + f * f || 1))),
+        X = a + e * t - x,
+        Z = b + f * t - z;
+      if (w > v && X * X + Z * Z < r * r) v = w;
+    }
+  return v;
+}
+// obrysy stojících věcí přímo z jejich modelu: řez ve výšce kolen, pasu a očí, body po čtvrt metru
+function plotZModelu(koren, jenN) {
+  const V = new Map(),
+    T = [0, 1, 2].map(() => new THREE.Vector3());
+  koren.updateMatrixWorld(true);
+  koren.traverse(m => {
+    if (!m.isMesh || m.isInstancedMesh || m.geometry.attributes.iA) return;
+    const a = m.geometry.attributes.position,
+      I = m.geometry.index?.array,
+      N = I ? I.length : a.count;
+    for (let i = 0; i < N; i += 3) {
+      for (let j = 0; j < 3; j++) T[j].fromBufferAttribute(a, I ? I[i + j] : i + j).applyMatrix4(m.matrixWorld);
+      const g = vyska((T[0].x + T[1].x + T[2].x) / 3, (T[0].z + T[1].z + T[2].z) / 3);
+      if (Math.max(T[0].y, T[1].y, T[2].y) < g + 0.5 || Math.min(T[0].y, T[1].y, T[2].y) > g + 1.6) continue;
+      for (const [h, v] of [
+        [0.5, 0.8],
+        [0.95, 1.35],
+        [1.6, 9],
+      ]) {
+        const P = [];
+        for (let j = 0; j < 3; j++) {
+          const A = T[j],
+            B = T[(j + 1) % 3],
+            t = (g + h - A.y) / (B.y - A.y || 1e-9);
+          if (t >= 0 && t <= 1) P.push([A.x + (B.x - A.x) * t, A.z + (B.z - A.z) * t]);
+        }
+        if (P.length < 2) continue;
+        const [[x, z], [X, Z]] = P,
+          n = Math.ceil(Math.hypot(X - x, Z - z) / 0.2);
+        for (let k = 0; k <= n; k++) {
+          const c = Math.round((x + ((X - x) * k) / (n || 1)) * 5) / 5,
+            d = Math.round((z + ((Z - z) * k) / (n || 1)) * 5) / 5,
+            q = c + ',' + d;
+          if (!(V.get(q)?.[2] >= v)) V.set(q, [c, d, v]);
+        }
+      }
+    }
+  });
+  for (const [c, d, v] of V.values()) plotPridej(c, d, c, d, v, jenN);
+}

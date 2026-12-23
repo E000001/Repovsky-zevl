@@ -139,6 +139,7 @@ function most() {
     m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.7 }));
   m.castShadow = m.receiveShadow = true;
   scene.add(m);
+  plotZModelu(m);
   // povrch vozovky a dlažba lávky
   const plo = (u0, u1, t, k) => {
     const p = [],

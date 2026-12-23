@@ -79,7 +79,7 @@ async function start() {
   provozInit();
   await dech(87);
   ploty();
-  naves();
+  plotZModelu(naves());
   await dech(94);
   silnice();
   ovladani();
@@ -150,6 +150,10 @@ async function start() {
       return stoji;
     },
     volno,
+    pesVolno,
+    clovekVolno,
+    plotU,
+    plotM,
     mistoAuta,
     naDrift,
     MISTA2,

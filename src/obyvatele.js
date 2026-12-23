@@ -39,7 +39,7 @@ function poleCena() {
         [0, 0.7],
         [0, -0.7],
       ])
-        if (!volno(x + a, z + b) || vRece(x + a, z + b) || pesKmen(x + a, z + b, 0)) v = 1;
+        if (!volno(x + a, z + b) || vRece(x + a, z + b) || pesKmen(x + a, z + b, 0) || plotU(x + a, z + b, 0.35)) v = 1;
       if (!v) for (const k of navesK) if (k2(k[0], k[1], x, z) < k[2] + 0.5) v = 1;
       poleC[j * PO.n + i] = v ? 0 : 2;
     }
@@ -285,6 +285,7 @@ const clovekVolno = (x, z) =>
   volno(x - 0.2, z - 0.2) &&
   volno(x + 0.2, z - 0.2) &&
   volno(x - 0.2, z + 0.2) &&
+  !plotU(x, z, 0.24) &&
   !vRece(x, z) &&
   !pesKmen(x, z, 0.12);
 // posun stranou jen tam, kde není zeď
