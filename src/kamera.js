@@ -208,8 +208,9 @@ function pruhled(x, y, z, a, b, c) {
       Y = y + (b - y) * t,
       Z = z + (c - z) * t,
       q = Math.floor(Z + D.H / 2) * D.W + Math.floor(X + D.W / 2);
-    if (strecha(X, Z) > Y - 0.35) return [L * t - 0.55, 1];
     const v = Y - vyska(X, Z);
+    // rastr střech má metrové buňky a přesahy: kde se dá stát, tam pod okapem zeď není
+    if (strecha(X, Z) > Y - 0.35 && (v > 2.6 || !volno(X, Z))) return [L * t - 0.4, 1];
     // plot nebo zídka
     if (v < 1.55 && !volno(X, Z)) return [L * t - 0.4, 1];
     if (listiM.b[q] && v * 4 > listiM.a[q] - 1 && v * 4 < listiM.b[q] + 1) {
@@ -288,12 +289,12 @@ function kameraKrok(dt, X, Z) {
       niz = 0.75;
     }
   }
-  d = meze(d, zed ? 0.9 : au ? (kam ? 8 : 3.4) : 2, vz);
+  d = meze(d, zed ? (au ? 0.9 : 0.15) : au ? (kam ? 8 : 3.4) : 2, vz);
   h.cn = (h.cn ?? niz) + (niz - (h.cn ?? niz)) * e(3);
   h.cd += (d - h.cd) * (d < h.cd ? (zed ? 1 : e(12)) : e(2.6));
   // těsně u zdi se kamera zvedne a dívá se dolů, hráč zůstane v záběru
   const tes = 1 - meze(h.cd / (au ? 3.6 : 2.4), 0, 1),
-    P = misto_(h.cd, h.cn + tes * (au ? 1.6 : 0.5)),
+    P = misto_(h.cd, h.cn + tes * (au ? 1.6 : 2.1)),
     t = klid ? 0 : h.tres * 0.5;
   cam.position.set(P[0] + (Math.random() - 0.5) * t, P[1] + (Math.random() - 0.5) * t * 0.4, P[2] + (Math.random() - 0.5) * t);
   {
@@ -302,7 +303,7 @@ function kameraKrok(dt, X, Z) {
       : Math.min(0.16, h.prom * 0.06) * Math.sin((h.dech || 0) * 1.1) + (h.toc > 0 ? Math.sin(h.dech * 4) * 0.05 * h.toc : 0);
     cam.up.set(Math.sin(o) * -n, Math.cos(o), Math.sin(o) * c);
   }
-  const pr = (au ? (kam ? 5 : 4) : 1.5) * (1 - tes);
+  const pr = au ? (kam ? 5 : 4) * (1 - tes) : 1.5 * (1 - tes * 0.5);
   cam.lookAt(X + c * pr, y + (au ? 0.3 : 0.45) - tes * 0.4, Z + n * pr);
   const fv = (innerWidth < innerHeight ? 68 : 56) + (au && !klid ? Math.min(13, v * 0.45) : 0);
   if (Math.abs(cam.fov - fv) > 0.2) {
