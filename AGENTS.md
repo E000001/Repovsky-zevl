@@ -1,5 +1,5 @@
 # Návod pro AI agenty (Antigravity a další)
-Hra „Řepov ve 3D“. Než něco změníš, přečti celou `ARCHITEKTURA.md`, hlavně oddíl Pravidla. S uživatelem mluv česky.
+Hra „Řepovský zevl“. Než něco změníš, přečti celou `ARCHITEKTURA.md`, hlavně oddíl Pravidla. S uživatelem mluv česky.
 
 ## Příprava
     npm ci

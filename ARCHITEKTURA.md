@@ -1,4 +1,4 @@
-# Řepov ve 3D: jak je hra postavená
+# Řepovský zevl: jak je hra postavená
 three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou grafikou.
 - `src/*.js` moduly, pořadí v `src/poradi.json`; build je spojí do JEDNOHO blokového scope (jména se nesmí krýt, `const/let` musí být dřív, než se čtou; funkce jsou dostupné všude). `src/index.html` je stránka a CSS. Nový modul zapiš do poradi.json.
 - `npm run build` → `web/sim.js`. `web/` jsou i data a obrázky. Nikdy needituj `web/sim.js`, `web/index.html`.

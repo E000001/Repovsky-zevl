@@ -1,4 +1,4 @@
-# Řepov ve 3D
+# Řepovský zevl
 Hra v prohlížeči ve skutečné obci Řepov. Jak je postavená, jaká platí pravidla a jak se testuje: `ARCHITEKTURA.md`.
 
     npm i && npm run build && npm run hra
