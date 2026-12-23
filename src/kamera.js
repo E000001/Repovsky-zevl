@@ -197,7 +197,7 @@ function zelenMaska() {
   for (const [x, z, h] of D.kere) dej(x, z, 1.35, () => [0, h * 1.05]);
 }
 // jak daleko od hráče může kamera být, než jí něco zakryje výhled: [vzdálenost, 1 = pevná zeď]
-function pruhled(x, y, z, a, b, c) {
+function pruhled(x, y, z, a, b, c, prisne) {
   if (!listiM) zelenMaska();
   const L = Math.hypot(a - x, b - y, c - z),
     n = Math.max(1, Math.ceil(L / 0.35));
@@ -210,7 +210,7 @@ function pruhled(x, y, z, a, b, c) {
       q = Math.floor(Z + D.H / 2) * D.W + Math.floor(X + D.W / 2);
     const v = Y - vyska(X, Z);
     // rastr střech má metrové buňky a přesahy: kde se dá stát, tam pod okapem zeď není
-    if (strecha(X, Z) > Y - 0.35 && (v > 2.6 || !volno(X, Z))) return [L * t - 0.4, 1];
+    if (strecha(X, Z) > Y - 0.35 && (prisne || v > 2.6 || !volno(X, Z))) return [L * t - (prisne ? 0.55 : 0.4), 1];
     // plot nebo zídka
     if (v < 1.55 && !volno(X, Z)) return [L * t - 0.4, 1];
     if (listiM.b[q] && v * 4 > listiM.a[q] - 1 && v * 4 < listiM.b[q] + 1) {
@@ -254,7 +254,7 @@ function kameraKrok(dt, X, Z) {
       Math.max(y + up + Math.sin(h.cp) * d, vyska(X - c * cp * d, Z - n * cp * d) + 0.7),
       Z - n * cp * d,
     ],
-    zk = up => pruhled(X, y + (au ? 0.35 : 0.5), Z, ...misto_(vz, up));
+    zk = up => pruhled(X, y + (au ? 0.35 : 0.5), Z, ...misto_(vz, up), au);
   let niz = vy;
   // za autem je zeď: kamera auto obejde na nejbližší stranu, kde je na něj vidět
   if (au && dt) {

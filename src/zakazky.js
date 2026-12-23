@@ -362,16 +362,30 @@ const ZAK = {
           const S = m.stop,
             l = S[S.length - 1];
           if (!l || k2(X, Z, ...l) > 0.8) S.push([X, Z]);
-          if (S.length > 60) S.shift();
-          p.st = d > 26 ? 'ceka' : p.st == 'ceka' && d > 5 ? 'ceka' : 'za';
+          if (S.length > 110) S.shift();
+          p.st = d > 45 ? 'ceka' : p.st == 'ceka' && d > 5 ? 'ceka' : 'za';
           if (p.st == 'ceka') {
             p.v = 0;
             m.stop = [];
           } else if (d > 1.5) {
+            // u nohy se stará stopa zahodí, jinak by se po rozběhnutí vracel na její začátek
+            if (d < 3) S.splice(0, S.length - 2);
             while (S.length > 1 && k2(p.x, p.z, ...S[0]) < 0.9) S.shift();
             const c = clovekVolno(X, Z) && d < 3 ? [X, Z] : S[0] || [X, Z];
-            pesJdi(p, ...c, Math.min(7.2, 1 + (d - 1.2) * 2), dt);
-          } else p.v = 0;
+            pesJdi(p, ...c, Math.min(9.5, 1 + (d - 1.2) * 2), dt, S.length > 1 && d > 3);
+            // zaklínil se o roh nebo o auto a k bodu stopy se neblíží: přeskočí na něj, hráč tam prošel
+            const e = k2(p.x, p.z, ...c);
+            if (m.zc !== c[0] || e < m.ze - 0.15) [m.zc, m.ze, m.zas] = [c[0], e, 0];
+            else m.zas += dt;
+            if (m.zas > 0.8) {
+              m.zas = 0;
+              const q = S.length > 1 ? S.shift() : [X, Z];
+              [p.x, p.z] = q;
+            }
+          } else {
+            p.v = 0;
+            S.splice(0, S.length - 1);
+          }
         }
         if (k2(X, Z, ...m.dom) < 5 && p.st != 'ceka' && Math.abs(h.v) < 3.5 && !h.au) {
           rekne(ceka[1], '„Bobíku! Ty lumpe. Děkuju moc!“', 5);
@@ -772,11 +786,11 @@ function doplnAlbum() {
     e = $('album');
   if (e && h.album) e.innerHTML = ZAK[8].pridat({ al: h.album, M: [1, 5, 4, 6, 7] });
 }
-function pesJdi(p, x, z, v, dt) {
+function pesJdi(p, x, z, v, dt, stopa) {
   const d = k2(p.x, p.z, x, z),
-    s = Math.min(v, d * 4);
+    s = stopa ? v : Math.min(v, d * 4); // po stopě u mezibodů nebrzdí
   p.v += (s - p.v) * Math.min(1, dt * 6);
-  p.rr += uhel(Math.atan2(-(z - p.z), x - p.x) - p.rr) * Math.min(1, dt * 9);
+  p.rr += uhel(Math.atan2(-(z - p.z), x - p.x) - p.rr) * Math.min(1, dt * (stopa ? 14 : 9));
   let ok = 0;
   for (const w of [0, 0.7, -0.7, 1.4, -1.4]) {
     const [c, n] = vpred(p.rr + w),
