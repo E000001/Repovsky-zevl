@@ -100,7 +100,7 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 pp=position;postoj(pp,objectNormal);')
           .replace(
             '#include <begin_vertex>',
-            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?cB(cA.x):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?vec3(1.):mt<6.5?vec3(.045,.12,.115):cB(iF.w);',
+            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?(cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?vec3(1.):mt<6.5?vec3(.045,.12,.115):cB(iF.w);',
           );
         q.fragmentShader = q.fragmentShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;')
@@ -118,7 +118,7 @@ else diffuseColor=vec4(tx.rgb,1.);`,
             'float roughnessFactor=vM<.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava7';
+      m.customProgramCacheKey = () => 'postava8';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
@@ -155,10 +155,11 @@ else diffuseColor=vec4(tx.rgb,1.);`,
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.oblec = (i, ...b) =>
     [b[0], b[1], b[2], b[3], b[4] || '#8c3a34'].forEach((h, k) => {
-      const c = barva(h),
+      const c = barva(h == 'sešívaný' ? '#ffffff' : h),
         q = x => Math.round(Math.sqrt(Math.min(1, Math.max(0, x))) * 255),
         v = q(c.r) * 65536 + q(c.g) * 256 + q(c.b);
-      if (k < 4) m.cA.array[i * 4 + k] = v;
+      // sešívaný dres: půlka červená, půlka bílá
+      if (k < 4) m.cA.array[i * 4 + k] = h == 'sešívaný' ? -1 : v;
       else m.poz.array[i * POZ + 23] = v;
       m.cA.needsUpdate = m.poz.needsUpdate = true;
     });
@@ -291,6 +292,7 @@ function blizkoR(t, b) {
 const O3 = new THREE.Object3D();
 function krok(dt, ted) {
   poT = ted;
+  if (dum) return;
   vlakT += dt;
   if (vlakT > 75) vlakT = -10;
   const vs = vlakT * 17,

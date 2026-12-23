@@ -672,6 +672,7 @@ function naves() {
         l,
         6.6,
         (g, W, H) => {
+          if (n > 1) return prucNakresli(g, W, H, l, 6.6);
           g.fillStyle = '#ece6da';
           g.fillRect(0, 0, W, H);
           g.fillStyle = '#a8604a';
@@ -690,12 +691,6 @@ function naves() {
             ok(x - 75, 190, 150, 230);
             i == n >> 1 && n > 1 ? ok(x - 95, H - 470, 190, 470) : ok(x - 75, H - 430, 150, 230);
           }
-          if (n > 1) {
-            g.fillStyle = '#4a2f22';
-            g.font = '700 76px serif';
-            g.textAlign = 'center';
-            g.fillText('RESTAURACE RADNICE', W / 2, 120, W - 60);
-          }
         },
         mx + ns[0] * z * 0.06,
         vyska(mx, mz) + 3.45,
@@ -708,17 +703,9 @@ function naves() {
     w([87.5, -41.4], [94.3, -33.9], 3);
     w([94.9, -21.4], [91.4, -18.2], 1);
     const [x, z, r] = PERG,
-      y = vyska(x, z) + 0.05,
+      y = vyska(x, z),
       B = new THREE.Matrix4().makeRotationY(Math.atan2(0.74, -0.67)).setPosition(x, y, z),
       d = (...a) => dil(o, ...a, B);
-    d('k', '#a7a092', 0, 0.02, 0.8, 9.6, 0.14, 7);
-    for (const a of [-4.4, -1.5, 1.5, 4.4]) d('k', '#4e2f20', a, 1.25, 2.4, 0.16, 2.5, 0.16);
-    d('k', '#4e2f20', 0, 2.5, 2.4, 9.4, 0.18, 0.16);
-    {
-      const R = new THREE.Matrix4().makeRotationX(0.2).setPosition(0, 2.95, 0.2).premultiply(B);
-      dil(o, 'k', '#6e3b2b', 0, 0, 0, 10, 0.1, 5.4, R);
-      for (let i = 0; i < 14; i++) dil(o, 'k', '#4e2f20', -4.7 + i * 0.72, -0.1, 0, 0.08, 0.12, 5.3, R);
-    }
     const piva = [];
     const stul = (a, b, s) => {
       d('k', '#8a5a33', a, 0.78, b, 1.8, 0.06, 0.75);
@@ -735,13 +722,13 @@ function naves() {
         );
       }
     };
-    stul(-3, 0.6, 3);
-    stul(0, 0.6, 2);
-    stul(3, 0.6, 1);
+    stul(-3, -0.6, 3);
+    stul(3, -1.2, 2);
+    stul(3, 1.2, 1);
     stamgasti = [
-      [-3.4, -0.1, 5, '#55703f', 0],
-      [-2.5, -0.1, 2, '#2f5f96', 0],
-      [0.3, 1.3, 1, '#a8483a', Math.PI],
+      [-3.4, -1.3, 5, '#55703f', 0],
+      [-2.5, -1.3, 2, '#2f5f96', 0],
+      [3.3, 1.9, 1, '#a8483a', Math.PI],
     ].map(([a, b, t, q, k]) => {
       const p = postava(t, q, '#33424a', VLAS[t % 5], '#dba98a'),
         v = new THREE.Vector3(a, -0.4, b).applyMatrix4(B);
@@ -759,6 +746,7 @@ function naves() {
         X = 99.2 + (103.2 - 99.2) * Math.min(1, t * 1.6) - (t > 0.62 ? (t - 0.62) * 16 : 0),
         Z = -41 + t * 17.5,
         M = new THREE.Matrix4().setPosition(X, vyska(X, Z), Z);
+      if (TERA(X, Z)[0] > -6.6) continue; // tady je terasa se schody
       dil(o, 'v', '#4a342a', 0, 0.45, 0, 0.17, 0.95 + (i % 3) * 0.08, 0.17, M);
     }
     for (const [X, Z, b] of [

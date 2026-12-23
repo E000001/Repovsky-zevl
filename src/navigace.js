@@ -4,15 +4,15 @@ let sipky,
 const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D'],
   nzZ = () => [
     [...KRAMB, 2.6],
-    [...HOSP, 3],
+    [...RADV, 1.4],
     [91, -56, 2.2],
     [76.6, -175.6, 3],
     [...HR.c, 3],
     [206, -560, 5],
-    [85.05, -60, 0.9],
-    [86.95, -60, 0.9],
-    [95, -62.4, 1.1],
-    [87.1, -53.1, 1.9],
+    ...HOUPZ.map(z => [HOUPX + 1.3, z, 0.7]),
+    [81.3, -57.4, 0.8],
+    [87.1, -53.2, 2],
+    ...PRUZ.map(q => [q[0], q[1], 0.8]),
   ];
 function smerInit() {
   const s = new THREE.Shape();
@@ -65,7 +65,7 @@ function smerInit() {
           c.font = '800 34px sans-serif';
           c.textAlign = 'center';
           c.textBaseline = 'middle';
-          c.fillText(['Potraviny', 'Radnice', 'Na babu', 'Basket', 'Fotbálek', 'Drift'][i], w / 2, h / 2 + 2);
+          c.fillText(['Potraviny', 'Radnice', 'Na babu', 'Leťák: basket', 'Leťák: fotbal', 'Drift'][i], w / 2, h / 2 + 2, w - 14);
         }),
         s = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, transparent: true, depthWrite: false, fog: false }),

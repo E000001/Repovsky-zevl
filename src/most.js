@@ -20,7 +20,8 @@ function moX(z) {
 const moY = z => 4.02 + (z + 98) * 0.004;
 // výška, po které se jezdí a chodí: na mostě a lávce deska, jinak terén
 function vyska(x, z) {
-  const t = vyskaT(x, z);
+  let t = vyskaT(x, z);
+  if (x > 86 && x < 101 && z > -47 && z < -31) return terasaY(x, z, t);
   if (z < -125 || z > -97 || x < 108 || x > 127) return t;
   const u = x - moX(z);
   if (u < -6.75 || u > 4.35) return t;

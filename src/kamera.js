@@ -231,6 +231,7 @@ function pruhled(x, y, z, a, b, c, prisne) {
   return [L, 0];
 }
 function kameraKrok(dt, X, Z) {
+  if (dum) return rdKamera(dt, X, Z);
   const h = hra,
     au = h.au,
     kam = au?.userData.l > 6,

@@ -61,6 +61,7 @@ function kdePristat(x, z) {
 function letat(vys) {
   const h = hra;
   if (!h) return;
+  if (dum) return zprava('Nejdřív vyjdi ven', 2);
   if (h.let) {
     if (h.let.dolu) {
       h.let.dolu = null;

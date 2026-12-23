@@ -79,7 +79,7 @@ function pauzaInit() {
 }
 function mistoUloz() {
   const h = hra;
-  if (!h || h.let || h.akt || h.mise) return;
+  if (!h || dum || h.let || h.akt || h.mise) return;
   const m = moje.position;
   sklad.pis('misto', {
     p: h.au ? [h.x, h.z, h.r] : [h.px, h.pz, h.pr],

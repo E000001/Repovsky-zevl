@@ -1146,7 +1146,7 @@ function zvOkoli(z, h, t, stop) {
   if (z.hosp) {
     // hospoda žije od desíti do jedenácti, večer nejvíc; u stolu ji slyšíš i v nabídce
     const k = zvKde(...HOSP, 65),
-      uv = h.nab && k.d < 8,
+      uv = dum || (h.nab && k.d < 8),
       ot = hod >= 10 && hod < 23 ? (hod > 17 ? 1 : 0.6) : uv ? 0.35 : 0;
     z.hv = ot * (uv ? 1.1 : stop ? 0 : k.v ** 0.8 * (h.au ? 0.4 : 1));
     zvCil(z.hosp.g, z.hv * 0.2, stop && !uv ? 0.05 : 0.3);

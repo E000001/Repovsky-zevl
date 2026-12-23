@@ -7,6 +7,7 @@ function ukol(i) {
     return zprava('Pil jsi, řídit nemůžeš. Vyspi se na Rku.', 5);
   }
   if (!UKOLY[i] || zamceno(i)) return;
+  rdVen();
   letKonec();
   konecAkt();
   zakUklid();

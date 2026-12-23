@@ -166,6 +166,7 @@ function ploty() {
     G: [4, 1.75, 0, '#a9a296', 0],
     Y: [4, 1.6, 0, '#e6e2d8', 0],
     R: [4, 1.5, 0, '#b06a4e', 0],
+    B: [4, 2, 0, '#b4b3ae', 0],
   };
   const lst = (X0, Y0, Z0, X1, Y1, Z1, h0, h1, c, u0 = 0.004, u1 = 0.246) => {
     const l = [X0, Y0 + h0, Z0, X1, Y1 + h0, Z1, X1, Y1 + h1, Z1, X0, Y0 + h0, Z0, X1, Y1 + h1, Z1, X0, Y0 + h1, Z0],
@@ -228,7 +229,7 @@ function ploty() {
     const dx = X1 - X0,
       dz = Z1 - Z0;
     // živé ploty a zdi se nepřelézají; otevřená brána má jen sloupky a křídla
-    if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYR'.includes(t) && !g ? 9 : 1.35);
+    if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYRB'.includes(t) && !g ? 9 : 1.35);
     if (t == 'H' && !g) {
       const L = Math.hypot(dx, dz);
       for (let s = 0.35; s < L; s += 0.62) {

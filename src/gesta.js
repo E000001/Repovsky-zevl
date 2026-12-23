@@ -12,7 +12,7 @@ const GESTA = [
   ODP = {
     mav: ['Nazdar!', 'Čau!', 'Ahoj, sousede!', 'Zdravíčko.'],
     pivo: ['Na Rko? Jasně, jdu!', 'Jedno dám. Možná dvě.', 'Už jsem myslel, že se nezeptáš.', 'Plzeň? To se neodmítá.'],
-    hra: ['Jdem na to!', 'Budu fandit, na běhání nemám.', 'Jo, ale nefauluj.'],
+    hra: ['Na Leťák? Jdem na to!', 'Budu fandit, na běhání nemám.', 'Jo, ale nefauluj.'],
     pojd: ['Tak jo, veď.', 'Kam jdem?', 'Jdu s tebou.'],
     tlesk: ['Děkuju, děkuju.', 'Za co? Ale jo, zasloužím si to.', 'Přídavek nebude.'],
     tanec: ['Jo! Ukaž, co umíš!', 'Tohle jsem netancoval od plesu hasičů.', 'Kde hraje muzika?'],
@@ -40,7 +40,7 @@ function gesto(i) {
   const [, k, T] = GESTA[i];
   hra.ge = { k, T, t: 0 };
 }
-const delej = (p, k, z = 0) => (p.ge = { k, T: GESTA.find(q => q[1] == k)[2], t: -z });
+const delej = (p, k, z = 0) => (p.ge = { k, T: k == 'pije' ? 2.6 : GESTA.find(q => q[1] == k)[2], t: -z });
 // kdo je na gesto na řadě: blízko a spíš před hráčem
 function komu(R, f = () => 1) {
   const h = hra;
@@ -65,6 +65,7 @@ function odpovez(p, t) {
 }
 const hoste = t => lide.filter(p => p.jdes && (!t || p.jdes.k == t));
 function gestoUcinek(k) {
+  if (dum) return rdGesto(k);
   const h = hra,
     zve = k == 'pivo' || k == 'hra' || k == 'pojd';
   if (k == 'cau') {
@@ -138,7 +139,7 @@ function gestoUcinek(k) {
     k == 'pivo'
       ? 'Jde s tebou. Doveď ho k Radnici.'
       : k == 'hra'
-        ? 'Jde s tebou. Vyber kurt nebo umělku u Klenice.'
+        ? 'Jde s tebou. Běžte na Leťák, na basket nebo na fotbálek.'
         : 'Jde s tebou.',
     4,
   );
@@ -151,7 +152,8 @@ function posliHosta(p) {
     kamJit(p);
     return odpovez(p, 'Tudy nejdu. Tak zatím!');
   }
-  odpovez(p, J.k == 'pivo' ? 'Sejdem se na Rku!' : 'Půjdu napřed, sejdem se na hřišti.');
+  odpovez(p, J.k == 'pivo' ? 'Sejdem se na Rku!' : 'Půjdu napřed, sejdem se na Leťáku.');
+  if (J.k == 'pivo') p.napred = 180; // ať na něj hospoda nezapomene
   naMisto(p, J.k == 'pivo' ? 'rad' : 'hriste');
 }
 function naMisto(p, kam) {
@@ -244,6 +246,7 @@ function gestaKrok(dt) {
   }
   for (const p of lide) {
     if (p.odm > 0) p.odm -= dt;
+    if (p.napred > 0) p.napred -= dt;
     if (p.fan && !h.akt) p.fan = 0;
     else if (p.fan && !p.ge && Math.random() < dt / 6) delej(p, 'tlesk');
   }

@@ -45,6 +45,7 @@ async function start() {
   navesData();
   const h = new Uint16Array(bajty(D.teren).buffer);
   T = Float32Array.from(h, v => v / 100);
+  parkData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
   cam = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);
@@ -81,6 +82,7 @@ async function start() {
   await dech(87);
   ploty();
   plotZModelu(naves());
+  plotZModelu(park());
   await dech(94);
   silnice();
   ovladani();
@@ -191,7 +193,17 @@ async function start() {
     kolotoc,
     konecAkt,
     kram,
+    RADV,
+    TERB,
     hospoda,
+    rdVstup,
+    rdVen,
+    get data() {
+      return D;
+    },
+    get dum() {
+      return dum;
+    },
     napij,
     zapal,
     kamDal,

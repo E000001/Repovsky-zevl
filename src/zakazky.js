@@ -694,7 +694,7 @@ const ZAK = {
         [...KRAMB, 'Dveře krámu', 'Zamčeno. Na schodech stojí zapomenutá taška, dáš ji za dveře.'],
         [118, 23, 'Náves', ''],
         [91, -54.5, 'Prolézačky', 'Děti spí, houpačka vrže jen větrem.'],
-        [70, -172, 'Kurt u Klenice', 'Parta u koše: „Ještě jeden koš a jdeme.“ Tak jo.'],
+        [70, -172, 'Leťák', 'Parta u koše: „Ještě jeden koš a jdeme.“ Tak jo.'],
         [...HOSP, 'Radnice', 'Kuchařka ti nalila čaj. V obci je klid.'],
       ];
       m.C = m.B;
@@ -761,7 +761,7 @@ const TAXI = {
   M: [
     ['na náves', 112, 14, 'Náves'],
     ['k Radnici', 109, -25, 'U Radnice'],
-    ['ke kurtu u Klenice', 125, -160, 'U kurtu'],
+    ['na Leťák', 125, -160, 'U Leťáku'],
     ['k novým domům', -259, 28, 'Nové domy'],
     ['k bytovce', -97, 55, 'Bytový dům'],
     ['do uliček', -75, -91, 'Uličky na západě'],

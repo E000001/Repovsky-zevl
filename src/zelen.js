@@ -155,7 +155,11 @@ function stromy() {
     };
   // stříbrný smrk před Radnicí (poloha z leteckého snímku)
   const je = [[98.5, vyska(98.5, -13), -13, 2.1, 8.5, 2.1, 1, new THREE.Color().setHSL(0.4, 0.14, 0.27)]];
-  D.stromy.forEach(([x, z, h, r, b], i) => {
+  D.stromy.forEach(([x, z, h, r, b, q5], i) => {
+    if (q5) {
+      je.push([x, vyska(x, z) - 0.05, z, h * (q5 > 1 ? 0.24 : 0.21), h * 1.04, h * (q5 > 1 ? 0.24 : 0.21), i, new THREE.Color().setHSL(0.36, 0.26, 0.17 + (i % 4) * 0.012)]);
+      return;
+    }
     // asi každý osmý strom je smrk nebo túje
     if (h > 4.5 && (i * 7919) % 97 < 12 && Math.hypot(x - 112, z) > 75) {
       const t = (i * 31) % 5 < 2,

@@ -114,7 +114,7 @@ function vyberMisto(p) {
     if (h >= 7 && h < 22) {
       const N = k => lide.filter(q => q !== p && q.volny && q.kam == k).length;
       for (const [k, n] of [
-        ['zvon', h < 20 ? 4 : 2],
+        ['zvon', h < 21 ? 4 : 2],
         ['rad', h < 11 ? 2 : 4],
         ['kram', h < 18 ? 2 : 0],
       ])
@@ -279,7 +279,12 @@ function volnyKrok(p, i, dt) {
     if (p.zas > 2.5) {
       if (!clovekVolno(p.x, p.z) && poBunka(p.x, p.z) >= 0) [p.x, p.z] = bodMista(p, p.kam);
       vstan(p);
-      kamJit(p);
+      // pozvaný se o překážku nezapomene: jde napřed a na místo nakonec dorazí
+      if (p.jdes && p.zas > 0) {
+        p.zas = 0;
+        if (p.jdes.sam) [p.x, p.z] = [p.tx, p.tz];
+        else posliHosta(p);
+      } else kamJit(p);
     }
   } else if (!p.lav) {
     // stojí: otočí se k nejbližšímu sousedovi, nebo k tomu, co se tu děje
@@ -383,8 +388,8 @@ const HL_AUTO = ['Pomalu, jo?', 'Tady se chodí!', 'Hele, přechod!', 'Uf, to by
     kram: ['Rohlíky ještě mají.', 'Jen pro mlíko.', 'Fronta jak za starejch časů.'],
     rad: ['Dneska mají svíčkovou.', 'Sedneme ven, je hezky.', 'Plzeň, co jinýho.'],
     prol: ['Pozor na houpačku!', 'Ty moje chtějí ještě pět minut.', 'Hezky tu běhají.'],
-    kurt: ['Trojky střílí ze zálohy.', 'Podrž, pusť v zeleném. Tak se to dělá.'],
-    hriste: ['Brankář ti vykryje střed. Pal k tyči!', 'Umělka je rychlá.'],
+    kurt: ['Na Leťáku je nejlepší parta.', 'Trojky střílí ze zálohy.', 'Podrž, pusť v zeleném. Tak se to dělá.'],
+    hriste: ['Na Leťáku se hraje každej den.', 'Brankář ti vykryje střed. Pal k tyči!', 'Umělka je rychlá.'],
     park: ['Pítko by se hodilo.', 'Ve stínu je líp.'],
   },
   HL_NAVES = [

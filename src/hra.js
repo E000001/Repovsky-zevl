@@ -321,6 +321,7 @@ function hraStart() {
 function hraKonec() {
   if (!hra) return;
   mistoUloz();
+  rdVen();
   $('pauza').hidden = true;
   letKonec();
   konecAkt();
@@ -364,6 +365,7 @@ function hraKonec() {
 }
 function akce() {
   if (!hra) return;
+  if (dum) return rdBod()?.[4]();
   if (hra.let) return letat();
   if (hra.akt) return konecAkt();
   if (hra.au) return vystup();
@@ -415,6 +417,7 @@ function hraFyz(dt) {
   h.ct += dt;
   h.nt = (h.nt || 0) - dt;
   gestaKrok(dt);
+  if (dum) return rdKrok(dt);
   if (h.let) return letKrok(dt);
   if (h.au) autoKrok(dt);
   else if (!h.akt?.vl) pesKrok(dt);

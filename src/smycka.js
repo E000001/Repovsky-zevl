@@ -147,8 +147,10 @@ function snimek(ms) {
   vlnky.offset.x = -svetT / 9;
   obloha.position.copy(cam.position);
   for (let i = 0, n = Math.max(1, Math.ceil(dh / 0.05 - 1e-6)); i < n; i++) krok(dh / n, svetT);
-  travaKrok();
-  if (!st) prizpusob(ms);
+  if (!dum) {
+    travaKrok();
+    if (!st) prizpusob(ms);
+  }
   if (hra && !st && (ulozT += dt) > 10) {
     ulozT = 0;
     mistoUloz();
@@ -165,7 +167,7 @@ function snimek(ms) {
   kvKrok(da);
   stinKrok(c, r);
   if (!pes && !hra) znacKrok();
-  ren.render(scene, cam);
+  ren.render(dum ? dum.sc : scene, cam);
   ipVyp();
 }
 // přechod mezi stavem Dnes a Návrh

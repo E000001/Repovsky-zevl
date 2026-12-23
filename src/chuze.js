@@ -80,6 +80,7 @@ const pesKmen = (x, z, r) => {
 };
 // výška nízké překážky v místě, 0 volno, 9 nepřekročitelné
 function prekazka(x, z) {
+  if (dum) return 9;
   let v = plotU(x, z, 0.24);
   if (v > 2) return 9;
   if (!volno(x, z)) {
@@ -95,6 +96,7 @@ function prekazka(x, z) {
 }
 const PSM = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
 function pesVolno(x, z, vys = 0) {
+  if (dum) return rdVolno(x, z);
   if (plotU(x, z, 0.3)) return false;
   for (const [a, b] of PSM) if (!volno(x + a * 0.28, z + b * 0.28)) return false;
   const p = pesKmen(x, z, 0.28);
@@ -278,8 +280,8 @@ function pesPostav(ruce) {
   pan.hyb(h.faze, ruce || (vz && !h.pel ? 5 : h.pa), hlava(h.pb, h.oth), Math.sin(h.dech * 1.7), h.ge);
   pan.position.set(
     h.px,
-    vyska(h.px, h.pz) +
-      (navrh && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) +
+    (dum ? dum.y : vyska(h.px, h.pz)) +
+      (navrh && !dum && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) +
       h.vys -
       Math.sin((h.dop / 0.16) * Math.PI) * 0.07,
     h.pz,

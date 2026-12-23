@@ -159,6 +159,7 @@ function nejblizsi() {
 function navrat() {
   const h = hra;
   if (!h || h.akt) return;
+  if (dum) return rdVen();
   if (h.au) {
     {
       const n = uzel(h.x, h.z);

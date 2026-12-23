@@ -200,6 +200,11 @@ function poza(o, kl, f, a, r, d, s, ge) {
       );
       hy2 = 0.28 * vl(1.95, 0.55) * gw;
     }
+    // u stolu si přihne z půllitru
+    if (ge.k == 'pije') {
+      R(1, gw, 1.2, 1.95, 0.24, 0.85);
+      hy2 = 0.2 * vl(1.4, 0.7) * gw;
+    }
     if (ge.k == 'tlesk') for (const i of [0, 1]) R(i, gw, 0.62, 1.2, 0.12, 0.72 + 0.2 * S(gt * 17));
     if (tw) for (const i of [0, 1]) R(i, tw, 0.75 + 0.55 * S(ry + i * Math.PI), 1.45 + 0.35 * S(2 * ry + i), 0.3, 0.35);
     // naznačí kop
