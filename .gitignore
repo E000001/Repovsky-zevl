@@ -3,3 +3,5 @@ web/sim.js
 web/sim.dev.js
 web/index.html
 tests/out
+server/.dev.vars
+server/.wrangler
