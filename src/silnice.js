@@ -67,7 +67,7 @@ function silnice() {
       if (naMostu(x, z, 1) || (!s && (Math.hypot(x - 52, z - 50) < 6 || Math.hypot(x - kol.x, z - kol.z) < 6))) return;
       if (i % 6 < 2) pas(P, i, -0.06, 0.06, BI, 0.004);
       if (!vNaves(x, z) && (s || z < -138 || z > 60) && r() > 0.04)
-        for (const e of [-1, 1]) if (!kriz(x + nx * k * e * 1.5, z + nz * k * e * 1.5)) pas(P, i, k * e - 0.06, k * e + 0.06, r() < 0.25 ? BI2 : BI, 0.004);
+        for (const e of [-1, 1]) if (!(x + nx * k * e > 144 && z > -280 && z < -246 && x < 146) && !kriz(x + nx * k * e * 1.5, z + nz * k * e * 1.5)) pas(P, i, k * e - 0.06, k * e + 0.06, r() < 0.25 ? BI2 : BI, 0.004);
     });
   });
   D.ulice.forEach((l, s) => {

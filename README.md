@@ -13,6 +13,8 @@ Stáří domů: RÚIAN, ČÚZK (`STARI` v `src/domy.js`).
 
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.
 
+Řadovky čp. 239–245, domy čp. 176, 180, 183 a křižovatka u severní zastávky (`src/radovky.js`): půdorysy RÚIAN, poloha z ortofota ČÚZK, vzhled podle pohledu z ulice v Mapy.com. Snímky se neukládají ani nezobrazují.
+
 Postavy vycházejí z MakeHuman. Co je o licenci ověřené:
 - Tvary těl a obličejů (`targets.npz`) jsou z balíčku makehuman 1.3.2 na PyPI. Licence CC0 je zapsaná přímo v souboru.
 - Základní síť, kostra, oblečení, boty, vlasy, obočí a textury kůže jsou z makehuman-data 1.1.1 (archive.ubuntu.com). Tenhle balíček uvádí AGPL3 a CC0 jen jako výjimku pro export z programu. Program 1.3.2 píše, že přibalený grafický obsah vyšel jako CC0, ale balíček na PyPI tyto soubory neobsahuje (stahuje je z repozitáře makehumancommunity/makehuman-assets). Shoda souborů s CC0 vydáním proto NENÍ ověřená; před zveřejněním hry je potřeba je s tím repozitářem porovnat nebo z něj vzít.

@@ -30,6 +30,11 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10.
 - Nová zakázka: řádek v `UKOLY`, body pro odemčení v `ODEMK` a obsluha v `ZAK` (`start`, `krok`, `stav`, `smer`, `rada`, `konec`). Rekord zapisuje `zapisRekord(jmeno, hodnota)`.
 - Test zakázky stojí na `tests/pomoc.cjs` (`jdi`, `jed`, `st`, `odemkni`); očekávání patří do `tests/run.mjs`.
+## Domy podle předloh (`src/stavby.js`, `src/radovky.js`)
+- Dům v `STAV` nestaví `domy()`, ale `stavby()` nebo `radovky()`; půdorys pro srážky zůstává v `D.domy`. Řadovky mají souřadnice u (podél ulice) a v (do hloubky), `radB(u, v)` je převede do obce.
+- `radovkyData()` běží po načtení terénu a upravuje data okolí (ploty, obrubníky, stromy, osu vedlejší ulice). `STARI` v `domy.js` musí mít znak pro každý dům.
+- Vše se skládá do společných sítí, další dům nepřidává volání.
+
 ## Modely (`modely/`, `src/vozidla.js`, `src/lide.js`, `src/veci.js`)
 - Vozidla: `vozH[druh]` je síť se dvěma řidšími verzemi `d`, `a` je přípona atlasu (`VOZY_A` v nacteni.js), atribut `dl` = 2 mají vrcholy kol. Druhy: hatch, kombi, suv, van, traktor, kamion, bus, celni a vagon (vlak).
 - Drobné věci: `vec('kolo')` vrátí hotový Mesh, seznam a rozměry jsou na začátku `veci.js`. Každá je jedno volání.

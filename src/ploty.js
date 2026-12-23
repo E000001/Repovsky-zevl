@@ -230,12 +230,13 @@ function ploty() {
       dz = Z1 - Z0;
     // živé ploty a zdi se nepřelézají; otevřená brána má jen sloupky a křídla
     if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYRB'.includes(t) && !g ? 9 : 1.35);
-    if (t == 'H' && !g) {
+    if ((t == 'H' || t == 'J') && !g) {
+      const n_ = t == 'J' ? 0.52 : 1;
       const L = Math.hypot(dx, dz);
       for (let s = 0.35; s < L; s += 0.62) {
         const k = s / L,
           h = 1.75 + 0.12 * Math.sin(X0 + s);
-        for (const v of [0.45, 1.25])
+        for (const v of t == 'J' ? [0.2, 0.55] : [0.45, 1.25])
           kr.push([
             X0 + dx * k,
             Y0 + (Y1 - Y0) * k + v,
@@ -247,7 +248,7 @@ function ploty() {
             new THREE.Color().setHSL(0.25 + 0.03 * Math.sin(s * 7 + X0), 0.38, 0.17 + 0.04 * Math.sin(s * 3)),
           ]);
       }
-      zed(X0, Y0, Z0, X1, Y1, Z1, -0.1, 1.55, 0.5, '#2f3d20');
+      zed(X0, Y0, Z0, X1, Y1, Z1, -0.1, 1.55 * n_, 0.5, '#2f3d20');
       continue;
     }
     const T = TY[t] || TY.P,

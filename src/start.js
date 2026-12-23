@@ -46,6 +46,7 @@ async function start() {
   const h = new Uint16Array(bajty(D.teren).buffer);
   T = Float32Array.from(h, v => v / 100);
   parkData();
+  radovkyData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
   cam = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);

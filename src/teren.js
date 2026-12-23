@@ -97,6 +97,9 @@ function maska() {
   x.beginPath();
   for (const [a, b] of NAVESP) x.lineTo((a + D.W / 2) * k, (b + D.H / 2) * k);
   x.fill();
+  x.beginPath();
+  for (const [a, b] of KRIZP) x.lineTo((a + D.W / 2) * k, (b + D.H / 2) * k);
+  x.fill();
   cary('#00f', i => (i == 1 ? 9 : i ? 8.6 : 9.4));
   // koryto Klenice (i pod mostem) zůstane břehem, ne asfaltem
   x.globalCompositeOperation = 'multiply';

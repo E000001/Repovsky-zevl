@@ -189,7 +189,7 @@ function plat(tex) {
 }
 // doba dokončení domu podle RÚIAN: a do 1919, b do 1949, c do 1979, d do 1999, e novější, 0 neuvedeno
 const STARI =
-  'eeeeeeeeeeeceeeece0ecdd0bdb0b0d0bccc0cc0eccb0deddecb000bbbe0b00edcedccb0eb0ceccecddcbbecebeccbeec0cdbccdcdbbcbbbbbdebbebdbebcbebee0bebbbddeecbbbebeceddedddddddddddddddddddddddddddee00eeee0e0dceddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee0eee0000000000000000000000000000000000000000000000000000000000000c0000000000000c000000000000000000000000eeee0e0eee0ee00e0ee0e';
+  'eeeeeeeeeeeceeeece0ecdd0bdb0b0d0bccc0cc0eccb0deddecb000bbbe0b00edcedccb0eb0ceccecddcbbecebeccbeec0cdbccdcdbbcbbbbbdebbebdbebcbebee0bebbbddeecbbbebeceddedddddddddddddddddddddddddddee00eeee0e0dceddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee0eee0000000000000000000000000000000000000000000000000000000000000c0000000000000c000000000000000000000000eeee0e0eee0ee00e0ee0eee';
 function domy(tex) {
   plat(tex);
   // barvy fasád: kde je předloha, tam skutečná; jinde z barev, které se v obci opakují

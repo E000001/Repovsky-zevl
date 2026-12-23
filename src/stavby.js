@@ -4,12 +4,21 @@ const STAV = {
   62: [33.7, 25.45, 0, 18.9, 11.4, 5.3, 13.5, 17.5], // žlutá budova s tabulí (na Commons „škola“)
   89: [-5.1, 55.7, Math.atan2(2.3, -11.1), 11.34, 7.8, 5.5, 10.3, 14.9], // bílý dům s okrovými šambránami
   131: [247.9, -237.3, Math.atan2(-0.4, 12.7), 12.71, 10.45, 3.4, 8.7, 12.8], // cihlový dům
+  // podle pohledu z ulice, staví je radovky()
+  183: [347.9, -236.7, Math.atan2(1.3, 11.5), 11.57, 15.3, 3.3, 6.8, 11.2], // čp. 176
+  220: [382.7, -231.5, Math.atan2(0.8, 6), 16, 23, 3.5, 6.5, 9.9], // čp. 180
+  198: [422.9, -227.2, Math.atan2(-1.6, 9.5), 9.9, 16.3, 3.5, 6.9, 11], // čp. 183
+  54: [135.9, -262.2, Math.atan2(7, 0.4), 7, 5.75, 3.5, 8.6, 10.6], // omšelý dům u křižovatky
+  272: [135.6, -258.1, Math.atan2(4.1, 0.3), 4.1, 5.8, 3.6, 6.2, 8.4], // jeho přístavek
+  43: [134.8, -253, Math.atan2(1.3, -8), 8.1, 13.37, 3.6, 7.2, 11.6], // dlouhý bílý dům proti čekárně
+  321: [158.3, -244.1, Math.atan2(2.2, -10.1), 10.3, 8.05, 3.4, 7.7, 7.7], // obecní garáž
   329: [145.6, -246, Math.atan2(-6.7, -1.5), 6.87, 2.55, 3.7, 6.1, 6.6], // dřevěná čekárna v severní části
 };
+for (const c in RADY) STAV[RADY[c][0]] = [];
 function stavby() {
   const G_ = new THREE.Group(),
     o = { p: [], c: [] },
-    T_ = { t: { p: [], u: [], c: [] }, c: { p: [], u: [], c: [] } };
+    T_ = { t: { p: [], u: [], c: [] }, d: { p: [], u: [], c: [] }, c: { p: [], u: [], c: [] } };
   scene.add(G_);
   // mnohoúhelník: bez textury do o, s texturou v metrech do T_[m]
   const poly = (M, P, b, m) => {
@@ -71,7 +80,7 @@ function stavby() {
   const okap = (M, x0, x1, y, z, b) => dil(o, 'k', b, (x0 + x1) / 2, y, z, x1 - x0, 0.13, 0.14, M);
   const svod = (M, x, y, b) => dil(o, 'v', b, x, y / 2, 0.07, 0.055, y, 0.055, M);
   // valbová střecha s hřebenem podél průčelí
-  const valba = (q, e, h1, h2, b) => {
+  const valba = (q, e, h1, h2, b, kry = 't') => {
     const { M, W, H, ok, hr } = q,
       A = [-e, ok, e],
       B = [W + e, ok, e],
@@ -79,10 +88,10 @@ function stavby() {
       E = [-e, ok, -H - e],
       R = [h1, hr, -H / 2],
       Q = [W - h2, hr, -H / 2];
-    poly(M, [A, B, Q, R], b, 't');
-    poly(M, [B, C, Q], b, 't');
-    poly(M, [C, E, R, Q], b, 't');
-    poly(M, [E, A, R], b, 't');
+    poly(M, [A, B, Q, R], b, kry);
+    poly(M, [B, C, Q], b, kry);
+    poly(M, [C, E, R, Q], b, kry);
+    poly(M, [E, A, R], b, kry);
     poly(M, [A, E, C, B], '#7d7468');
   };
   const komin = (M, x, y, z, b = '#8a5a46') => {
@@ -580,6 +589,7 @@ function stavby() {
     dil(o, 'k', '#a83a34', 0, 1.15, 0, 8.7, 0.12, 4.9, M);
   }
 
+  radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin });
   const cih = platno(256, 256, (c, w) => {
     c.fillStyle = '#a89a88';
     c.fillRect(0, 0, w, w);
@@ -592,18 +602,34 @@ function stavby() {
         if (i < 0) c.fillRect(x + 258, r * 32 + 2, 60, 27);
       }
   });
+  // šedá krytina, barvu dává dům
+  const bridl = platno(256, 256, (c, w) => {
+    c.fillStyle = '#8a8a8a';
+    c.fillRect(0, 0, w, w);
+    for (let y = 0; y < 8; y++)
+      for (let i = -1; i < 8; i++) {
+        const h = (205 + rnd() * 50) | 0,
+          x = i * 32 + (y % 2) * 16;
+        c.fillStyle = `rgb(${h},${h},${h})`;
+        c.fillRect(x + 1, y * 32, 30, 28);
+      }
+  });
   for (const [k, m] of [
     ['t', matC.t.map],
+    ['d', bridl],
     ['c', cih],
   ]) {
     const q = new THREE.Mesh(
       geo(T_[k].p, { uv: T_[k].u, col: T_[k].c }),
-      new THREE.MeshLambertMaterial({ map: m, vertexColors: true, side: 2 }),
+      new THREE.MeshStandardMaterial({ map: m, vertexColors: true, side: 2, roughness: 0.95, envMapIntensity: 0.8 }),
     );
     q.castShadow = q.receiveShadow = true;
     G_.add(q);
   }
-  const q = new THREE.Mesh(geo(o.p, { col: o.c, no: o.no }), new THREE.MeshLambertMaterial({ vertexColors: true, side: 2 }));
+  const q = new THREE.Mesh(
+    geo(o.p, { col: o.c, no: o.no }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, roughness: 0.95, envMapIntensity: 0.8 }),
+  );
   q.castShadow = q.receiveShadow = true;
   G_.add(q);
   busPruhy();
