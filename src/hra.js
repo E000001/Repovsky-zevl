@@ -138,13 +138,19 @@ function delky(k) {
   }
   return { d, p };
 }
+// mřížka 4 m; řetězcové klíče se skládají jen jednou pro každé políčko
+const kmenK = new Map();
 const kmen = (x, z, r) => {
   const a = Math.floor(x / 4),
     b = Math.floor(z / 4);
   for (let i = -1; i < 2; i++)
-    for (let j = -1; j < 2; j++)
-      for (const k of kmeny[a + i + ',' + (b + j)] || [])
-        if ((!k[3] || navrh) && Math.hypot(k[0] - x, k[1] - z) < k[2] + r) return true;
+    for (let j = -1; j < 2; j++) {
+      const n = (a + i + 4096) * 8192 + b + j + 4096;
+      let k = kmenK.get(n);
+      if (k === undefined) kmenK.set(n, (k = a + i + ',' + (b + j)));
+      const L = kmeny[k];
+      if (L) for (const k of L) if ((!k[3] || navrh) && (k[0] - x) ** 2 + (k[1] - z) ** 2 < (k[2] + r) ** 2) return true;
+    }
   return false;
 };
 
@@ -359,14 +365,18 @@ const kx_ = () => Math.sign(kou.x) * Math.min(1, Math.abs(kou.x) * 1.35) ** 1.4,
   brzda = () =>
     kl.ArrowDown || kl.KeyS || (hra?.au ? (kou.y < -0.2 ? Math.min(1, (-kou.y - 0.2) * 1.8) : 0) : Math.max(0, -kou.y)),
   vlevo = () => (kl.ArrowLeft || kl.KeyA || 0) - (kl.ArrowRight || kl.KeyD || 0) - (hra?.au ? kx_() : kou.x);
-const uvnitr = (x, z) =>
-  [...stoji, ...auta].some(q => {
+const uvnitr1 = (x, z, L) => {
+  for (const q of L) {
     const dx = x - q.position.x,
       dz = z - q.position.z;
-    if (Math.abs(dx) > 8 || Math.abs(dz) > 8) return false;
-    const [c, n] = vpred(q.rotation.y);
-    return Math.abs(dx * c + dz * n) < q.userData.l / 2 + 0.3 && Math.abs(dx * n - dz * c) < 1.2;
-  });
+    if (dx > 8 || dx < -8 || dz > 8 || dz < -8) continue;
+    const c = Math.cos(q.rotation.y),
+      n = -Math.sin(q.rotation.y);
+    if (Math.abs(dx * c + dz * n) < q.userData.l / 2 + 0.3 && Math.abs(dx * n - dz * c) < 1.2) return true;
+  }
+  return false;
+};
+const uvnitr = (x, z) => uvnitr1(x, z, stoji) || uvnitr1(x, z, auta);
 // Pevný krok: fyzika a pravidla běží vždy po KROK sekundách, i víckrát za snímek. Žádná kamera, HUD ani DOM navíc.
 function hraFyz(dt) {
   const h = hra;

@@ -77,7 +77,7 @@ async function stahniLidi(slib) {
   };
   const po = {};
   await Promise.all([0, 1, 2, 3, 4, 5, 10, 11].map(async (t, i) => (po[t] = await kr(b[4 + i]))));
-  const bin = async x => new Blob([Uint8Array.from(atob(JSON.parse(await x.text())), c => c.charCodeAt(0))]);
+  const bin = async x => new Blob([bajty(JSON.parse(await x.text()))]);
   await postavyNacti(await bin(b[0]), po);
   await vozyNacti(await bin(b[1]), await kr(b[2]), await kr(b[3], 1));
 }
@@ -117,7 +117,26 @@ function platno(w, h, f, sr = 1) {
 }
 let sd = 7;
 const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-const bajty = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const bajty = s => {
+  const a = atob(s),
+    b = new Uint8Array(a.length);
+  for (let i = 0; i < a.length; i++) b[i] = a.charCodeAt(i);
+  return b;
+};
+// přeloží shadery všech materiálů najednou a počká, až je ovladač dokončí; stránka mezitím nezamrzne
+async function shadery(p0, p1) {
+  ren.compile(scene, cam);
+  const gl = ren.getContext(),
+    e = gl.getExtension('KHR_parallel_shader_compile');
+  if (!e) return dech(p1);
+  const P = ren.info.programs.map(q => q.program),
+    n = P.length,
+    t = performance.now();
+  while (P.length && performance.now() - t < 12000) {
+    for (let i = P.length; i--; ) if (gl.getProgramParameter(P[i], e.COMPLETION_STATUS_KHR)) P.splice(i, 1);
+    await dech(p0 + (p1 - p0) * (1 - P.length / n));
+  }
+}
 function vyskaT(x, z) {
   const a = Math.min(D.W - 0.01, Math.max(0, x + D.W / 2)) / D.S,
     b = Math.min(D.H - 0.01, Math.max(0, z + D.H / 2)) / D.S,

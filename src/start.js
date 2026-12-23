@@ -1,5 +1,5 @@
 // obec bez lidí a drobností se ukáže hned, zbytek se dostaví za ní
-function prvniObraz() {
+async function prvniObraz() {
   velikost();
   cas(15);
   pohled(1, true);
@@ -11,15 +11,21 @@ function prvniObraz() {
   obloha.position.copy(cam.position);
   orb.update();
   stinKrok(orb.target, 70);
+  await shadery(70, 78);
   ren.render(scene, cam);
   performance.mark('prvni-obraz');
   document.body.classList.add('nacita');
   $('nac').classList.add('videt');
+  // podruhé kvůli přeskládání stránky, jinak na části plátna zůstane otisk ukazatele
+  await dech(0);
+  ren.render(scene, cam);
 }
 async function start() {
   THREE.ColorManagement.legacyMode = false;
   ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: kvStart() % 3 > 0, powerPreference: 'high-performance' });
   ren.setPixelRatio(Math.min(devicePixelRatio, mobil ? 1.5 : 2));
+  // kontrola chyb shaderů nutí ovladač překládat jeden po druhém, nech ji jen pro testy
+  ren.debug.checkShaderErrors = !!navigator.webdriver && !/rychle/.test(location.search);
   ren.outputEncoding = THREE.sRGBEncoding;
   ren.toneMapping = THREE.ACESFilmicToneMapping;
   ren.toneMappingExposure = 0.94;
@@ -57,7 +63,7 @@ async function start() {
   domy(tex);
   await dech(0);
   stromy();
-  prvniObraz();
+  await prvniObraz();
   await dech(0, 'Obec stojí, dotahuji lidi a auta');
   await stahniLidi(lidi);
   await dech(80, 'Sázím stromy a lidi');
@@ -79,6 +85,7 @@ async function start() {
   cas(15);
   pohled(1, true);
   stav(true);
+  await shadery(95, 99);
   $('nac').remove();
   document.body.classList.remove('nacita');
   requestAnimationFrame(snimek);
