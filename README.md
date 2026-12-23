@@ -12,6 +12,8 @@ Postavy vycházejí z MakeHuman. Co je o licenci ověřené:
 - Základní síť, kostra, oblečení, boty, vlasy, obočí a textury kůže jsou z makehuman-data 1.1.1 (archive.ubuntu.com). Tenhle balíček uvádí AGPL3 a CC0 jen jako výjimku pro export z programu. Program 1.3.2 píše, že přibalený grafický obsah vyšel jako CC0, ale balíček na PyPI tyto soubory neobsahuje (stahuje je z repozitáře makehumancommunity/makehuman-assets). Shoda souborů s CC0 vydáním proto NENÍ ověřená; před zveřejněním hry je potřeba je s tím repozitářem porovnat nebo z něj vzít.
 - Úpravy (montérky, dres, trika bez potisku, čepice, batoh) jsou vlastní.
 
+Obloha `web/mraky.webp` je vlastní výpočet (`python tools/mraky.py web/mraky.webp`), silnice, značky, sloupy a krajina za hranou vznikají v kódu (`src/silnice.js`, `src/okoli.js`).
+
 Nová výroba modelů (po každé změně `vozy.json` nebo `postavy.json` je nutný i poslední krok pro dálku):
 
     python modely/vozy.py <výstup> <složka s meshoptimizer>      # vozy*.webp a vozy.json do web/

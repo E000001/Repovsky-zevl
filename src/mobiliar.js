@@ -49,7 +49,7 @@ function mobiliar() {
               D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
             o = dn ? oD : o0;
           lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn]);
-          dil(o, 'v', '#3f7f82', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
+          dil(o, 'v', Z < -100 ? '#3f7f82' : '#8b9193', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
           dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);
           dil(o, 'k', '#a7acad', 0.55, 5.95, 0, 1.2, 0.06, 0.06, M);
           dil(o, 'k', '#8d9294', 1.15, 5.92, 0, 0.6, 0.1, 0.22, M);
@@ -128,6 +128,8 @@ function mobiliar() {
     dil(o, 'k', '#1d58a8', 0.03 * s, 2.35, 0, 0.03, 0.62, 0.62, M);
     dil(o, 'k', '#f4f4f0', 0.05 * s, 2.33, 0, 0.02, 0.36, 0.42, M);
   }
+  sloupy(o0);
+  znacky(o0);
   for (const d of [0, 1]) {
     const o = d ? oD : o0;
     if (!o.p.length) continue;
@@ -170,6 +172,8 @@ function prejezd() {
       sp.length,
     ),
     E = new THREE.Matrix4();
+  // z pražce je vidět jen vršek a boky
+  pr.geometry.setIndex([...pr.geometry.index.array.slice(0, 18)]);
   sp.forEach(([x, y, z, r], i) => pr.setMatrixAt(i, E.makeRotationY(r).setPosition(x, y, z)));
   pr.frustumCulled = false;
   pr.receiveShadow = true;

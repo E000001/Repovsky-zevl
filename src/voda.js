@@ -65,12 +65,12 @@ function reka() {
   const m = new THREE.Mesh(
     g,
     new THREE.MeshStandardMaterial({
-      color: barva('#2c4a42'),
-      roughness: 0.08,
-      metalness: 0.15,
+      color: barva('#39443a'),
+      roughness: 0.1,
+      metalness: 0.3,
       normalMap: vlnky,
-      normalScale: new THREE.Vector2(0.1, 0.1),
-      envMapIntensity: 0.8,
+      normalScale: new THREE.Vector2(0.22, 0.22),
+      envMapIntensity: 1.3,
       side: 2,
     }),
   );

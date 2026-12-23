@@ -39,16 +39,16 @@ function matZeme(tex, i, j, strecha) {
       // zapečené stíny z leteckého snímku: rozjasnit podle okolí, slunce si dělá stíny samo
       {vec3 ok_=texture2D(map,u4,5.5).rgb;float gs=smoothstep(-.012,.012,ok_.g-ok_.r)*(1.-smoothstep(.0,.05,ok_.b-ok_.g)),sh=1.-smoothstep(.022,.085,lu);float n3=texture2D(sum,wp.xz*.13).r;vec3 tr_=vec3(.078,.105,.036)*(.7+.6*n3),hl=vec3(.135,.125,.105)*(.75+.5*n3);diffuseColor.rgb=mix(diffuseColor.rgb,mix(hl,tr_,gs)*(k>0.?mix(1.,.55+.9*n1,k*.8):1.),sh*.88);
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.03,1.,.94),smoothstep(.0,.04,diffuseColor.b-diffuseColor.g)*.8);
-       if(vo<1.){float gz=smoothstep(.0,.015,diffuseColor.g-diffuseColor.r);diffuseColor.r=mix(diffuseColor.r,max(diffuseColor.r,diffuseColor.g*.74),gz);diffuseColor.b=mix(diffuseColor.b,min(diffuseColor.b,diffuseColor.g*.5),gz);}
+       if(vo<1.){float gz=smoothstep(.0,.015,diffuseColor.g-diffuseColor.r);diffuseColor.r=mix(diffuseColor.r,max(diffuseColor.r,diffuseColor.g*.66),gz);diffuseColor.b=mix(diffuseColor.b,min(diffuseColor.b,diffuseColor.g*.5),gz);diffuseColor.rgb*=1.-.16*gz;}
        float l2=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb*=mix(1.,.18/max(l2,.001),smoothstep(.14,.32,l2)*.8);
 #if !defined(NIZKA)||NIZKA<2
        float zb=smoothstep(.004,.04,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*1.2))*(1.-vo)*(1.-smoothstep(8.,55.,d));if(zb>0.){float s1=texture2D(sum,wp.xz*vec2(5.1,1.3)).g,s2=texture2D(sum,wp.xz*vec2(1.7,6.3)+.4).g;diffuseColor.rgb*=mix(1.,.45+.55*s1+.55*s2,zb*.8);}
 #endif
 }
 #if !defined(NIZKA)||NIZKA<2
-      if(vo>0.){float z1=texture2D(sum,wp.xz*2.7).g,z2=texture2D(sum,wp.xz*.045).r,z3=texture2D(sum,wp.xz*.4+.3).r;float tr=1.-smoothstep(.0,.035,abs(texture2D(sum,wp.xz*.06+.5).r-.5));vec3 as=vec3(.088,.087,.087)*(.72+.42*z2+.16*z3)*mix(1.,.62+.76*z1,1.-smoothstep(10.,70.,d));as*=1.-.38*tr*(1.-smoothstep(12.,60.,d))*step(.5,z3);diffuseColor.rgb=mix(diffuseColor.rgb,mix(as,vec3(lu),.12),vo*.94);}
+      if(vo>0.){float z1=texture2D(sum,wp.xz*1.15).g,z2=texture2D(sum,wp.xz*.045).r,z3=texture2D(sum,wp.xz*.4+.3).r;float tr=1.-smoothstep(.0,.035,abs(texture2D(sum,wp.xz*.06+.5).r-.5));vec3 as=vec3(.142,.134,.123)*(.80+.30*z2+.12*z3)*mix(1.,.55+.9*z1,1.-smoothstep(6.,40.,d));as*=1.-.16*tr*(1.-smoothstep(12.,60.,d))*step(.5,z3);diffuseColor.rgb=mix(diffuseColor.rgb,mix(as,vec3(lu),.08),vo*.94);}
 #else
-if(vo>0.)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.088,.087,.087)*(.8+.42*texture2D(sum,wp.xz*.045).r),vec3(lu),.12),vo*.94);
+if(vo>0.)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.142,.134,.123)*(.86+.30*texture2D(sum,wp.xz*.045).r),vec3(lu),.08),vo*.94);
 #endif
       float cp=(1.-vo)*smoothstep(.3,.7,mk.b)*(1.-ze);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.02,1.,.96)*.5,cp*.8);
 #if !defined(NIZKA)||NIZKA<2
@@ -93,7 +93,21 @@ function maska() {
   m.width = W;
   m.height = H;
   cary('#0f0', i => (i == 0 ? 6.2 : i == 1 ? 8.4 : 5.2));
-  cary('#00f', i => (i == 1 ? 9 : 11));
+  x.fillStyle = '#0f0';
+  x.beginPath();
+  for (const [a, b] of NAVESP) x.lineTo((a + D.W / 2) * k, (b + D.H / 2) * k);
+  x.fill();
+  cary('#00f', i => (i == 1 ? 9 : i ? 8.6 : 9.4));
+  // koryto Klenice (i pod mostem) zůstane břehem, ne asfaltem
+  x.globalCompositeOperation = 'multiply';
+  x.strokeStyle = '#f00';
+  x.lineCap = 'butt';
+  for (const [w, l] of D.klen) {
+    x.lineWidth = (w + 7) * k;
+    x.beginPath();
+    for (let i = 0; i < l.length; i += 3) x.lineTo((l[i] + D.W / 2) * k, (l[i + 2] + D.H / 2) * k);
+    x.stroke();
+  }
   texAO.image = c;
   texAO.minFilter = THREE.LinearFilter;
   texAO.generateMipmaps = false;

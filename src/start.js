@@ -27,8 +27,13 @@ async function start() {
   // kontrola chyb shaderů nutí ovladač překládat jeden po druhém, nech ji jen pro testy
   ren.debug.checkShaderErrors = !!navigator.webdriver && !/rychle/.test(location.search);
   ren.outputEncoding = THREE.sRGBEncoding;
-  ren.toneMapping = THREE.ACESFilmicToneMapping;
-  ren.toneMappingExposure = 0.94;
+  // měkčí křivka než ACES: stíny nezčernají a barvy zůstanou jako na fotce
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+    'vec3 CustomToneMapping( vec3 color ) { return color; }',
+    'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; float l = dot( color, vec3( .3, .59, .11 ) ); color = mix( vec3( l ), color, 1.12 ); color = max( color, 0. ); return color * ( color + .014 ) * ( 1. + color * .12 ) / ( ( color + .035 ) * ( 1. + color * .84 ) ); }',
+  );
+  ren.toneMapping = THREE.CustomToneMapping;
+  ren.toneMappingExposure = 1.42;
   ren.shadowMap.enabled = true;
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
   const lidi = stahniSoubory(SOUB[1], 'low');
@@ -62,6 +67,7 @@ async function start() {
   await dech(0);
   domy(tex);
   await dech(0);
+  okoli();
   stromy();
   await prvniObraz();
   await dech(0, 'Obec stojí, dotahuji lidi a auta');
@@ -75,6 +81,7 @@ async function start() {
   ploty();
   naves();
   await dech(94);
+  silnice();
   ovladani();
   hraOvladani();
   kouleInit();

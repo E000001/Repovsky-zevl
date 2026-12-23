@@ -3,7 +3,7 @@ const POSTAV_T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; // typy postav z postav
 const VOZY_A = ['', '2', '3', '4', '5']; // atlasy vozidel z vozy_typy.py
 // Nejdřív obec (terén, snímky), lidé a auta se dotahují za ní s nižší prioritou.
 const SOUB = [
-  ['data.json', 'ao.jpg', 'o00.jpg', 'o10.jpg', 'o01.jpg', 'o11.jpg'],
+  ['data.json', 'ao.jpg', 'o00.jpg', 'o10.jpg', 'o01.jpg', 'o11.jpg', 'mraky.webp'],
   ['postavy.json', 'vozy.json', ...VOZY_A.flatMap(a => [`vozy${a}.webp`, `vozy${a}_m.webp`]), ...POSTAV_T.map(t => 't' + t + '.webp'), 't4n.webp'],
 ];
 let nacMam = 0;
@@ -42,7 +42,7 @@ const stahniSoubory = (f, pri) =>
             c.push(value);
             cast += value.length;
             nacMam += value.length;
-            nacUkaz(Math.min(70, (nacMam / 13.2e6) * 70));
+            nacUkaz(Math.min(70, (nacMam / 12.9e6) * 70));
           }
           return new Blob(c);
         } catch (e) {
@@ -56,7 +56,13 @@ const stahniSoubory = (f, pri) =>
 async function stahniObec() {
   const b = await stahniSoubory(SOUB[0], 'high');
   const tex = [];
-  tex.push(...(await Promise.all(b.slice(1).map((x, i) => obrTex(x, i ? 2048 : 1024)))));
+  tex.push(...(await Promise.all(b.slice(1, 6).map((x, i) => obrTex(x, i ? 2048 : 1024)))));
+  const t = (texMr = new THREE.Texture(await createImageBitmap(b[6], { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' })));
+  t.flipY = false;
+  t.wrapS = THREE.RepeatWrapping;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
   return [JSON.parse(await b[0].text()), tex];
 }
 async function stahniLidi(slib) {
@@ -115,7 +121,7 @@ async function obrTex(x, k) {
 const dlazd = {},
   cas_ = { value: 0 },
   vitr = { value: klid ? 0 : 1 };
-let texAO, sumT;
+let texAO, sumT, texMr;
 function platno(w, h, f, sr = 1) {
   const c = document.createElement('canvas');
   c.width = w;

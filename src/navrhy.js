@@ -2,13 +2,15 @@
 const G = {
   k: new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
   v: new THREE.CylinderGeometry(1, 1, 1, 14).toNonIndexed(),
+  // tenké trubky a sloupky: méně hran, na obrazovce mají pár bodů
+  u: new THREE.CylinderGeometry(1, 1, 1, 6).toNonIndexed(),
   s: new THREE.IcosahedronGeometry(1, 2),
 };
 function dil(o, g, b, x, y, z, sx, sy, sz, M) {
   const m = new THREE.Matrix4()
       .compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz))
       .premultiply(M),
-    gg = (typeof g == 'string' ? G[g] : g).clone().applyMatrix4(m),
+    gg = (typeof g == 'string' ? G[g == 'v' && sx < 0.13 && sz < 0.13 ? 'u' : g] : g).clone().applyMatrix4(m),
     q = gg.attributes.position.array,
     nn = gg.attributes.normal.array,
     c = barva(b);
@@ -25,17 +27,17 @@ const DR = '#9c6b3f',
   LI = '#5d9a45';
 const PRVKY = {
   strom: (d, n) => {
-    d('v', '#6b5440', 0, 1.4, 0, 0.13, 2.6, 0.13);
-    d('L', '#7da84a', 0, 4.6, 0, 2.3, 2.5, 2.3);
+    d('v', '#6b5440', 0, 1.9, 0, 0.13, 3.7, 0.13);
+    d('L', '#738a5e', 0, 4.6, 0, 2.3, 2.5, 2.3);
     d('k', '#8d8579', 0, 0.03, 0, 1.5, 0.06, 1.5);
   },
   strom_m: d => {
     d('k', '#8f897d', 0, 0.03, 0, 1.5, 0.08, 1.5);
-    d('v', '#6b5440', 0, 1.2, 0, 0.09, 2.2, 0.09);
-    d('L', '#86ae52', 0, 3.4, 0, 1.5, 1.7, 1.5);
+    d('v', '#6b5440', 0, 1.5, 0, 0.09, 2.9, 0.09);
+    d('L', '#7c9166', 0, 3.4, 0, 1.5, 1.7, 1.5);
   },
   tresen: d => {
-    d('v', '#5c4438', 0, 1, 0, 0.12, 2, 0.12);
+    d('v', '#5c4438', 0, 1.5, 0, 0.12, 3, 0.12);
     d('L', '#f3a9c8', 0, 3.4, 0, 2.1, 1.8, 2.1);
   },
   lavice: d => {

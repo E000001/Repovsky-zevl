@@ -246,7 +246,7 @@ function domy(tex) {
     }
     const pr = fs[6] || '-',
       MT = { o: 0, c: 1, k: 4, p: 3 }[fs[2]] || 0,
-      b = vel ? barva(['#d8dbd9', '#c5ccd0', '#e4e2da'][n % 3]) : fb(fs[1]),
+      b = vel ? barva(n == 288 ? '#e9e7e0' : ['#eff1f0', '#dde4e8', '#f0efe9'][n % 3]) : fb(fs[1]),
       rm = HNEDE[fs[4]] || 0,
       bezo = fs[4] == 'x',
       rovna = pr.includes('F');
@@ -429,7 +429,16 @@ function domy(tex) {
       const B = n % 2 ? '#93492f' : '#c9bfb0';
       dil(ko, 'k', B, x, y, z, 0.55, 1.9, 0.55, I4);
       dil(ko, 'k', '#6c6660', x, y + 0.98, z, 0.72, 0.09, 0.72, I4);
-      dil(ko, 'v', '#7d4a3a', x, y + 1.15, z, 0.11, 0.3, 0.11, I4);
+      dil(ko, 'k', '#7d4a3a', x, y + 1.15, z, 0.2, 0.3, 0.2, I4);
+      // anténa na stožárku
+      if (n % 3 == 0) {
+        dil(ko, 'k', '#8d9294', x + 0.3, y + 1.7, z, 0.035, 2.6, 0.035, I4);
+        for (const [h, l] of [
+          [2.9, 0.9],
+          [2.6, 0.6],
+        ])
+          dil(ko, 'k', '#8d9294', x + 0.3, y + h, z, 0.03, 0.03, l, I4);
+      }
     };
     // balkon na uliční straně
     if (pr.includes('B') && !vel) {
@@ -672,6 +681,22 @@ function domy(tex) {
       }
     }
   });
+  // hala u návsi: bílá omítka s tmavě šedými poli (podle Panoramy)
+  for (const [a, b, c, d, n] of [
+    [122.4, -36.1, 127.2, -28.9, 2],
+    [127.2, -28.9, 139.7, -45.4, 4],
+    [137.1, -58.8, 122.3, -40.1, 4],
+  ]) {
+    const l = Math.hypot(c - a, d - b),
+      M = new THREE.Matrix4().makeRotationY(Math.atan2(-(d - b), c - a)).setPosition((a + c) / 2, vyskaT((a + c) / 2, (b + d) / 2), (b + d) / 2);
+    dil(ko, 'k', '#e9e7e0', 0, 2.2, 0, l, 7, 0.1, M);
+    for (let i = 0; i < n; i++)
+      for (const [y, h] of [
+        [1.75, 2.1],
+        [4.3, 2],
+      ])
+        dil(ko, 'k', i == 1 && y > 3 ? '#a89a7c' : '#5d5f67', ((i + 0.5) / n - 0.5) * l, y, 0, l / n - 0.7, h, 0.22, M);
+  }
   // ploty se počítají do překážek
   bx.lineWidth = 0.8;
   bx.lineCap = 'butt';
@@ -703,12 +728,19 @@ function domy(tex) {
       x.fillStyle = q;
       x.fillRect(i, 0, 8, h);
     }
-    x.fillStyle = 'rgba(60,70,75,.55)';
+    // pás oken pod střechou, modrošedá atika a tmavší sokl
+    x.fillStyle = '#8c9db2';
+    x.fillRect(0, 0, w, 7);
+    x.fillStyle = '#6c7c86';
+    x.fillRect(0, 13, w, 6);
+    x.fillStyle = 'rgba(255,255,255,.7)';
+    for (let i = 0; i < w; i += 32) x.fillRect(i, 13, 3, 6);
+    x.fillStyle = 'rgba(70,78,82,.6)';
     x.fillRect(0, h - 5, w, 5);
   });
   add(
     geo(ve.p, { col: ve.c, uv: ve.u }),
-    new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, map: pl, roughness: 0.6, metalness: 0.2 }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, map: pl, roughness: 0.65 }),
   );
   add(geo(ko.p, { col: ko.c, no: ko.no }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
   for (const k in ro) {

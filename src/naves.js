@@ -43,6 +43,15 @@ function navesData() {
   mostData();
   D.domy[208][2] = 11.3;
   D.domy[208][3] = 14.6;
+  D.domy[208][5] = 2;
+  // bílá hala u návsi je ve skutečnosti nízká
+  {
+    const b = D.domy[288],
+      s = b[2] - 9;
+    b[2] -= s;
+    b[3] -= s;
+    b[6] = b[6].map((v, i) => (i % 3 == 1 ? v - s : v));
+  }
   D.kere = D.kere.filter(
     q =>
       !k(q[0], q[1]) &&
@@ -62,7 +71,7 @@ function navesData() {
     58: [2, '#a9a698', 'o', '-', 'b', '-', '-', 'h'],
     61: [3, '#a4543f', 'o', '-', 'b', '-', '-', 'c'],
     124: [3, '#d9d2c0', 'o', '-', 'w', '-', '-', 'c'],
-    208: [6, '#dda184', 'o', '-', 'b', '-', '-', 'h'],
+    208: [6, '#e2af96', 'o', '-', 'b', '-', '-', 'h'],
   });
 }
 const matC = {},
@@ -95,13 +104,14 @@ function naves() {
     for (let r = 0; r < 8; r++)
       for (let i = 0; i < 8; i++) {
         const h = Math.random();
-        x.fillStyle = `rgb(${(104 + h * 30) | 0},${(66 + h * 18) | 0},${(50 + h * 14) | 0})`;
+        x.fillStyle = `rgb(${(98 + h * 34) | 0},${(68 + h * 20) | 0},${(54 + h * 16) | 0})`;
         x.fillRect(i * 32 + 1, r * 32, 29, 28);
         x.fillStyle = 'rgba(255,220,190,.10)';
         x.fillRect(i * 32 + 8, r * 32, 8, 28);
       }
   });
-  const skl = new THREE.MeshStandardMaterial({ color: barva('#33434c'), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.5 });
+  // výloha krámu, v noci se za ní svítí
+  const skl = (matC.vyloha = new THREE.MeshStandardMaterial({ emissive: barva('#ffcf8a'), emissiveIntensity: 0, color: barva('#33434c'), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.5 }));
   // plocha s texturou v metrech; body v místních souřadnicích
   const PL = {};
   const pl = (m, P, k = 1) => {
@@ -418,14 +428,20 @@ function naves() {
     hotovo('t', tas, B);
     // jalovec, sloup vedení, značka
     const [jx, jz] = POT(11, -8.4);
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4,
-        q = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.75, 1),
-          new THREE.MeshStandardMaterial({ color: barva(i % 2 ? '#3d5230' : '#4b6138'), roughness: 1, flatShading: true }),
-        );
-      q.scale.set(1.2, 0.62, 1);
-      q.position.set(jx + Math.cos(a) * 1.3, vyska(jx, jz) + 0.5 + (i % 3) * 0.25, jz + Math.sin(a) * 0.8);
+    {
+      const p = [],
+        c = [],
+        g = new THREE.IcosahedronGeometry(0.75, 1);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4,
+          b = barva(i % 2 ? '#3d5230' : '#4b6138'),
+          q = g.clone().applyMatrix4(
+            new THREE.Matrix4().makeScale(1.2, 0.62, 1).setPosition(jx + Math.cos(a) * 1.3, vyska(jx, jz) + 0.5 + (i % 3) * 0.25, jz + Math.sin(a) * 0.8),
+          ).attributes.position.array;
+        for (let k = 0; k < q.length; k++) p.push(q[k]);
+        for (let k = 0; k < q.length / 3; k++) c.push(b.r, b.g, b.b);
+      }
+      const q = new THREE.Mesh(geo(p, { col: c }), new THREE.MeshLambertMaterial({ vertexColors: true }));
       q.castShadow = true;
       G_.add(q);
     }
