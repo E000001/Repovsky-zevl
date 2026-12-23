@@ -112,6 +112,7 @@ async function start() {
   document.body.classList.remove('nacita');
   requestAnimationFrame(snimek);
   performance.mark('hotovo');
+  sitStart();
   window.sim = {
     pauzaDej,
     avatarMuj,
@@ -162,6 +163,7 @@ async function start() {
     akce,
     hraKrok,
     zvukApi,
+    hlasApi,
     kl,
     get hra() {
       return hra;

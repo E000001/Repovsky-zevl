@@ -480,6 +480,7 @@ function hraObraz(dt) {
   radioKrok();
   svetlomet(h.au);
   zvukKrok();
+  hlasKrok(dt);
   hraHud(dt, X, Z);
 }
 function kouKrok(dt) {
