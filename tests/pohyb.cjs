@@ -12,4 +12,4 @@ console.log(await p.evaluate(()=>{const h=sim.hra,o=[];sim.stav(true);const L=[1
  h.px=178;h.pz=-101;h.pv=0;sim.kl.KeyW=1;sim.kl.ShiftLeft=1;h.cr=h.pr=0;st(.8);o.push('v rece pomaleji '+(h.v<3.4)+' '+h.v.toFixed(1));pust();return o.join('\n')}));
 await p.evaluate(()=>{const h=sim.hra;h.px=112;h.pz=24;h.cr=h.pr=.3;h.zt=0;sim.kl.KeyW=1;sim.kl.ShiftLeft=1;st(.9);h.co=1.2;sim.hraKrok(1/60)});await sn('pohyb_beh');
 await p.evaluate(()=>{pust();const h=sim.hra;h.px=112;h.pz=24;h.co=0;h.cr=h.pr=.3;st(1);h.co=1.8;sim.kl.Space=1;for(let i=0;i<14;i++)sim.hraKrok(1/60)});await sn('pohyb_skok');
-});
+},{adresa:'/?uvod&navrh'});
