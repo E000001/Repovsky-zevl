@@ -5,6 +5,7 @@
 const TIHA = 9.81,
   AUTO_ = { m: 1250, lf: 1.2, lr: 1.35, h: 0.5, k2: 1.9, mx: 31, a: 5.4, P: 80, br: 11, st: 0.66, zp: 7 },
   KAMION_ = { m: 9000, lf: 3.1, lr: 3.3, h: 1.0, k2: 13, mx: 21, a: 2.4, P: 26, br: 6.4, st: 0.62, zp: 4 },
+  TRAKTOR_ = { m: 4200, lf: 1.1, lr: 1.15, h: 0.9, k2: 2.2, mx: 11.5, a: 2.8, P: 20, br: 6, st: 0.75, zp: 4 },
   // povrchy: přilnavost, valivý odpor a jeho růst s rychlostí
   ASFALT = { mu: 1.15, val: 0.12, vr: 0, drift: 0 },
   TRAVA = { mu: 0.5, val: 1.3, vr: 0.32, drift: 0 },

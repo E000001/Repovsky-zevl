@@ -96,7 +96,7 @@ function efektyJizdy(dt, c, n, L) {
   const h = hra,
     v = Math.hypot(h.vx, h.vz),
     tr = h.pov === TRAVA,
-    P = parAuta(L),
+    P = parAuta(h.au),
     bok = Math.abs(h.bok || 0),
     ru = kl.Space && v > 3,
     zad = !tr && v > 1.5 && (bok > 2 || ru),
@@ -115,7 +115,7 @@ function efektyJizdy(dt, c, n, L) {
     h.kt = 0.035;
     const o = (h.kp = -(h.kp || 0.74)),
       e = Math.min(P.lr, L * 0.32) + 0.2;
-    prasi(h.x - c * e - n * o, h.z - n * e + c * o, h.vx * 0.25, h.vz * 0.25, tr ? PRACH_T : PRACH_S, tr ? 0.34 : 0.4 * m);
+    prasi(h.x - c * e - n * o, h.z - n * e + c * o, h.vx * 0.25, h.vz * 0.25, tr ? PRACH_T : PRACH_S, tr ? 0.5 : 0.75 * m);
   }
 }
 // dožívání prachu, i když už hráč vystoupil

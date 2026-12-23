@@ -151,7 +151,8 @@ function preddemnou(q, dt, i) {
   const u = q.userData,
     p = q.position,
     t = u.t,
-    [c, n] = vpred(q.rotation.y),
+    c = Math.cos(q.rotation.y),
+    n = -Math.sin(q.rotation.y),
     dos = 12 + u.v * 2.4,
     pr = (pruh(t) + (u.stv || 0)) * u.dir,
     vl = pr * (1 - 2 * (u.ob || 0)),
@@ -185,9 +186,8 @@ function preddemnou(q, dt, i) {
   };
   for (const w of auta) {
     if (w === q) continue;
-    const e = w.userData,
-      s = e.t === t && e.dir === u.dir;
-    if (s) {
+    const e = w.userData;
+    if (e.t === t && e.dir === u.dir) {
       const d = (e.s - u.s) * u.dir;
       // kdo teprve najíždí obloukem, je ve skutečnosti o zbytek oblouku blíž
       const m = d - (e.l + u.l) / 2 - (e.obl ? e.obl.L - e.obl.s : 0);
@@ -202,7 +202,8 @@ function preddemnou(q, dt, i) {
     // cizí směr nebo oblouk: jen když mi opravdu stojí v cestě
     const o = w.position;
     if (Math.abs(o.x - p.x) > dos || Math.abs(o.z - p.z) > dos) continue;
-    const [f, k] = vpred(w.rotation.y),
+    const f = Math.cos(w.rotation.y),
+      k = -Math.sin(w.rotation.y),
       stejne = f * c + k * n,
       l = e.l / 2 - 0.9,
       z0 = g;
@@ -227,15 +228,16 @@ function preddemnou(q, dt, i) {
     } else if (!(hra.let?.nad > 2.5)) dej(hra.px, hra.pz, 0.8, 1.5, 0, 2);
     if (!(u.ob > 0.4))
       for (const s of stoji) {
+        const o = s.position;
+        if (Math.abs(o.x - p.x) > dos || Math.abs(o.z - p.z) > dos) continue;
         const [e, k] = vpred(s.rotation.y),
           l = s.userData.l / 2 - 0.9;
-        if (Math.abs(s.position.x - p.x) < dos && Math.abs(s.position.z - p.z) < dos)
-          for (const j of [-1, 0, 1]) dej(s.position.x + e * l * j, s.position.z + k * l * j, 1, 1.75, 0, 1);
+        for (const j of [-1, 0, 1]) dej(o.x + e * l * j, o.z + k * l * j, 1, 1.75, 0, 1);
       }
   }
   if (provoz)
     for (const o of lide) {
-      if (!(o.wx < 1e8)) continue;
+      if (!(Math.abs(o.wx - p.x) < dos && Math.abs(o.wz - p.z) < dos)) continue;
       const b = dej(o.wx, o.wz, 0.9, 1.3, 0, 3);
       // chodec na kraji: zpomalit a uhnout, nemusí se stát
       if (b !== undefined && Math.abs(b) > 1.3 && Math.abs(b) < 2.5 && !u.obl) {
@@ -255,7 +257,9 @@ function provozKrok(dt, ted, zavreno) {
   const n = Math.max(1, Math.ceil(dt / 0.05 - 1e-6));
   for (let i = 0; i < n; i++) ridKrok(dt / n, ted, zavreno);
 }
-function ridKrok(dt, ted, zavreno) {
+let ridN = 0;
+function ridKrok(dt_, ted, zavreno) {
+  ridN++;
   const nav = (blizko.n ??= blizko(cesty.s3, ...D.mista[1])),
     X = hra ? (hra.au ? hra.x : hra.px) : cam.position.x,
     Z = hra ? (hra.au ? hra.z : hra.pz) : cam.position.z,
@@ -267,6 +271,11 @@ function ridKrok(dt, ted, zavreno) {
       u = q.userData,
       t = u.t,
       bl = Math.abs(q.position.x - X) < 230 && Math.abs(q.position.z - Z) < 230;
+    // vzdálená auta stačí počítat každý druhý krok
+    u.dn = (u.dn || 0) + dt_;
+    if (!bl && (ridN + i) % 2) continue;
+    const dt = u.dn;
+    u.dn = 0;
     if (!u.oz) {
       ozivit(q);
       u.oz = 1;
@@ -409,6 +418,7 @@ function ridKrok(dt, ted, zavreno) {
       u.obj -= dt * Math.max(u.v, 0.6);
     } else if ((u.stat === 1 || u.stat === 2) && u.v < 0.5 && g < 9 && !u.obl) {
       u.cek = (u.cek || 0) + dt;
+      // zvuk podle u.cek > 3 zatroubí (zvuk.js)
       if (u.cek > (u.stat === 2 ? 5 : 2.2)) {
         const pd = u.s + u.dir * 20;
         let ok = !(t === cesty.s3 && Math.abs(pd - PREJ) < 40);
@@ -423,14 +433,6 @@ function ridKrok(dt, ted, zavreno) {
         }
       }
     } else u.cek = Math.max(0, (u.cek || 0) - dt);
-    // zatroubí na hráče, který stojí v cestě
-    if (hra && u.stat === 2 && u.v < 0.5 && g < 7) {
-      u.tr = (u.tr ?? 3) - dt;
-      if (u.tr < 0) {
-        u.tr = 9;
-        zv('tut');
-      }
-    } else u.tr = Math.max(u.tr ?? 3, 3);
     if (u.sok > 0) {
       u.sok -= dt;
       v0 = 0;
@@ -508,7 +510,7 @@ function ridKrok(dt, ted, zavreno) {
       q.rotation.order = 'YZX';
     }
     u.vid = 1;
-    u.toc = ((u.toc || 0) + ds / 0.39) % 6.2832;
+    u.toc = ((u.toc || 0) + ds) % 1000;
     u.nk = (u.nk || 0) + (meze(w_ * u.v * 0.005, -0.05, 0.05) - (u.nk || 0)) * Math.min(1, dt * 5);
     u.kp = (u.kp || 0) + (meze(dv * 0.004, -0.03, 0.015) - (u.kp || 0)) * Math.min(1, dt * 6);
     q.material.uk?.value.set(

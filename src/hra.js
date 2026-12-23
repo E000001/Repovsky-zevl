@@ -325,7 +325,7 @@ function hraKonec() {
   velikost();
   orb.enabled = true;
   trX = 1e9;
-  zvuk?.ctx.suspend();
+  zvukPauza();
   pohled(misto, true);
 }
 function akce() {
@@ -514,12 +514,7 @@ function hraOvladani() {
     stav(!navrh);
     zprava(navrh ? 'Obec po úpravách' : 'Obec dnes');
   };
-  $('hzv').onclick = () => {
-    if (!zvuk) return;
-    zvuk.on = !zvuk.on;
-    zvuk.on ? zvuk.ctx.resume() : zvuk.ctx.suspend();
-    $('hzv').setAttribute('aria-pressed', !!zvuk.on);
-  };
+  $('hzv').onclick = () => zvukDal();
   document.querySelectorAll('#hud button').forEach(b =>
     b.addEventListener('click', e => {
       if (e.detail) b.blur();
@@ -560,7 +555,5 @@ function hraOvladani() {
     if (k == 'KeyH') zv('tut');
     if (k == 'KeyN') $('hst').click();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (zvuk) document.hidden || !hra || !zvuk.on ? zvuk.ctx.suspend() : zvuk.ctx.resume();
-  });
+  document.addEventListener('visibilitychange', zvukPauza);
 }

@@ -96,7 +96,7 @@ function vystup(tvrde) {
   if (!ok && !tvrde) return zprava('Tady nejdou otevřít dveře');
   h.pr = h.cr = h.r;
   h.au = null;
-  h.bok = h.v = h.smy = 0;
+  h.bok = h.v = h.smy = h.blik = 0;
   q.material.us?.value.set(0, 0);
   if (q.material.uk) q.material.uk.value.z = q.material.uk.value.w = 0;
   Object.assign(q.userData, { vx: 0, vz: 0, w: 0 });
@@ -265,7 +265,7 @@ function volneMisto(x, z, r, l, od = 0.3) {
 }
 
 // ---- krok jízdy
-const parAuta = l => (l > 6 ? KAMION_ : AUTO_),
+const parAuta = q => (q.userData.l > 6 ? KAMION_ : q.druh_ == 'traktor' ? TRAKTOR_ : AUTO_),
   povrch = (x, z, dr) => (dr ? PLAC : naTrave(x, z) ? TRAVA : ASFALT);
 // kruhy podél auta pro srážky aut mezi sebou
 const kruhyAuta = (x, z, r, l) => {
@@ -288,7 +288,7 @@ function jizdaKrok(dt) {
   const h = hra,
     q = h.au,
     L = q.userData.l,
-    P = parAuta(L),
+    P = parAuta(q),
     volne = (x, z, r) => mistoAuta(x, z, r, L);
   const [c, n] = vpred(h.r),
     u = { g: +plyn() || 0, b: +brzda() || 0, ru: kl.Space ? 1 : 0, z: meze(vlevo(), -1, 1) },
@@ -345,7 +345,7 @@ function jizdaKrok(dt) {
   I = Math.max(I, razyAut(h, q, L, P));
   const [e, s] = vpred(h.r);
   h.v = h.vx * e + h.vz * s;
-  h.toc_ = (h.toc_ || 0) + (h.v * dt) / 0.39;
+  h.toc_ = ((h.toc_ || 0) + h.v * dt) % 1000;
   if (I) naraz(I);
 }
 // srážky s ostatními auty: zaparkované se odsune, jedoucí zastaví a couvne ze stopy
@@ -381,7 +381,7 @@ function razyAut(h, q, L, P) {
           vz: jede ? s * (u.v || 0) + (u.rz || 0) : u.vz || 0,
           w: u.w || 0,
         },
-        j = razDvou(h, P, t, parAuta(l), ...N),
+        j = razDvou(h, P, t, parAuta(o), ...N),
         X = h.x + N[0] * (1.86 - m),
         Z = h.z + N[1] * (1.86 - m);
       if (mistoAuta(X, Z, h.r, L)) {
@@ -439,7 +439,6 @@ function karoserie(dt) {
   const h = hra,
     q = h.au,
     L = q.userData.l,
-    kam = L > 6,
     [c, n] = vpred(h.r),
     a = L * 0.3,
     b = 0.78,
@@ -464,11 +463,18 @@ function karoserie(dt) {
   const y = Math.max((pl + pp + zl + zp) / 4, vyska(h.x, h.z) - 0.04) + 0.05,
     U = q.material.uk;
   q.position.set(h.x, y, h.z);
-  if (U && !kam) {
+  if (U) {
     q.rotation.set(h.tp, h.r, h.tk, 'YZX');
-    U.value.set(h.st, h.toc_ % 6.2832, h.nak, h.pch);
+    U.value.set(h.st, h.toc_ || 0, h.nak, h.pch);
   } else q.rotation.set(h.tp + h.nak, h.r, h.tk + h.pch, 'YZX');
-  if (q.material.us) q.material.us.value.set(brzda() && h.v > -0.3 ? 1 : 0, 0);
+  // blinkr sám: při pomalém zatáčení na silnici, zhasne s povolením volantu; zvuk ho čte z h.blik
+  const zt = Math.abs(h.v) > 1 && Math.abs(h.v) < 9 && Math.abs(h.st) > 0.16 && h.pov === ASFALT ? Math.sign(h.st) : 0;
+  h.bz = zt ? (h.bz || 0) + dt : 0;
+  if (h.bz > 0.6) h.bd = 0.7;
+  h.bd = Math.max(0, (h.bd || 0) - dt);
+  h.blik = h.bd > 0 ? zt || h.blik || 0 : 0;
+  h.bf = h.blik ? (h.bf || 0) + dt : 0;
+  if (q.material.us) q.material.us.value.set(brzda() && h.v > -0.3 ? 1 : 0, h.bf % 0.7 < 0.35 ? h.blik : 0);
   efektyJizdy(dt, c, n, L);
 }
 
