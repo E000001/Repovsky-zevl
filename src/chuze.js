@@ -32,8 +32,22 @@ function chuzeInit() {
 }
 const bunka = (x, z) => Math.floor(z + D.H / 2) * D.W + Math.floor(x + D.W / 2),
   vRece = (x, z) => (rekM || chuzeInit(), rekM)[bunka(x, z)] > 0 && !naMostu(x, z);
+// plot, který se dá přelézt a přes který je vidět
+const nizky = (x, z) => (nizM || chuzeInit(), nizM)[bunka(x, z)] > 0;
 // lavičky, truhlíky a stromky návrhu, v Dnes nestojí; obdélník podle natočení
-const PRV = { lavice: [0.95, 0.28], stul: [0.95, 0.9], kvet: [1, 0.5], zahon: [1.7, 0.65], kola: [1.5, 0.4], pitko: [0.2, 0.2], vyveska: [1, 0.1], strom: [0.25, 0.25], strom_m: [0.2, 0.2], tresen: [0.2, 0.2], lampa: [0.1, 0.1] };
+const PRV = {
+  lavice: [0.95, 0.28],
+  stul: [0.95, 0.9],
+  kvet: [1, 0.5],
+  zahon: [1.7, 0.65],
+  kola: [1.5, 0.4],
+  pitko: [0.2, 0.2],
+  vyveska: [1, 0.1],
+  strom: [0.25, 0.25],
+  strom_m: [0.2, 0.2],
+  tresen: [0.2, 0.2],
+  lampa: [0.1, 0.1],
+};
 let prvG;
 function prvek(x, z, r) {
   if (!navrh) return null;
@@ -41,7 +55,8 @@ function prvek(x, z, r) {
     prvG = {};
     for (const p of D.prvky) {
       if (!PRV[p[0]]) continue;
-      for (const a of [-2, 2]) for (const b of [-2, 2]) (prvG[Math.floor((p[1] + a) / 4) + ',' + Math.floor((p[3] + b) / 4)] ??= new Set()).add(p);
+      for (const a of [-2, 2])
+        for (const b of [-2, 2]) (prvG[Math.floor((p[1] + a) / 4) + ',' + Math.floor((p[3] + b) / 4)] ??= new Set()).add(p);
     }
   }
   for (const p of prvG[Math.floor(x / 4) + ',' + Math.floor(z / 4)] || []) {
@@ -261,7 +276,10 @@ function pesPostav(ruce) {
   pan.hyb(vz && !h.pel ? 1.1 : h.faze, ruce || (vz ? 0.95 : h.pa), hlava(vz ? 0.7 : h.pb, h.oth), Math.sin(h.dech * 1.7));
   pan.position.set(
     h.px,
-    vyska(h.px, h.pz) + (navrh && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) + h.vys - Math.sin((h.dop / 0.16) * Math.PI) * 0.07,
+    vyska(h.px, h.pz) +
+      (navrh && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) +
+      h.vys -
+      Math.sin((h.dop / 0.16) * Math.PI) * 0.07,
     h.pz,
   );
   pan.rotation.set(0, h.pr, 0);

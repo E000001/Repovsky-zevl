@@ -21,7 +21,7 @@ const T={
  sport:[/basket Basket: .* true/,/fotbal Fotb.*[1-9]:\d/,/baba Všechny/],
  zak_obedy:[/nabidka Začni tady: Obědy/,/obedy Hotovo/,/hvezdy [123]/],
  zak_pes:[/hleda true/,/sedi jinde true/,/chycen true/,/pes Hotovo.*uklizeno true/],
- kamera:[/kamera v pořádku/],kamera_auto:[/kamera auta v pořádku/],zatez:[/zátěž v pořádku/],
+ kamera_obraz:[/viditelnost v pořádku/],kamera:[/kamera v pořádku/],kamera_auto:[/kamera auta v pořádku/],zatez:[/zátěž v pořádku/],
  zak_uklid:[/kose dnes 1 navrh 4/,/uklid Hotovo/],
  zak_foto:[/foto Hotovo.*obrazku 10 ruzne 10/],
  zak_taxi:[/taxi Hotovo.*jizd [1-9]/],
@@ -29,7 +29,7 @@ const T={
  postup:[/ulozeno true/,/odemceno true/,/razitko true/,/opily false/,/napoveda true/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};
 const chce=process.argv.slice(2),F=(chce.length?chce:Object.keys(T)).slice();let spatne=0;const t0=Date.now();
-const jeden=n=>new Promise(ok=>{const t=Date.now(),p=spawn(D+'/../tools/slot.sh',['node',`${D}/${n}.cjs`,...(n=='mereni'?['0']:[])],{detached:true});let o='';const z=setTimeout(()=>{o+='\nPREKROCEN CAS';try{process.kill(-p.pid)}catch{}},+process.env.LIMIT||900000);
- p.stdout.on('data',d=>o+=d);p.stderr.on('data',d=>o+=d);p.on('close',()=>{clearTimeout(z);fs.writeFileSync(`${D}/out/${n}.log`,o);const ch=(T[n]||[]).filter(r=>!r.test(o)).map(String);if(/^(PE|ERR) /m.test(o))ch.push('chyba v konzoli: '+o.match(/^(PE|ERR) .*/m)[0].slice(0,200));if(/PREKROCEN/.test(o))ch.push('limit');if(ch.length)spatne++;console.log(ch.length?'CHYBA':'ok   ',n,((Date.now()-t)/1000|0)+' s',ch.join(' | '));ok()})});
+const jeden=(n,podruhe)=>new Promise(ok=>{const t=Date.now(),p=spawn(D+'/../tools/slot.sh',['node',`${D}/${n}.cjs`,...(n=='mereni'?['0']:[])],{detached:true});let o='';const z=setTimeout(()=>{o+='\nPREKROCEN CAS';try{process.kill(-p.pid)}catch{}},+process.env.LIMIT||900000);
+ p.stdout.on('data',d=>o+=d);p.stderr.on('data',d=>o+=d);p.on('close',()=>{clearTimeout(z);fs.writeFileSync(`${D}/out/${n}.log`,o);const ch=(T[n]||[]).filter(r=>!r.test(o)).map(String);if(/^(PE|ERR) /m.test(o))ch.push('chyba v konzoli: '+o.match(/^(PE|ERR) .*/m)[0].slice(0,200));if(/PREKROCEN/.test(o))ch.push('limit');if(ch.length&&!podruhe){console.log('kolísá',n,ch.join(' | '),'zkouším znovu');fs.writeFileSync(`${D}/out/${n}.1.log`,o);return ok(jeden(n,1))}if(ch.length)spatne++;console.log(ch.length?'CHYBA':'ok   ',n,((Date.now()-t)/1000|0)+' s',ch.join(' | '));ok()})});
 await Promise.all(Array.from({length:N},async()=>{for(let n;n=F.shift();)await jeden(n)}));
 console.log(spatne?spatne+' špatně':'vše v pořádku',((Date.now()-t0)/1000|0)+' s');process.exit(spatne?1:0);

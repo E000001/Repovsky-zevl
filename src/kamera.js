@@ -211,8 +211,10 @@ function pruhled(x, y, z, a, b, c, prisne) {
     const v = Y - vyska(X, Z);
     // rastr střech má metrové buňky a přesahy: kde se dá stát, tam pod okapem zeď není
     if (strecha(X, Z) > Y - 0.35 && (prisne || v > 2.6 || !volno(X, Z))) return [L * t - (prisne ? 0.55 : 0.4), 1];
-    // plot nebo zídka
-    if (v < 1.55 && !volno(X, Z)) return [L * t - 0.4, 1];
+    // plot, vysoká zeď; pěšky i kmen stromu a zaparkované auto
+    if (v < 2.3 && !volno(X, Z) && v < (nizky(X, Z) ? 1.45 : 2.3)) return [L * t - 0.4, 1];
+    if (!prisne && hra && ((v < 3 && t * L > 0.5 && kmen(X, Z, 0.12)) || (v < 1.9 && uvnitr1(X, Z, stoji))))
+      return [L * t - 0.45, 1];
     if (listiM.b[q] && v * 4 > listiM.a[q] - 1 && v * 4 < listiM.b[q] + 1) {
       // hráč sám stojí v keři nebo pod větvemi: první metry se nepočítají
       if (venku || t * L > 1.6) return [L * t - 0.5, 0];
