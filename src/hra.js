@@ -317,6 +317,7 @@ function hraStart() {
   z = hra.pz;
   kvMat();
   zvukStart();
+  zpetHlidej();
   panel(true);
   hraHud(1, x, z);
 }

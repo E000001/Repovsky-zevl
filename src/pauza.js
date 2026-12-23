@@ -33,6 +33,7 @@ function pauzaPopis() {
   t('nove').textContent = pauzaNove ? 'Opravdu smazat peníze a rekordy?' : 'Začít od nuly';
 }
 function pauzaInit() {
+  zpetInit();
   $('pzb').onclick = e => {
     const p = e.target.closest('[data-p]')?.dataset.p;
     if (!p || !hra) return;
@@ -76,6 +77,27 @@ function pauzaInit() {
       ulozInv();
     }
   });
+}
+// tlačítko a gesto Zpět v telefonu: nesmí zavřít stránku uprostřed hry, dělá totéž co Esc (zavře okno, jinak pauza)
+const zpetEsc = () =>
+  (document.activeElement || document.body).dispatchEvent(
+    new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }),
+  );
+function zpetHlidej() {
+  try {
+    if (!history.state?.hra) history.pushState({ hra: 1 }, '');
+  } catch {}
+}
+function zpetInit() {
+  addEventListener('popstate', () => {
+    if (!hra) return;
+    zpetHlidej();
+    zpetEsc();
+  });
+  $('panz').onclick = () => {
+    if (hra) hra.nab = null;
+    panel(false);
+  };
 }
 function mistoUloz() {
   const h = hra;
