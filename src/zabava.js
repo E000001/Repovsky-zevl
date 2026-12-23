@@ -447,6 +447,7 @@ const PROM = () =>
     (hra.prom > 0.05 ? ', střízlivý asi za ' + Math.ceil(hra.prom / 0.0035 / 10) * 10 + ' s' : ''),
   KOUR = () => hra.kouri > 0;
 function napij(d) {
+  if (jsemDite()) return;
   hra.prom += d;
   zv(d < 0.3 ? 'pivo' : 'panak');
   if (hra.prom > 2.6) okno();
@@ -473,38 +474,40 @@ function rano() {
   cas(7.5);
 }
 function kram() {
-  nabidka('Potraviny', () => [
+  nabidka('Potraviny', () =>
     [
-      'Vodka, 180 Kč',
-      'Láhev na 8 panáků. Máš ' + hra.inv.v + ' panáků.',
-      () => {
-        if (zaplat(180)) {
-          hra.inv.v += 8;
-          nabZprava('Vodka je v kapse.');
-        }
-      },
-    ],
-    [
-      'Cigára, 140 Kč',
-      'Krabička. Máš ' + hra.inv.c + ' kusů.',
-      () => {
-        if (zaplat(140)) {
-          hra.inv.c += 20;
-          nabZprava('Krabička je v kapse.');
-        }
-      },
-    ],
-    [
-      'Rohlík a kofola, 35 Kč',
-      'Svačina. Chvíli běháš rychleji.',
-      () => {
-        if (zaplat(35)) {
-          hra.sil = 90;
-          nabZprava('Dobrá svačina.');
-        }
-      },
-    ],
-  ]);
+      [
+        'Vodka, 180 Kč',
+        'Láhev na 8 panáků. Máš ' + hra.inv.v + ' panáků.',
+        () => {
+          if (zaplat(180)) {
+            hra.inv.v += 8;
+            nabZprava('Vodka je v kapse.');
+          }
+        },
+      ],
+      [
+        'Cigára, 140 Kč',
+        'Krabička. Máš ' + hra.inv.c + ' kusů.',
+        () => {
+          if (zaplat(140)) {
+            hra.inv.c += 20;
+            nabZprava('Krabička je v kapse.');
+          }
+        },
+      ],
+      [
+        'Rohlík a kofola, 35 Kč',
+        'Svačina. Chvíli běháš rychleji.',
+        () => {
+          if (zaplat(35)) {
+            hra.sil = 90;
+            nabZprava('Dobrá svačina.');
+          }
+        },
+      ],
+    ].slice(jsemDite() ? 2 : 0),
+  );
 }
 const RECI = [
   '„Zase kamiony přes náves, co?“',
@@ -514,6 +517,26 @@ const RECI = [
   '„Auto nech stát, jo?“',
 ];
 function hospoda() {
+  if (jsemDite())
+    return nabidka('Restaurace Radnice', () => [
+      [
+        'Točená kofola, 30 Kč',
+        'Studená, s pěnou.',
+        () => {
+          if (zaplat(30)) nabZprava('Ta bodla.');
+        },
+      ],
+      [
+        'Dětský guláš, 80 Kč',
+        'Zasytí. Chvíli běháš rychleji.',
+        () => {
+          if (zaplat(80)) {
+            hra.sil = 120;
+            nabZprava('Mňam.');
+          }
+        },
+      ],
+    ]);
   const L = dum ? dum.kdo : hosteTu('pivo', 'rad');
   nabidka('Restaurace Radnice', () => [
     ...(L.length ? [runda(L)] : []),
@@ -569,6 +592,7 @@ function hospoda() {
 }
 function vypij() {
   const h = hra;
+  if (jsemDite()) return zprava('Tohle dětem nepatří');
   if (h.au) return zprava('Za volantem ne');
   if (uDeti() || h.akt) return zprava('Tady a teď ne');
   if (!h.inv.v) return zprava('Vodku mají v krámu');
@@ -579,6 +603,7 @@ function vypij() {
 }
 function zapal() {
   const h = hra;
+  if (jsemDite()) return zprava('Tohle dětem nepatří');
   if (dum) return zprava('Uvnitř se nekouří, vyjdi na terasu');
   if (h.au) return zprava('V autě se nekouří');
   if (uDeti() || h.akt) return zprava('Tady a teď ne');
@@ -1301,6 +1326,7 @@ function kamDal(i) {
 }
 function kapsa() {
   const h = hra;
+  if (jsemDite()) return '';
   return `<div class="ka"><button data-k="v"><b>Panák vodky</b><span>${h.inv.v} v láhvi${mysl() ? ', klávesa V' : ''}</span></button><button data-k="c"><b>${h.kouri > 0 ? 'Típnout' : 'Zapálit si'}</b><span>${h.inv.c} cigaret${mysl() ? ', klávesa C' : ''}</span></button></div>`;
 }
 let kourT = 0;

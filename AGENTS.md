@@ -17,6 +17,7 @@ Hra „Řepovský zevl“. Než něco změníš, přečti celou `ARCHITEKTURA.md
 2. `npx prettier --single-quote --arrow-parens avoid --print-width 130 --write <změněné soubory v src>`
 3. `npm run build` a prohlédni si výsledek ve hře.
 4. Během práce pusť dotčené testy (`node tests/run.mjs radnice park`), na konci všechny (`npm test`, asi 9 minut na 4 jádrech; na slabším stroji `VLAKEN=2`). Při běhu testů nespouštěj build.
+   Nová hláška musí mít nahrávku, jinak ji git nepustí (`npm run hlasy`). Kontrolu neobcházej přes `--no-verify`; hlášku bez nahrávky do hry nedávej.
 5. Do popisu commitu napiš, co je změněné a co neprošlo nebo nebylo vyzkoušené. Test kvůli průchodu nevypínej ani nezmírňuj.
 
 ## Předání bez uživatele

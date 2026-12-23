@@ -1,5 +1,5 @@
 // vlastní postava: zlomyslná data, editor klávesnicí i dotykem, výměna postavy za běhu, uložení a paměť grafiky
-const tela = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const tela = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const zlo = p =>
   p.evaluate(tela => {
     const past = new Proxy({}, { get() { throw Error('past') }, has() { throw Error('past') }, ownKeys() { throw Error('past') } }),
@@ -11,8 +11,8 @@ const zlo = p =>
         undefined, null, 0, NaN, 'text', true, [], [1, 2], () => 1, Symbol('a'), 10n, past, kruh, Object.create(null), new Date(),
         { get n() { throw Error('n') }, get t() { throw Error('t') } },
         { n: { toString() { throw Error('s') } }, t: { valueOf: () => 4 } },
-        { v: 99, n: 'x'.repeat(1e6), t: 10, s: 'red', k: '#fff', l: 'url(javascript:alert(1))', p: '#00ff00', b: '#12345g', d: {}, m: 1e9, h: 99 },
-        { t: 11, m: NaN, h: 1.5, g: -1, u: '1', z: Infinity, s: '#c30f71;x:y', k: ['#ffffff'] },
+        { v: 99, n: 'x'.repeat(1e6), t: 12, s: 'red', k: '#fff', l: 'url(javascript:alert(1))', p: '#00ff00', b: '#12345g', d: {}, m: 1e9, h: 99 },
+        { t: 13, m: NaN, h: 1.5, g: -1, u: '1', z: Infinity, s: '#c30f71;x:y', k: ['#ffffff'] },
         { t: '4', m: -Infinity, h: null, s: '#ABCDEF', n: 7 }, { t: 4.5, m: '1', n: [] },
         JSON.parse('{"__proto__":{"t":10,"n":"zlo"},"constructor":1,"n":"<img src=x onerror=alert(1)>"}'),
         Object.freeze({ n: 'Zmrzlík', t: 9, h: 4, g: 2, u: 3, z: 1, m: 1.08 }),
@@ -86,7 +86,7 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
       }, pred)),
   );
   // jen klávesnicí: tabulátorem k postavě, šipkou dál
-  await p.keyboard.press('Tab');
+  for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); // pohlaví, věk, oblečení
   await p.keyboard.press('ArrowRight');
   await p.keyboard.press('Tab');
   await p.keyboard.press('ArrowRight');
@@ -114,6 +114,7 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
   // uložení vymění postavu a řekne to ostatním, vadný posluchač nevadí
   await e(() => { window.zm = []; sim.avatarZmena.push(() => { throw Error('vadný') }, a => zm.push(a)); $_('ubtn').click(); $_('avpan').click(); window.stara = sim.pan });
   await p.fill('#avn', '\u202eEvil\u0007 Pepa');
+  await p.click('#avatar .avc:has([name=av_x][value="1"])');
   await p.click('#avatar .avc:has([name=av_t][value="1"])');
   await p.click('#avatar .avc:has([name=av_h][value="4"])');
   await p.focus('#avn');
@@ -174,7 +175,7 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
   console.log('po načtení zůstane ' + (await e(() => { const a = sim.avatarMuj(); sim.hraStart(); volne(); st(0.2); return a.n == 'Růža' && a.t === 7 && a.m === 1.05 && sim.pan.avatar.h === 3 })));
   // nový začátek smaže postup, ne postavu; cizí zápis hru neshodí
   console.log('od nuly nechá postavu ' + (await e(() => { sim.sklad.pis('postup', { a: 1 }); sim.sklad.smaz(); return !!localStorage.getItem('repov-avatar') && !localStorage.getItem('repov-postup') })));
-  await e(() => { sim.hraKonec(); localStorage.setItem('repov-avatar', '{"v":1,"d":{"t":11,"n":5,"s":"x","m":"velká"}}') });
+  await e(() => { sim.hraKonec(); localStorage.setItem('repov-avatar', '{"v":1,"d":{"t":13,"n":5,"s":"x","m":"velká"}}') });
   await nacti();
   console.log('vadný zápis ' + (await e(() => { const a = sim.avatarMuj(); sim.hraStart(); volne(); st(0.2); const o = a.t === 4 && a.n === '' && a.m === 1 && !!sim.pan.visible; sim.hraKonec(); return o })));
   // z nabídky mimo hru, na mobilu na výšku i na šířku

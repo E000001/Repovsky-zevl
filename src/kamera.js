@@ -254,7 +254,7 @@ function kameraKrok(dt, X, Z) {
   } else h.zad = 0;
   const vz = au ? (kam ? 15 : 6.2 + (klid ? 0 : Math.min(1.5, v * 0.055)) + h.zad * 2) : 4.4,
     vy = au ? (kam ? 4.3 : 1.25 + h.zad * 1.1) : 0.65,
-    zem = vyska(X, Z) + 1.1;
+    zem = (h.sk ? Math.max(vyska(X, Z), au.position.y - 0.05) : vyska(X, Z)) + 1.1;
   let u = h.cr + h.co + (h.cu || 0),
     [c, n] = vpred(u);
   h.ky = h.ky === undefined || Math.abs(zem - h.ky) > 2.5 || !dt ? zem : h.ky + (zem - h.ky) * e(12);

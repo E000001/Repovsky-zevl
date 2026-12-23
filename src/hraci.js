@@ -246,7 +246,7 @@ function hraciKresli(h, dt) {
     hraciAutoPryc(h);
     G.position.set(h.x, h.y, h.z);
     // opilý se kymácí i vestoje
-    const o = h.prom && h.stav == 'pesky' && h.a >= 0 ? Math.sin(hraciT * 1.3 + G.s) * 0.035 * h.prom : 0,
+    const o = h.prom && !avDite(h.avatar?.t) && h.stav == 'pesky' && h.a >= 0 ? Math.sin(hraciT * 1.3 + G.s) * 0.035 * h.prom : 0,
       v = dt > 0 ? h.usel / dt : 0;
     G.rotation.set(h.b + o, h.r, h.n, 'YZX');
     h.vk = (h.vk || 0) + (Math.min(v, 9) - (h.vk || 0)) * Math.min(1, dt * 12);
@@ -281,8 +281,9 @@ function hraciKresli(h, dt) {
 }
 // co drží: půllitr na dosah ruky, cigareta je vidět podle obláčku kouře
 function hraciDrzi(h, auto) {
-  const p = h.drzi == 2 && !auto,
-    k = h.drzi == 1 && !auto;
+  const dosp = !avDite(h.avatar?.t), // dítěti se nevěří ani pivo, ani cigáro
+    p = dosp && h.drzi == 2 && !auto,
+    k = dosp && h.drzi == 1 && !auto;
   if (p && !h.pivo) h.g.add((h.pivo = vec('pullitr')));
   if (h.pivo) {
     h.pivo.visible = p;
@@ -376,7 +377,14 @@ function hraciBubPryc(b) {
 function hraciZprava(id, i) {
   const h = sit.hraci.get(id),
     t = sitTed();
-  if (!h || sit.skryti.has(id) || !sitCele(i, HRACI_ZPR.length) || t - (h.zprT ?? -1e9) < 1500) return;
+  if (
+    !h ||
+    sit.skryti.has(id) ||
+    !sitCele(i, HRACI_ZPR.length) ||
+    (!i && (jsemDite() || avDite(h.avatar?.t))) ||
+    t - (h.zprT ?? -1e9) < 1500
+  )
+    return;
   h.zprT = t;
   if (h.g) {
     let b = hraciBub.find(q => q.h === h) || hraciBub.find(q => !q.h);
@@ -469,7 +477,7 @@ function hraciOtevri(on = !hraciOkno) {
         'div',
         { id: 'sitz' },
         ...HRACI_ZPR.map((textContent, i) =>
-          hraciEl('button', { textContent, onclick: () => (hraciRekni(i), hraciOtevri(false)) }),
+          hraciEl('button', { textContent, hidden: !i && jsemDite(), onclick: () => (hraciRekni(i), hraciOtevri(false)) }),
         ),
       ),
       hraciEl('h2', { id: 'sitn' }),

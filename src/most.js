@@ -17,7 +17,11 @@ function moX(z) {
     [c, d] = MOSO[i];
   return b + ((d - b) * (z - a)) / (c - a);
 }
-const moY = z => 4.02 + (z + 98) * 0.004;
+// hup: ve skutečnosti je most rovný, tady má metrový hrb, ze kterého auto asi od 70 km/h vyskočí (skokKrok)
+const MOHUP = [-122.5, -98.5, 1],
+  moHup = z =>
+    z > MOHUP[0] && z < MOHUP[1] ? (MOHUP[2] * (1 - Math.cos(((z - MOHUP[0]) / (MOHUP[1] - MOHUP[0])) * 2 * Math.PI))) / 2 : 0,
+  moY = z => 4.02 + (z + 98) * 0.004 + moHup(z);
 // výška, po které se jezdí a chodí: na mostě a lávce deska, jinak terén
 function vyska(x, z) {
   let t = vyskaT(x, z);

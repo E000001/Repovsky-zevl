@@ -127,7 +127,8 @@ function vystup(tvrde) {
   }
   if (!ok && !tvrde) return zprava('Tady nejdou otevřít dveře');
   h.pr = h.cr = h.r;
-  h.au = null;
+  if (h.sk) q.position.y = vyska(h.x, h.z) + 0.05;
+  h.au = h.sk = null;
   h.bok = h.v = h.smy = h.blik = 0;
   q.material.us?.value.set(0, 0);
   if (q.material.uk) q.material.uk.value.z = q.material.uk.value.w = 0;
@@ -290,7 +291,12 @@ function jizdaKrok(dt) {
     o = Math.min(2, L * 0.3),
     skl = meze((vyska(h.x + c * o, h.z + n * o) - vyska(h.x - c * o, h.z - n * o)) / (2 * o), -0.25, 0.25);
   h.pov = T;
-  fyzKrok(h, u, dt, P, T, skl);
+  if (h.sk) {
+    // ve vzduchu se nedá řídit ani brzdit
+    h.r0 = h.r;
+    h.r += (h.w || 0) * dt;
+    h.ax = h.bok = h.smy = 0;
+  } else fyzKrok(h, u, dt, P, T, skl);
   let I = 0;
   if (volne(h.x, h.z, h.r0)) {
     I = posun(h, dt, P, volne, (x, z, r) => dotykAuta(x, z, r, L));
@@ -336,10 +342,11 @@ function jizdaKrok(dt) {
       h.uv = 0;
     }
   }
-  I = Math.max(I, razyAut(h, q, L, P));
+  if (!h.sk || h.sk.y - h.sk.g < 1.2) I = Math.max(I, razyAut(h, q, L, P));
   const [e, s] = vpred(h.r);
   h.v = h.vx * e + h.vz * s;
   h.toc_ = ((h.toc_ || 0) + h.v * dt) % 1000;
+  skokKrok(h, dt, L);
   if (I) naraz(I);
 }
 // srážky s ostatními auty: zaparkované se odsune, jedoucí zastaví a couvne ze stopy
@@ -442,6 +449,50 @@ function stojiKrok(dt) {
     if (Math.hypot(u.vx, u.vz) < 0.1) u.vx = u.vz = u.w = 0;
   }
 }
+// výška, na které auto stojí: průměr kol, ale ne pod terénem uprostřed
+function zemAuta(h, L) {
+  const [c, n] = vpred(h.r),
+    a = L * 0.3,
+    b = 0.78;
+  let y = 0;
+  for (const u of [a, -a]) for (const v of [b, -b]) y += vyska(h.x + c * u + n * v, h.z + n * u - c * v) / 4;
+  return Math.max(y, vyska(h.x, h.z) - 0.04);
+}
+// skok přes hrb mostu: auto se odlepí, když vozovka klesá rychleji, než stihne padat; h.sk je let
+// { y výška, v svislá rychlost, g zem pod autem, d uletěno, x, z }
+function skokKrok(h, dt, L) {
+  if (!h.sk && !naMostu(h.x, h.z, 2)) return (h.gz = null);
+  const G = zemAuta(h, L),
+    s = h.sk;
+  if (s) {
+    const d = Math.hypot(h.x - s.x, h.z - s.z);
+    // návrat na silnici uprostřed letu
+    if (d > 3) return (h.sk = h.gz = null);
+    const v = (G - s.g) / dt;
+    s.d += d;
+    s.v -= TIHA * dt;
+    s.y += s.v * dt;
+    [s.x, s.z, s.g] = [h.x, h.z, G];
+    if (s.y > G) return;
+    h.sk = h.gz = null;
+    dopadAuta(h, Math.max(0, v - s.v), s.d);
+    return;
+  }
+  const o = h.gz,
+    v = o ? (G - o.g) / dt : 0;
+  if (o?.v > 0.5 && h.z > MOHUP[0] + 1.5 && h.z < MOHUP[1] - 1.5 && Math.abs(h.v) > 12 && v < o.v - TIHA * dt)
+    h.sk = { y: o.g + (o.v - TIHA * dt) * dt, v: o.v - TIHA * dt, g: G, d: 0, x: h.x, z: h.z };
+  // první krok na mostě ještě nezná svislou rychlost
+  h.gz = { g: G, v: o ? v : 0 };
+}
+function dopadAuta(h, s, d) {
+  h.apv = (h.apv || 0) - Math.min(0.9, s * 0.16);
+  h.tres = Math.max(h.tres || 0, Math.min(0.35, s * 0.05));
+  zv('dopad', 3 + s);
+  if (!prach) prachInit();
+  for (let i = 0; i < 6; i++) prasi(h.x, h.z, h.vx * 0.3, h.vz * 0.3, PRACH_S, 0.6);
+  if (d > 3 && !h.mise) zprava('Skok ' + Math.round(d) + ' m!', 2.5);
+}
 // karoserie na pérování: kola sledují terén, nástavba se kolébá podle přetížení
 function karoserie(dt) {
   const h = hra,
@@ -455,8 +506,11 @@ function karoserie(dt) {
     pp = V(a, -b),
     zl = V(-a, b),
     zp = V(-a, -b),
-    k = 1 - Math.exp(-dt * 16),
-    kl_ = Math.atan((pl + pp - zl - zp) / 2 / (2 * a)),
+    k = 1 - Math.exp(-dt * (h.sk ? 5 : 16)),
+    // v letu míří příď po dráze
+    kl_ = h.sk
+      ? Math.atan2(h.sk.v, Math.max(5, Math.abs(h.v))) * Math.sign(h.v) * 0.7
+      : Math.atan((pl + pp - zl - zp) / 2 / (2 * a)),
     kp = Math.atan((pl + zl - pp - zp) / 2 / (2 * b));
   h.tk = (h.tk ?? kl_) + (kl_ - (h.tk ?? kl_)) * k;
   h.tp = (h.tp ?? kp) + (kp - (h.tp ?? kp)) * k;
@@ -468,7 +522,7 @@ function karoserie(dt) {
     h.apv = (h.apv || 0) + ((cp - (h.pch || 0)) * 90 - (h.apv || 0) * 10) * e;
     h.pch = (h.pch || 0) + h.apv * e;
   }
-  const y = Math.max((pl + pp + zl + zp) / 4, vyska(h.x, h.z) - 0.04) + 0.05,
+  const y = (h.sk ? h.sk.y : Math.max((pl + pp + zl + zp) / 4, vyska(h.x, h.z) - 0.04)) + 0.05,
     U = q.material.uk;
   q.position.set(h.x, y, h.z);
   if (U) {

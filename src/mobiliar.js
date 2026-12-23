@@ -83,19 +83,24 @@ function mobiliar() {
       d += L;
       if (d > 30 && Math.hypot(X - 118, Z - 20) > 25) {
         d = 0;
-        const st = k++ % 2 ? 1 : -1;
+        const st = k++ % 2 ? 1 : -1,
+          // v ohybu míří rameno kolmo na osu obou úseků, ne jen toho předchozího
+          ex = l[i + 2] === undefined ? dx : l[i + 2] - X,
+          ez = l[i + 2] === undefined ? dz : l[i + 3] - Z,
+          E = Math.hypot(ex, ez) || 1,
+          uh = Math.atan2((dx / L + ex / E) * st, (dz / L + ez / E) * st);
         for (const w of [3.3, 2.9]) {
           const x = X + nx * w * st,
             z = Z + nz * w * st;
           if (!volno(x, z)) continue;
           const y = vyska(x, z),
-            M = new THREE.Matrix4().makeRotationY(Math.atan2(nz * st, -nx * st)).setPosition(x, y, z),
+            M = new THREE.Matrix4().makeRotationY(uh).setPosition(x, y, z),
             dn =
               [0, 1, -1, 1.7, -1.7].some(k => plM[ix(x + k, z) + 3] > 20 || plM[ix(x, z + k) + 3] > 20) ||
               D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
             o = dn ? oD : o0;
           stozary.push([x, z]);
-          lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn]);
+          lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn, uh]);
           dil(o, 'v', Z < -100 ? '#3f7f82' : '#8b9193', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
           dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);
           dil(o, 'k', '#a7acad', 0.55, 5.95, 0, 1.2, 0.06, 0.06, M);
@@ -192,8 +197,8 @@ function mobiliar() {
     const a = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.05, 0.2), matLampa, l.length),
       b = new THREE.InstancedMesh(skup.zar.geometry, skup.zar.material, l.length),
       M = new THREE.Matrix4();
-    l.forEach(([v], i) => {
-      a.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z));
+    l.forEach(([v, , uh], i) => {
+      a.setMatrixAt(i, M.makeRotationY(uh).setPosition(v));
       b.setMatrixAt(i, M.makeTranslation(v.x, vyska(v.x, v.z) + 0.25, v.z));
     });
     a.frustumCulled = b.frustumCulled = false;

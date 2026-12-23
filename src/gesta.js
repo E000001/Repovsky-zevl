@@ -25,6 +25,7 @@ const gestaOtevri = o => {
   const e = document.body.classList;
   if (o ?? !e.contains('gesta')) {
     if (!pesky_()) return;
+    $('gest').children[1].hidden = jsemDite(); // na pivko
     e.add('gesta');
   } else e.remove('gesta');
 };
@@ -38,6 +39,7 @@ function gesto(i) {
   gestaOtevri(false);
   if (!GESTA[i] || !pesky_()) return;
   const [, k, T] = GESTA[i];
+  if (k == 'pivo' && jsemDite()) return zprava('Na pivko až v osmnácti', 2);
   hra.ge = { k, T, t: 0 };
 }
 const delej = (p, k, z = 0) => (p.ge = { k, T: k == 'pije' ? 2.6 : GESTA.find(q => q[1] == k)[2], t: -z });

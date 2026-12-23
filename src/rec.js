@@ -14,6 +14,7 @@ const REC_TYP = ['my', 'fy', 'mm', 'ff', 'my', 'mo', 'mm', 'fo', 'my', 'mm'],
     dite: ['fy'],
   },
   REC_F0 = { my: 125, mm: 108, mo: 96, vr: 92, fy: 225, ff: 200, fo: 180, dite: 290 };
+const REC_DOSP = /pivk|\bRk|Plzeň|Pěna|dopíjím|[Jj]edno (dám|ještě|\.)|na jedno|Auto nech|na zdraví/i;
 let recI = null, // rejstřík
   recB = null, // celý balík, dekódují se jen vyslovené věty
   recNac = 0,
@@ -56,6 +57,11 @@ function recKlip(p, t) {
 }
 // z nabízených vět jen ty, které člověk umí říct svým hlasem (muž neřekne „slyšela jsem“)
 function recVyber(T, p) {
+  // dítěti se o pivu nepovídá
+  if (jsemDite()) {
+    const D_ = T.filter(t => !REC_DOSP.test(t));
+    if (D_.length) T = D_;
+  }
   const L = recI ? T.filter(t => recKlip(p, t)) : T;
   return L.length ? L : T;
 }

@@ -808,7 +808,7 @@ function rdVstup() {
   bubL.visible = false;
   mluvi = null;
   dum.sc.add(bubL);
-  rdRekni(rd.hosp, n < 10 ? 'Dobré ráno, co si dáte?' : 'Dobrý den, co si dáte?');
+  rdRekni(rd.hosp, jsemDite() ? 'Ahoj, co si dáš?' : n < 10 ? 'Dobré ráno, co si dáte?' : 'Dobrý den, co si dáte?');
   zv('cink', 4, h.px, h.pz);
 }
 function rdVen() {
@@ -883,8 +883,8 @@ function rdSedni(q) {
   h.ge = null;
   rdPulky();
   const s = rdVse().find(p => p.zid.s == q.s);
-  if (s) rdRekni(s, s.zid.s == 4 ? 'Tak na zdraví!' : 'Přisedni, místo je.');
-  else if (!h.pul) zprava('Pivo se objednává u výčepu', 4);
+  if (s) rdRekni(s, s.zid.s == 4 && !jsemDite() ? 'Tak na zdraví!' : 'Přisedni, místo je.');
+  else if (!h.pul) zprava((jsemDite() ? 'Kofola' : 'Pivo') + ' se objednává u výčepu', 4);
 }
 function rdVstan() {
   const h = hra;

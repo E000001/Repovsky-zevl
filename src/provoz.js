@@ -573,6 +573,7 @@ function ridKrok(dt_, ted, zavreno) {
       x = (A.x + B.x) / 2 - (ez / l) * w * 1;
       z = (A.z + B.z) / 2 + (ex / l) * w;
       y = (A.y + B.y) / 2;
+      if (naMostu(x, z)) y = Math.max(y, vyska(x, z));
       // při vyhnutí se auto natočí po směru, kterým se opravdu pohybuje
       if (ds > 0.001) r += meze(Math.atan2(2 * pruh(t) * (u.ob - ob0), ds), -0.6, 0.6);
       u.ob0 = u.ob;

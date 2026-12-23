@@ -296,6 +296,7 @@ function hraStart() {
     inv: { v: uloz('vod'), c: uloz('cig') },
     akt: null,
   };
+  if (jsemDite()) hra.prom = 0;
   const n = uzel(118, 14);
   naSilnici(moje, n);
   const [c, s] = vpred(moje.rotation.y);

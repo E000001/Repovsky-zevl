@@ -25,8 +25,11 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.
 - `h.blik` = 1, −1 nebo 0 ovládá blinkr; dokud není nastavené, cvaká sám při pomalém delším zatáčení.
 - Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.
-- Řeč obyvatel: `src/rec.js`. `rekni(veta, postava, x, z)` pustí nahrávku podle věku a pohlaví (`recRole`), bez ní český hlas prohlížeče, jinak brblání. Nová věta bez nahrávky se tedy brblá; „Dobrý den“ jen tomu, komu se vyká. Kontrola: `node tests/run.mjs hlasky`.
+- Řeč obyvatel: `src/rec.js`. `rekni(veta, postava, x, z)` pustí nahrávku podle věku a pohlaví (`recRole`), bez ní český hlas prohlížeče, jinak brblání. Nová věta bez nahrávky se tedy brblá; „Dobrý den“ jen tomu, komu se vyká. Kontrola: `npm run hlasy` (`tools/hlasy/kontrola.mjs`) najde ve zdrojáku všechny hlášky a nepustí commit, když některé chybí nahrávka nebo řádek ve `vety.txt`; hook `.githooks/pre-commit` zapne `npm ci`. Seznam hlášek musí být pojmenovaná konstanta, ne poskládaný za běhu. Přímá řeč „…“, která se jen píše, patří do `jen_text.txt`. Zvuk ověří `node tests/run.mjs hlasky`.
 - `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
+## Hup na mostě
+- `MOHUP` v `most.js` zvedá most i lávku o metr (ve skutečnosti je rovný). `skokKrok` v `jizda.js` auto odlepí jen na mostě, když vozovka klesá rychleji než volný pád; let je `hra.sk`, ve vzduchu se neřídí. Test: `node tests/run.mjs skok`.
+
 ## Hlas (`src/hlas.js`)
 - Mikrofon se zapíná jen kliknutím, mluví se držením Q nebo tlačítka, případně volně s bránou. V tichu a bez hráče v doslechu se neposílá nic.
 - Balík `{r, n, p, k, e}` a zvuk `b` (Uint8Array, když `sit.bin`) nebo `d` (base64), IMA ADPCM 16 kHz po 240 ms, nejvýš 5 zpráv za vteřinu. Přijímají se obě podoby.
@@ -42,6 +45,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Čepice, brýle, vousy a batoh jsou vrcholy navíc ve stejné síti s vahami kloubů hlavy nebo trupu, takže nepřidávají volání. Tvar se změří paprsky na síti daného typu. Materiály 8 a 9 v shaderu berou barvu z uv, záporná pátá barva obarví boty.
 - Editor kreslí náhled hlavním plátnem ze `snimek` (`avatarSnimek`); hra zatím stojí přes `pauzaDej`, jen bez okna pauzy.
 - „Začít od nuly“ postavu nechá.
+- Pohlaví a věk určuje typ těla `t` (10 kluk, 11 holka), zvlášť se neukládají: `avZena(t)`, `avDite(t)`, `avTyp`. Za dítě (`jsemDite()`) není ve hře alkohol, cigarety, zvaní na pivko ani řeči o nich; u cizích hráčů se to hlídá i při příjmu.
 ## Domy podle předloh (`src/stavby.js`, `src/radovky.js`)
 - Dům v `STAV` nestaví `domy()`, ale `stavby()` nebo `radovky()`; půdorys pro srážky zůstává v `D.domy`. Řadovky mají souřadnice u (podél ulice) a v (do hloubky), `radB(u, v)` je převede do obce.
 - `radovkyData()` běží po načtení terénu a upravuje data okolí (ploty, obrubníky, stromy, osu vedlejší ulice). `STARI` v `domy.js` musí mít znak pro každý dům.

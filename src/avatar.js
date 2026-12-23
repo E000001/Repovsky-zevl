@@ -13,6 +13,8 @@ const AV_TYPY = [
     [3, 'Culík'],
     [1, 'Dlouhé vlasy'],
     [7, 'Kudrny'],
+    [10, 'Kluk'],
+    [11, 'Holka'],
   ],
   AV_LATKA = [
     ['#c30f71', 'purpurová'],
@@ -75,6 +77,7 @@ const AV_TYPY = [
     z: ['Bez batohu', 'S batohem'],
   },
   AV_VYSKA = [0.92, 1.08],
+  AV_DITE = 0.72, // model dítěte je velký jako dospělý
   AV_ZAKLAD = {
     v: 1,
     n: '',
@@ -92,6 +95,14 @@ const AV_TYPY = [
     z: 0,
   },
   avatarZmena = [];
+// pohlaví a věk určuje typ těla, zvlášť se neukládají
+const avZena = t => [1, 3, 7, 11].includes(t),
+  avDite = t => t > 9,
+  avMer = a => a.m * (avDite(a.t) ? AV_DITE : 1);
+// hraje se za dítě: žádný alkohol, cigarety ani řeči o nich
+const jsemDite = () => avDite((avM ?? avatarMuj()).t);
+// typ těla pro dané pohlaví a věk
+const avTyp = (t, zena, dite) => (avZena(t) == zena && avDite(t) == dite ? t : dite ? 10 + zena : zena ? 1 : AV_ZAKLAD.t);
 // jméno píšou cizí lidé: pryč s řídicími, obousměrnými a neviditelnými znaky a s věžemi z diakritiky
 function avatarJmeno(s) {
   if (typeof s != 'string') return '';
@@ -121,6 +132,7 @@ function avatarOver(o) {
   cti('p', v => (AV_BARVY.p.some(q => q[0] === v) ? v : undefined));
   cti('m', v => (Number.isFinite(v) ? Math.round(clamp(v, ...AV_VYSKA) * 100) / 100 : undefined));
   for (const k in AV_VOLBY) cti(k, v => (Number.isInteger(v) && v >= 0 && v < AV_VOLBY[k].length ? v : undefined));
+  if (avDite(a.t)) a.u = 0;
   return a;
 }
 let avM = null;
@@ -641,10 +653,11 @@ function avatarPostava(x) {
     M.needsUpdate = true;
   }
   m.castShadow = !KV[kvL].stat;
-  g.scale.setScalar(a.m);
-  g.m *= a.m;
+  const mer = avMer(a);
+  g.scale.setScalar(mer);
+  g.m *= mer;
   // vsedě zůstane pánev na sedáku, i když je postava menší nebo větší
-  const sed = (m.kl[5] * (1 - a.m)) / a.m;
+  const sed = (m.kl[5] * (1 - mer)) / mer;
   g.hyb = (f, s, ...z) => {
     hyb(f, s, ...z);
     m.position.y += ((s < -0.5 ? sed : 0) - m.position.y) * 0.15;
@@ -683,10 +696,23 @@ function avatarPan() {
   avatarUvolni(p);
   stZn = Math.max(stZn, 1);
 }
+// kdo se za hry změní na dítě, odloží pivo i cigáro a pozvaní na pivko jdou po svém
+function diteKlid() {
+  const h = hra;
+  if (!h || !jsemDite()) return;
+  h.prom = h.kouri = h.pul = 0;
+  if (h.ge?.k == 'pivo') h.ge = null;
+  for (const p of hoste('pivo')) {
+    vstan(p);
+    kamJit(p);
+  }
+  if (dum) rdPulky();
+}
 function avatarUloz(a) {
   avM = avatarOver(a);
   sklad.pis('avatar', avM);
   avatarPan();
+  diteKlid();
   for (const f of avatarZmena)
     try {
       f(avatarMuj());
@@ -699,6 +725,8 @@ function avatarUloz(a) {
 let avE = null;
 const AV_SKUP = [
   // klíč, nadpis, 1 = přiblížit hlavu
+  ['x', 'Pohlaví', 0],
+  ['e', 'Věk', 0],
   ['t', 'Oblečení a účes', 0],
   ['m', 'Výška', 0],
   ['s', 'Vršek', 0],
@@ -712,14 +740,20 @@ const AV_SKUP = [
   ['z', 'Na zádech', 2],
   ['d', 'Barva čepice a batohu', 0],
 ];
+const AV_PTA = { x: ['Muž, kluk', 'Žena, holka'], e: ['Dospělý člověk', 'Dítě'] };
 function avatarNahodne(a) {
   const R = L => L[Math.floor(Math.random() * L.length)],
-    o = { ...a, t: R(AV_TYPY)[0], m: AV_VYSKA[0] + Math.random() * (AV_VYSKA[1] - AV_VYSKA[0]) };
+    j = avatarOver(a).t, // pohlaví a věk si hráč vybral, ty zůstanou
+    o = {
+      ...a,
+      t: R(AV_TYPY.filter(([t]) => avZena(t) == avZena(j) && avDite(t) == avDite(j)))[0],
+      m: AV_VYSKA[0] + Math.random() * (AV_VYSKA[1] - AV_VYSKA[0]),
+    };
   for (const k in AV_BARVY) o[k] = R(AV_BARVY[k])[0];
   // vousy jen k tělům s krátkými vlasy, ručně jde zvolit cokoli
   o.h = Math.random() < 0.5 ? 1 + Math.floor(Math.random() * 4) : 0;
   o.g = R([0, 0, 1, 2]);
-  o.u = [1, 3, 7].includes(o.t) ? 0 : R([0, 0, 1, 2, 3]);
+  o.u = avZena(o.t) ? 0 : R([0, 0, 1, 2, 3]);
   o.z = R([0, 0, 1]);
   return avatarOver(o);
 }
@@ -739,7 +773,7 @@ function avStranka() {
               (k == 'p'
                 ? ''
                 : `<label class="avb avj" title="Jiná barva"><input type="color" name="av_${k}_" aria-label="Jiná barva, ${t}"><i>+</i></label>`)
-            : (k == 't' ? AV_TYPY : AV_VOLBY[k].map((n, i) => [i, n]))
+            : (k == 't' ? AV_TYPY : (AV_PTA[k] || AV_VOLBY[k]).map((n, i) => [i, n]))
                 .map(([i, n]) => `<label class="avc"><input type="radio" name="av_${k}" value="${i}"><i>${n}</i></label>`)
                 .join('')) +
           '</fieldset>';
@@ -750,6 +784,10 @@ function avStranka() {
     AV_SKUP.map(skup).join('') +
     '</div><div id="avk"><button data-av="nahodne">Náhodně</button><button data-av="zrus">Zrušit</button><button data-av="uloz" class="zn">Uložit</button></div></div>';
   const zmen = q => {
+      const { t } = avE.a;
+      if ('x' in q || 'e' in q) q = { t: avTyp(t, 'x' in q ? !!q.x : avZena(t), 'e' in q ? !!q.e : avDite(t)) };
+      // k jinému tělu vousy samy nepřejdou
+      if ('t' in q && !('u' in q) && avZena(q.t) != avZena(t)) q.u = 0;
       Object.assign(avE.a, avatarOver({ ...avE.a, ...q }));
       avE.nova = 1;
       avPopis();
@@ -803,7 +841,9 @@ function avPopis() {
     e = $('avatar');
   for (const i of e.querySelectorAll('input[name]')) {
     const k = i.name[3];
-    if (i.type == 'radio') i.checked = i.value == a[k];
+    if (k == 't') i.parentNode.hidden = avZena(+i.value) != avZena(a.t) || avDite(+i.value) != avDite(a.t);
+    if (k == 'x' || k == 'e') i.checked = +i.value == +(k == 'x' ? avZena : avDite)(a.t);
+    else if (i.type == 'radio') i.checked = i.value == a[k];
     else if (i.type == 'range') i.value = a[k];
     else {
       i.value = a[k];
@@ -812,7 +852,9 @@ function avPopis() {
       i.nextSibling.style.background = vl ? a[k] : '';
     }
   }
-  $('avm').textContent = Math.round((postH[a.t].kl[9] > 1.35 ? 178 : 168) * a.m) + ' cm';
+  // dítě má jedno oblečení a žádné vousy
+  for (const k of 'tu') e.querySelector(`[data-s=${k}]`).hidden = avDite(a.t);
+  $('avm').textContent = Math.round((avDite(a.t) ? 172 : postH[a.t].kl[9] > 1.35 ? 178 : 168) * avMer(a)) + ' cm';
   $('avs').setAttribute('aria-valuenow', Math.round((((cil * 57.2958) % 360) + 360) % 360) % 360);
   e.querySelector('[data-av=jdi]').setAttribute('aria-pressed', !!jde);
   e.querySelector('[data-av=hlava]').setAttribute('aria-pressed', !!hl);
@@ -940,7 +982,7 @@ function avatarSnimek(ms) {
     bh = Math.max(60, $('avo').getBoundingClientRect().top - b.top), // nohy nad tlačítky
     C = E.cam,
     tg = Math.tan((C.fov * Math.PI) / 360),
-    v = E.a.m,
+    v = avMer(E.a),
     dal = (vy, si) => Math.max((vy * h) / bh, (si * h) / (b.width || w)) / (2 * tg),
     y = (0.97 + (1.62 - 0.97) * E.p) * v,
     d = (dal(2.2, 1.15) * (1 - E.p) + dal(0.62, 0.5) * E.p) * v;

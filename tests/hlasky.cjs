@@ -14,14 +14,9 @@ const zdroj=fs.readdirSync(path_.join(__dirname,'../src')).filter(f=>f.endsWith(
 const I=JSON.parse(fs.readFileSync(P+'hlasy.json')),B=fs.statSync(P+'hlasy.mp3').size,vse=Object.entries(I).flatMap(([r,o])=>Object.entries(o).map(([t,k])=>[r,t,...k]));
 const mimo=[...new Set(vse.map(v=>v[1]))].filter(t=>!zdroj.includes(t));console.log('nahravky',vse.length,'bez pouziti ve hre',mimo.length,mimo.join(' | '));
 console.log('rejstrik sedi',vse.reduce((a,v)=>a+v[3],0)==B&&vse.every(v=>v[4]>300&&v[4]<6000));
-// seznamy vět ze zdrojáku: aspoň jedna věta z každého pro každý hlas, jednotlivé věty pro toho, kdo je říká
-const seznam=n=>{const m=zdroj.match(new RegExp('\\b'+n+'(?: = |: )\\[([^\\]]*)\\]'));return[...m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(q=>q[1])};
-const role=['my','fy','mm','ff','mo','fo'],N={my:['my','mm','mo'],mm:['mm','my','mo'],mo:['mo','mm','my'],fy:['fy','ff','fo'],ff:['ff','fy','fo'],fo:['fo','ff','fy'],vr:['vr'],dite:['fy']};
-const ma=(r,t)=>N[r].some(q=>I[q]?.[t.replace(/[„“]/g,'')]);let dier=[],vet=0;
-for(const n of['HLASKY','LETHL','HL_AUTO','HL_TRUB','HL_SMYK','HL_RANA','rano','vecer','zast','kram','rad','prol','kurt','hriste','park','HL_NAVES','HL_DNES','RD_SLAV','RD_REC','mav','pivo','hra','pojd','tlesk','tanec','cau']){const L=seznam(n);vet+=L.length;for(const t of L)if(!role.some(r=>ma(r,t)))dier.push(n+': '+t);for(const r of role)if(!L.some(t=>ma(r,t)))dier.push(n+' pro '+r)}
-for(const n of['NADAVKY','KONCI','POSAD'])for(const t of seznam(n)){vet++;if(!ma('vr',t))dier.push(n+': '+t)}
-for(const[t,...R]of[['Je vás dost, já počkám na příště.',...role],['Teď? Vždyť je ráno!',...role],['Ty už máš taky dost, kamaráde.',...role],['Dneska řídím, promiň.',...role],['Teď nemůžu, spěchám domů.',...role],['Tudy nejdu. Tak zatím!',...role],['Sejdem se na Rku!',...role],['Půjdu napřed, sejdem se na Leťáku.',...role],['Do toho! Fandím ti!',...role],['Přisedni, místo je.',...role],['Tak na zdraví!',...role],['Na zdraví!',...role],['Teď ne, dopíjím.',...role],['Já už mám dneska dost.',...role],['Dobré ráno, co si dáte?','ff'],['Dobrý den, co si dáte?','ff'],['Hned to bude!','ff'],['Mamka říkala, ať s cizíma nikam nechodím.','dite'],['Slyší na pískání. A bojí se, když na něj někdo běží.','fy'],['Bobíku! Ty lumpe. Děkuju moc!','fy'],['Jo jo, už balíme.','mo']]){vet++;if(!zdroj.includes(t))dier.push('ve hre neni: '+t);for(const r of R)if(!ma(r,t))dier.push(r+': '+t)}
-console.log('vet',vet,'bez nahravky',dier.length,dier.join(' | '));
+// každá hláška má nahrávku: stejná kontrola, jakou pouští git před commitem
+const ko=require('child_process').spawnSync(process.execPath,[path_.join(__dirname,'../tools/hlasy/kontrola.mjs')],{encoding:'utf8'});
+console.log('kontrola hlasek '+(ko.status===0),ko.stdout.trim(),ko.stderr.trim());
 console.log('vykani jen obsluha',[...zdroj.matchAll(/'[^'\n]*Dobrý den[^'\n]*'/g)].map(m=>m[0]).join()=="'Dobrý den, co si dáte?'");
 console.log('role',await p.evaluate(()=>{const A=sim.recApi;return sim.lide.slice(0,8).map(A.role).join()+' muz neslysela '+!sim.lide.slice(0,8).some(l=>A.role(l)[0]=='m'&&A.vyber(['Slyšela jsem ránu!','Jsi celej?'],l).includes('Slyšela jsem ránu!'))}));
 // dekódování: délka všech nahrávek a že žádná není němá

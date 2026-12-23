@@ -1,0 +1,7 @@
+#!/bin/sh
+# Nová hláška musí mít nahrávku. Kouká na soubory, jak jsou na disku.
+git diff --cached --name-only | grep -qE '^(src/|web/hlasy|tools/hlasy/)' || exit 0
+node tools/hlasy/kontrola.mjs || {
+  echo 'Commit zastaven: doplň nahrávku (tools/hlasy), nebo hlášku oprav.' >&2
+  exit 1
+}

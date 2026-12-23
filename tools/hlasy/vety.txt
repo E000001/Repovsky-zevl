@@ -73,13 +73,13 @@ Nespadni nám na hlavu!|shouting|ff mm
 Slez dolů, nebo zavolám starostu!|angry|fo mo
 Vidíš odtamtud na Rko?|shouting|mm fy
 To je pták? To je letadlo? Ne, to je ten od nás.|amazed|mo fy
-Slavia! Slavia!|chanting|my mm
-Do toho, sešívaní!|shouting|mm my
-Slavia do toho!|shouting|my mo
-To byla penalta jak vrata!|angry|mm mo
-Eden bude bouřit!|excited|my mm
-Věrni zůstaneme!|proud|mo my
-Přisedni, místo je.|friendly|mm mo ff
+Slavia! Slavia!|chanting|my mm fo
+Do toho, sešívaní!|shouting|mm my fo
+Slavia do toho!|shouting|my mo fo
+To byla penalta jak vrata!|angry|mm mo fo
+Eden bude bouřit!|excited|my mm fo
+Věrni zůstaneme!|proud|mo my fo
+Přisedni, místo je.|friendly|mm mo ff fo
 Pěna jak má bejt.|satisfied|mo mm
 V neděli hrajeme doma.|happy|my mm
 Ticho, dávaj fotbal.|annoyed|mm mo
@@ -88,8 +88,9 @@ Auto nech stát, jo?|serious|ff mm
 Tak na zdraví!|cheerful|mm mo ff
 Dobré ráno, co si dáte?|cheerful|ff
 Dobrý den, co si dáte?|cheerful|ff
+Ahoj, co si dáš?|cheerful|ff
 Hned to bude!|cheerful|ff
-Na zdraví!|cheerful|my mo ff
+Na zdraví!|cheerful|my mo ff fo
 Teď ne, dopíjím.|calm|mm ff
 Nazdar!|cheerful|mm fy
 Čau!|cheerful|my fy
@@ -116,7 +117,7 @@ Měj se!|warm|my ff
 Ahoj, pozdravuj doma.|warm|mo fo
 Je vás dost, já počkám na příště.|calm|mm ff
 Teď? Vždyť je ráno!|surprised|mo fy
-Já už mám dneska dost.|drunk|mm mo
+Já už mám dneska dost.|drunk|mm mo fo
 Ty už máš taky dost, kamaráde.|worried|my ff
 Dneska řídím, promiň.|apologetic|my ff
 Teď nemůžu, spěchám domů.|hurried|mm fy
@@ -125,22 +126,23 @@ Sejdem se na Rku!|cheerful|mm fy
 Půjdu napřed, sejdem se na Leťáku.|cheerful|my ff
 Do toho! Fandím ti!|shouting|fy mm
 Mamka říkala, ať s cizíma nikam nechodím.|childlike voice|fy
-Hej! Co tu do háje děláš?!|shouting|vr
-Okamžitě toho nech, ty pako!|angry|vr
+Hej! Co tu blázníš?!|shouting|vr
+Blázne, jsi normální?!|shouting|vr
+Okamžitě toho nech!|angry|vr
 Tohle je firemní parkoviště, ne okruh v Mostě!|angry|vr
-Vypadni odsud, vole, nebo volám policajty!|shouting|vr
-Víš, kolik ten asfalt stál, blbče?!|angry|vr
+Jeď pryč, nebo volám policii!|angry|vr
+Víš, kolik ten asfalt stál?!|angry|vr
 Gumy si pal doma před barákem!|angry|vr
-Mám tvoji značku, ty hovado!|shouting|vr
-Do prdele, zase tenhle růžovej magor!|furious|vr
-Stůj! Říkám stůj, sakra!|breathless|vr
-Já jsem ve službě sám, ty idiote!|desperate|vr
+Mám tvoji značku, závodníku!|angry|vr
+Zase tenhle růžovej blázen!|angry|vr
+Stůj! Říkám stůj!|angry|vr
+Já jsem tu ve službě sám!|angry|vr
 Řeknu to starostovi!|angry|vr
-Kdo to má po tobě uklízet, trubko?!|furious|vr
+Kdo to má po tobě uklízet?!|angry|vr
 No proto. A mazej domů!|grumpy|vr
 Ještě jednou a letíš, rozumíš?!|threatening|vr
 Zase nic, konečně klid.|relieved|vr
-Kafe mi mezitím vystydlo, doprčic.|disappointed|vr
+Kafe mi mezitím vystydlo.|sad|vr
 „Děkuju! Na dvoře by se hodil ten stůl pod pergolou.“|warm|mo
 „Autem se sem sotva vejdeš, co? Mají to srovnat do jedné úrovně.“|annoyed|fy
 „U vody bych poobědval rád, jen tu není kde sedět.“|calm|mm

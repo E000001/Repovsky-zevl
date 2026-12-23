@@ -826,22 +826,23 @@ function naves() {
 // ---- vrátný
 const VRB = [192.5, -529.6];
 let vrat = null;
-const NADAVKY = [
-    'Hej! Co tu do háje děláš?!',
-    'Okamžitě toho nech, ty pako!',
+const POKRIKY = [
+    'Hej! Co tu blázníš?!',
+    'Blázne, jsi normální?!',
+    'Okamžitě toho nech!',
     'Tohle je firemní parkoviště, ne okruh v Mostě!',
-    'Vypadni odsud, vole, nebo volám policajty!',
-    'Víš, kolik ten asfalt stál, blbče?!',
+    'Jeď pryč, nebo volám policii!',
+    'Víš, kolik ten asfalt stál?!',
     'Gumy si pal doma před barákem!',
-    'Mám tvoji značku, ty hovado!',
-    'Do prdele, zase tenhle růžovej magor!',
-    'Stůj! Říkám stůj, sakra!',
-    'Já jsem ve službě sám, ty idiote!',
+    'Mám tvoji značku, závodníku!',
+    'Zase tenhle růžovej blázen!',
+    'Stůj! Říkám stůj!',
+    'Já jsem tu ve službě sám!',
     'Řeknu to starostovi!',
-    'Kdo to má po tobě uklízet, trubko?!',
+    'Kdo to má po tobě uklízet?!',
   ],
   KONCI = ['No proto. A mazej domů!', 'Ještě jednou a letíš, rozumíš?!'];
-const POSAD = ['Zase nic, konečně klid.', 'Kafe mi mezitím vystydlo, doprčic.'];
+const POSAD = ['Zase nic, konečně klid.', 'Kafe mi mezitím vystydlo.'];
 function vratInit() {
   vrat = postava(2, '#2c4a7c', '#22262c', '#7d7870', '#dba98a');
   vrat.visible = false;
@@ -875,7 +876,7 @@ function vratKrok(dt, X, Z) {
       [p.x, p.z] = [VRB[0] - 1.9, VRB[1] - 3.6];
       p.faze = 0;
       p.ux = p.uz = 0;
-      krikni(NADAVKY[0]);
+      krikni(POKRIKY[0]);
       p.i = 1;
     }
     p.hon = 1;
@@ -910,7 +911,7 @@ function vratKrok(dt, X, Z) {
       return;
     }
   }
-  if (p.hon && p.t <= -0.5) krikni(NADAVKY[p.i++ % NADAVKY.length]);
+  if (p.hon && p.t <= -0.5) krikni(POKRIKY[p.i++ % POKRIKY.length]);
   const jde = d > st ? 1 : 0;
   if (jde) {
     const x = p.x + Math.cos(u) * s * dt,

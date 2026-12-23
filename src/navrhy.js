@@ -296,7 +296,7 @@ function navrhy() {
         );
         for (let i = q; i < o.l.length; i++) {
           const v = new THREE.Vector3(...o.l[i]).applyMatrix4(M);
-          sv.push([v, m]);
+          sv.push([v, m, r]);
         }
       });
     const g = new THREE.Group();
@@ -341,7 +341,7 @@ function navrhy() {
   matLampa = new THREE.MeshBasicMaterial({ color: 0xffe2a8 });
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.08, 0.5), matLampa, sv.length),
     M = new THREE.Matrix4();
-  sv.forEach(([v], i) => im.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z)));
+  sv.forEach(([v, , r], i) => im.setMatrixAt(i, M.makeRotationY(r).setPosition(v)));
   skup.lampy = im;
   const c = document.createElement('canvas');
   c.width = c.height = 64;

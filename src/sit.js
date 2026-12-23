@@ -263,7 +263,7 @@ function sitPrijmi(q) {
   }
   if (sitDalsi(P.g) && P.g[0] !== h.gN) {
     const G = GESTA[P.g[1]];
-    if (G) h.ge = { k: G[1], T: G[2], t: 0 };
+    if (G && !(G[1] == 'pivo' && avDite(h.avatar?.t))) h.ge = { k: G[1], T: G[2], t: 0 };
     else if (h.ge) h.ge.t = Math.max(h.ge.t, h.ge.T - 0.35);
     h.gN = P.g[0];
   }

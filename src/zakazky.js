@@ -209,16 +209,22 @@ function vyhled(m) {
     }
   return mis;
 }
+const OBED_DIK = [
+  '„Děkuju! Na dvoře by se hodil ten stůl pod pergolou.“',
+  '„Autem se sem sotva vejdeš, co? Mají to srovnat do jedné úrovně.“',
+  '„U vody bych poobědval rád, jen tu není kde sedět.“',
+  '„Ještě teplá! Kuchařce řekni, že je zlatá.“',
+];
 const ZAK = {
   5: {
     uvod: 'Kuchařka: „Vem jídlonosiče u okénka. Polévka je po okraj!“',
     start(m) {
       m.lid = [
-        [-97, 55, '„Děkuju! Na dvoře by se hodil ten stůl pod pergolou.“'],
-        [-75, -91, '„Autem se sem sotva vejdeš, co? Mají to srovnat do jedné úrovně.“'],
-        [201, -122, '„U vody bych poobědval rád, jen tu není kde sedět.“'],
-        [155, 51, '„Ještě teplá! Kuchařce řekni, že je zlatá.“'],
-      ].map(([x, z, t]) => [...kraj(x, z).slice(0, 2), t]);
+        [-97, 55],
+        [-75, -91],
+        [201, -122],
+        [155, 51],
+      ].map(([x, z]) => kraj(x, z).slice(0, 2));
       m.f = -1;
       m.teplo = m.pol = 100;
       cilNa(...HOSP, 2.2);
@@ -249,10 +255,10 @@ const ZAK = {
           }
         }
         if (m.teplo <= 0) return konecUkolu(false, 'Obědy vystydly.');
-        const [x, z, t] = m.lid[m.f];
+        const [x, z] = m.lid[m.f];
         stuj(m.f % 3, x, z, k2(X, Z, x, z) < 25);
         if (!h.au && k2(X, Z, x, z) < 2.2) {
-          rekne(ceka[m.f % 3], t, 4.5);
+          rekne(ceka[m.f % 3], OBED_DIK[m.f], 4.5);
           const k = 60 + Math.round((m.teplo * m.pol) / 100 / 5) * 5;
           m.vyd += k;
           m.sum = (m.sum || 0) + Math.min(m.teplo + 25, 100, m.pol);

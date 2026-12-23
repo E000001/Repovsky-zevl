@@ -86,7 +86,7 @@ button,canvas{-webkit-tap-highlight-color:transparent}#hud #gest button{backgrou
 @media(max-height:520px){.dotyk #hud #hzpr{right:180px;max-width:calc(100% - 350px)}.dotyk.gesta:not(.vauta):not(.leti) #hud #gest{right:182px;bottom:10px}.dotyk.gesta #hud #hzpr{visibility:hidden}}
 /* editor postavy: nahoře nebo vlevo náhled na hlavním plátně, zbytek ovládání */
 .avedit>:is(#hl,#ov,#info,#zn,#men,#chod,#koule,#hud){display:none!important}
-#avatar{position:absolute;inset:0;z-index:20;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) min(420px,54%);font-size:14px}#avatar[hidden]{display:none}
+#avatar{position:absolute;inset:0;z-index:20;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) min(420px,54%);font-size:14px}#avatar[hidden]{display:none}:is(#avf,#gest,#sitz) [hidden]{display:none!important}
 #avs{grid-area:1/1;touch-action:none;cursor:grab}#avs:active{cursor:grabbing}#avs:focus-visible{outline-offset:-4px}
 #avo{grid-area:1/1;align-self:end;justify-self:center;display:flex;gap:4px;margin:0 8px 12px}#avo button{padding:4px 12px;font-size:14px}#avo [aria-label]{font-size:20px;line-height:1}
 #avp{grid-area:1/2;display:flex;flex-direction:column;min-height:0;background:var(--bg);padding:12px 0 0}#avp h2{margin:0 14px 6px;font-size:18px;line-height:1.2;font-weight:800}

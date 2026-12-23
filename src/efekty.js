@@ -102,6 +102,7 @@ function efektyJizdy(dt, c, n, L) {
     zad = !tr && v > 1.5 && (bok > 2 || ru),
     pred = !tr && v > 6 && (h.smy || 0) > 0.55 && brzda() > 0.5;
   if (!prach) prachInit();
+  if (h.sk) return (h.sm_ = []);
   for (const s of [0, 1]) {
     const o = s ? 0.74 : -0.74,
       z_ = Math.min(P.lr, L * 0.32),
