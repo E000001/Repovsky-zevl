@@ -1,5 +1,6 @@
 // ---------- lidé: těla MakeHuman (CC0) připravená v postavy.py, klouby ohýbá shader ----------
-// mt: 0 textura, 1 horní díl, 2 kalhoty, 3 pleť, 4 vlasy, 5 boty, 6 batoh, 7 košile pod vestou
+// mt: 0 textura, 1 horní díl, 2 kalhoty, 3 pleť, 4 vlasy, 5 boty, 6 batoh, 7 košile pod vestou;
+// 8 a 9 (lesklé) doplňky avatara s barvou uloženou v uv. Záporná pátá barva (iF.w) znamená obarvené boty.
 const DAV = [0, 1, 2, 3, 5, 6, 7, 9], // typy v davu; 4 hráč, 8 fotbalista, 10 a 11 děti
   POSTAVY = DAV.length,
   postM = {},
@@ -13,6 +14,8 @@ async function postavyNacti(b, obr) {
   postS.o = 4 + n;
   for (const t in postH) ((postH[t].map = obr[t]), (postH[t].nm = obr[t + 'n']));
 }
+// průměrný jas textury bot, aby je šlo obarvit a kresba zůstala
+const BOTY_J = [0.2, 0.005, 0.07, 0.28, 0.13, 0.145, 0.067, 0.005, 0.135, 0.21];
 const TYPY = t => (t > 9 ? 10 + (t % 2) : t);
 function postavaG(typ, lod) {
   const o = postH[typ].l[lod],
@@ -91,6 +94,7 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
       m.onBeforeCompile = q => {
         q.uniforms.kk = kk;
         q.uniforms.kz = kz;
+        q.uniforms.bo = { value: BOTY_J[typ] || 0.33 };
         q.vertexShader = q.vertexShader
           .replace(
             '#include <common>',
@@ -100,25 +104,26 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 pp=position;postoj(pp,objectNormal);')
           .replace(
             '#include <begin_vertex>',
-            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?(cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?vec3(1.):mt<6.5?vec3(.045,.12,.115):cB(iF.w);',
+            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?(cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?(iF.w<0.?cB(-iF.w):vec3(1.)):mt<6.5?vec3(.045,.12,.115):mt<7.5?(iF.w<0.?vec3(.6):cB(iF.w)):cB(floor(uv.x*65535.+.5)*256.+floor(uv.y*65535.+.5)/256.);if(mt>7.5)vUv=vec2(0.);if(mt>4.5&&mt<5.5&&iF.w<0.)vM=10.;',
           );
         q.fragmentShader = q.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;')
+          .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;uniform float bo;')
           .replace(
             '#include <map_fragment>',
             `vec4 tx=texture2D(map,vUv);
-if(vM>.5&&vM<2.5||vM>6.5)diffuseColor=vec4(vT*min(tx.r*2.9,2.2),1.);
+if(vM>7.5)diffuseColor=vec4(vM>9.5?vT*clamp(dot(tx.rgb,vec3(.333))/bo,.35,1.3):vT,1.);
+else if(vM>.5&&vM<2.5||vM>6.5)diffuseColor=vec4(vT*min(tx.r*2.9,2.2),1.);
 else if(vM>3.5&&vM<4.5)diffuseColor=vec4(vT*min(tx.r*3.6,3.),tx.a);
-else if(vM>2.5&&vM<3.5)diffuseColor=vec4(tx.rgb*mix(vec3(1.),vT/vec3(.708,.397,.254),.42)*vec3(.88,.80,.75),1.);
+else if(vM>2.5&&vM<3.5)diffuseColor=vec4(tx.rgb*mix(vec3(1.),vT/vec3(.708,.397,.254),mix(.42,.92,smoothstep(.19,.06,vT.g)))*vec3(.88,.80,.75),1.);
 else if(vM>5.5)diffuseColor=vec4(vT*tx.r*1.7,1.);
 else diffuseColor=vec4(tx.rgb,1.);`,
           )
           .replace(
             '#include <roughnessmap_fragment>',
-            'float roughnessFactor=vM<.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
+            'float roughnessFactor=vM<.5||vM>8.5&&vM<9.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava8';
+      m.customProgramCacheKey = () => 'postava9';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {

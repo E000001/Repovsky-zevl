@@ -13,7 +13,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `hra.pauza` je jediný příznak pauzy, mění ho jen `pauzaDej(true/false)`. Esc, ztráta fokusu a skrytá karta hru pozastaví; po návratu se čeká na Pokračovat.
 ## Ukládání (`src/sklad.js`)
 - `sklad.cti('klic', vychozi, prevod)` a `sklad.pis('klic', objekt)`. Zápis má verzi `SKLAD_V`; `prevod(data, stará verze)` převede starší, jinak se zahodí. Nikdy nevyhodí chybu, bez úložiště drží hodnoty v paměti. Čti vždy s kontrolou tvaru, zápis může být cizí.
-- `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita` a `zvuk`.
+- `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita`, `zvuk` a `avatar`.
 ## Kvalita a kreslení (`src/kvalita.js`, `src/listi.js`)
 - Úrovně v `KV`: 0 nízká, 1 střední, 2 vysoká, 3 velmi nízká; pořadí od nejslabší je `PORADI`. „Je to nízká“ se ptej `kvL % 3 == 0`, ne `!kvL`.
 - V shaderech je na nízké `NIZKA` 1 a na velmi nízké 2, jinak není definované. Nový materiál přidaný za běhu projde `kvMat()`.
@@ -30,6 +30,12 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10.
 - Nová zakázka: řádek v `UKOLY`, body pro odemčení v `ODEMK` a obsluha v `ZAK` (`start`, `krok`, `stav`, `smer`, `rada`, `konec`). Rekord zapisuje `zapisRekord(jmeno, hodnota)`.
 - Test zakázky stojí na `tests/pomoc.cjs` (`jdi`, `jed`, `st`, `odemkni`); očekávání patří do `tests/run.mjs`.
+## Vlastní postava (`src/avatar.js`)
+- `avatarMuj()` uložený vzhled (obyčejný JSON do 300 B), `avatarOver(o)` z čehokoli udělá platný a nikdy nevyhodí chybu, `avatarPostava(a)` skupina jako `postava()`, `avatarUvolni(g)` ji uklidí. Data odjinud pouštěj vždy přes `avatarOver`.
+- `pan` se za běhu vymění (`avatarPan`), proto si odkaz na něj nikde neschovávej. Kdo chce vědět o změně, přidá funkci do `avatarZmena`.
+- Čepice, brýle, vousy a batoh jsou vrcholy navíc ve stejné síti s vahami kloubů hlavy nebo trupu, takže nepřidávají volání. Tvar se změří paprsky na síti daného typu. Materiály 8 a 9 v shaderu berou barvu z uv, záporná pátá barva obarví boty.
+- Editor kreslí náhled hlavním plátnem ze `snimek` (`avatarSnimek`); hra zatím stojí přes `pauzaDej`, jen bez okna pauzy.
+- „Začít od nuly“ postavu nechá.
 ## Domy podle předloh (`src/stavby.js`, `src/radovky.js`)
 - Dům v `STAV` nestaví `domy()`, ale `stavby()` nebo `radovky()`; půdorys pro srážky zůstává v `D.domy`. Řadovky mají souřadnice u (podél ulice) a v (do hloubky), `radB(u, v)` je převede do obce.
 - `radovkyData()` běží po načtení terénu a upravuje data okolí (ploty, obrubníky, stromy, osu vedlejší ulice). `STARI` v `domy.js` musí mít znak pro každý dům.
