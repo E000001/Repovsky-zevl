@@ -15,6 +15,7 @@ const T={
  zvuk:[/pred klikem kontextu 0/,/po kliku kontextu 1/,/hlasitost Zvuk 3 true running, Ticho false suspended/,/ceka pauza .*suspended/,/fokus pryc .*suspended zpet .*running/,/motor volnobeh true/,/motor razeni \d true.*true/,/povrch kol se lisi true/,/smyk roste true/,/prujezd doppler true prostor true zeslabeni true/,/stanice vyrovnane .*true .*true/,/prechod bez lupancu a der true/,/pauza tlumi true/,/neprebuzeno true .*true/,/chyba zvuku zadna/],
  zvuk_mista:[/naraz podle sily true/,/v mezich ano/,/kroky povrch true beh hlasitejsi true/,/dopad true/,/cvrcci v noci true/,/voda u Klenice true true/,/hospoda sumi true true/,/vitr ve vysce true/,/ve ctyri true/,/vlak a vystraha true/,/houpacka vrze true/,/mic se odrazi true/,/kroky ve hre true/,/nastup a jizda true/,/blinkr \d+ true/,/v pauze true/,/chyba zvuku zadna/,/bez zvuku hra bezi/],
  kvalita:[/60fps .*vysoká/,/20fps .*nízká/,/klik Kvalita: střední/],
+ fyzika:[/fyzika v pořádku/],provoz:[/provoz v pořádku/],jizda:[/jizda v pořádku/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};
 const chce=process.argv.slice(2),F=(chce.length?chce:Object.keys(T)).slice();let spatne=0;const t0=Date.now();
 const jeden=n=>new Promise(ok=>{const t=Date.now(),p=spawn(D+'/../tools/slot.sh',['node',`${D}/${n}.cjs`,...(n=='mereni'?['0']:[])],{detached:true});let o='';const z=setTimeout(()=>{o+='\nPREKROCEN CAS';try{process.kill(-p.pid)}catch{}},+process.env.LIMIT||900000);

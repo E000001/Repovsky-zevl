@@ -471,50 +471,6 @@ function zabavaInit() {
   smyk.n = 0;
   scene.add(smyk);
 }
-function stopy(h, c, n, L, on) {
-  for (const s of [0, 1]) {
-    const o = s ? 0.72 : -0.72,
-      x = h.x - c * L * 0.3 - n * o,
-      z = h.z - n * L * 0.3 + c * o,
-      p = h['sm' + s];
-    if (on && p && k2(x, z, p[0], p[1]) < 3) {
-      if (k2(x, z, p[0], p[1]) < 0.25) continue;
-      const dx = x - p[0],
-        dz = z - p[1],
-        l = Math.hypot(dx, dz) || 1,
-        u = (-dz / l) * 0.1,
-        v = (dx / l) * 0.1,
-        y = vyska(x, z) + 0.12,
-        y0 = vyska(p[0], p[1]) + 0.12,
-        a = smyk.geometry.attributes.position;
-      a.array.set(
-        [
-          p[0] - u,
-          y0,
-          p[1] - v,
-          x - u,
-          y,
-          z - v,
-          x + u,
-          y,
-          z + v,
-          p[0] - u,
-          y0,
-          p[1] - v,
-          x + u,
-          y,
-          z + v,
-          p[0] + u,
-          y0,
-          p[1] + v,
-        ],
-        (smyk.n++ % 900) * 18,
-      );
-      a.needsUpdate = true;
-    }
-    h['sm' + s] = on ? [x, z] : null;
-  }
-}
 const zaplat = c => {
   if (hra.pen < c) {
     nabZprava('Na to nemáš, chybí ti ' + kc(c - hra.pen) + '. Vydělej si úkolem, basketem nebo fotbálkem.');

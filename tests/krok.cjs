@@ -5,7 +5,7 @@ sim.hraStart();$('pan').hidden=true;if($('prov').getAttribute('aria-pressed')=='
 // bez provozu a lidí, ať nehraje roli náhoda
 for(const a of sim.auta)a.userData.v0=0;sim.auta.length=0;
 const beh=(fps,typ)=>{const h=sim.hra,k=sim.kl;for(const q in k)delete k[q];h.mise=null;h.zona='drift';
- if(typ=='auto'){if(!h.au){h.px=sim.stoji[0].position.x;h.pz=sim.stoji[0].position.z+2;sim.akce()}Object.assign(h,{x:210,z:-630,r:-1.5,cr:-1.5,co:0,vx:0,vz:0,st:0,v:0,nt:0,nak:0,cz:0,bok:0})}
+ if(typ=='auto'){if(!h.au){h.px=sim.stoji[0].position.x;h.pz=sim.stoji[0].position.z+2;sim.akce()}Object.assign(h,{x:210,z:-630,r:-1.5,cr:-1.5,co:0,vx:0,vz:0,st:0,v:0,nt:0,nak:0,cz:0,bok:0,w:0,ot:0,rz:1,smy:0,ax:0,rg:1,gl:0,bl:0,vys:null,uv:0,tk:undefined,tp:undefined,dt_:0,dot:0,kot:null,nv:0,pv:0,pch:0,toc_:0})}
  else{if(h.au){Object.assign(h,{vx:0,vz:0});sim.akce()}Object.assign(h,{px:210,pz:-630,pr:-1.5,cr:-1.5,co:0,ct:9,ws:0,zam:null,prom:0})}
  if(typ=='let'){dispatchEvent(new KeyboardEvent('keydown',{code:'KeyL'}));h.let.y+=30;h.let.cil=0}
  // plán kláves po celých krocích 1/60 podle času hry

@@ -30,6 +30,12 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Vozidla: `vozH[druh]` je síť se dvěma řidšími verzemi `d`, `a` je přípona atlasu (`VOZY_A` v nacteni.js), atribut `dl` = 2 mají vrcholy kol. Druhy: hatch, kombi, suv, van, traktor, kamion, bus, celni a vagon (vlak).
 - Drobné věci: `vec('kolo')` vrátí hotový Mesh, seznam a rozměry jsou na začátku `veci.js`. Každá je jedno volání.
 - Textury modelů jsou nejvýš 1024 px, paměť grafiky je malá.
+## Jízda a provoz
+- `src/fyzika.js` jsou čisté funkce kroku bez three.js: `fyzKrok` (jednostopý model), `posun` (srážka s klouzáním, auto se nikdy nedostane do překážky), `razDvou`. Ladí se konstantami `AUTO_`, `KAMION_`, `TRAKTOR_` a povrchy `ASFALT`, `TRAVA`, `PLAC`; po změně spusť `node tests/fyzika.cjs` (bez prohlížeče, sekunda).
+- `autoKrok(dt)` dělí dt na kroky nejvýš 1/60. `h.bok` je boční skluz zadní nápravy, `h.ot` otáčky 0..1, `h.rz` stupeň, `h.smy` pískání pneumatik 0..1. Při přemístění auta nuluj i `h.w`.
+- `kameraKrok(dt, X, Z)` je kamera za hráčem; `pruhled` hlídá domy, ploty i listí.
+- `provozKrok` řídí cizí auta: `u.obl` oblouk na křižovatce, `u.obj` objíždění, `u.sok` po nárazu, `u.cek` jak dlouho čeká. `vidno(x, y, z)` říká, jestli to místo je v záběru; auto smí zmizet jen mimo něj. Chodce řidiči vidí přes `p.wx`, `p.wz`.
+- Každé jedoucí auto má vlastní materiál (`ozivit`), uniformy `uk` (kola, náklon) a `us` (brzdy, blinkr).
 ## Pravidla
 - Snímky Mapy.com Panorama (../data/most, ../data/naves, ../data/fasady; © Seznam.cz) jsou jen předloha pro oči. Do hry, do `web/` ani do gitu nesmí. Do hry jen vlastní výtvor nebo CC0 / ČÚZK CC BY 4.0, zdroj zapiš.
 - Klíč k api.mapy.com přidává proxy sama. Nikdy ho nehledej a nikam nepiš.

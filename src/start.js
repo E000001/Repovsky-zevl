@@ -205,6 +205,9 @@ async function start() {
     get zavreno() {
       return vlakZ;
     },
+    vidno,
+    strecha,
+    padKrok,
     prejezd: () => bod(cesty.s3, PREJ),
     mistoAuta,
   };

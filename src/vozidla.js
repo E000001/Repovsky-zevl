@@ -2,6 +2,41 @@
 // karoserie tažená přes průřezy: [x, spodek, linie boku, střecha, půl šířky, půl šířky střechy, sloupek]
 const vozM = {};
 let vozH, vozB, vozT, vozN;
+// kola v shaderu: ko = střed kola (x, y = poloměr, z) a 1 u řízené nápravy; uk = natočení předních kol, ujetá dráha, náklon a klopení nástavby
+const KOLA = `attribute vec4 ko;uniform vec4 uk;varying vec3 vO;
+vec3 kolo_(vec3 p,vec3 o){if(dl>1.5){float a=uk.y/max(ko.y,.1),c=cos(a),n=sin(a);vec3 d=p-o;d.xy=vec2(c*d.x+n*d.y,c*d.y-n*d.x);
+if(ko.w>.5){float e=cos(uk.x),f=sin(uk.x);d.xz=vec2(e*d.x+f*d.z,e*d.z-f*d.x);}return d+o;}
+float y=p.y-(o.y>0.?.35:0.);return p+vec3(-y*uk.w,p.x*uk.w-p.z*uk.z,y*uk.z);}`;
+// vrcholy kol se podle mezer v ose x rozdělí na nápravy, poslední vpředu je řízená
+function kolaStredy(f, n) {
+  const A = new Float32Array(n * 4),
+    I = [];
+  for (let i = 0; i < n; i++) if (f[i * 9 + 8] > 1.5) I.push(i);
+  I.sort((a, b) => f[a * 9] - f[b * 9]);
+  const N = [];
+  I.forEach((i, k) => {
+    if (!k || f[i * 9] - f[I[k - 1] * 9] > 0.12) N.push([]);
+    N[N.length - 1].push(i);
+  });
+  N.forEach((L, k) => {
+    for (const s of [1, -1]) {
+      const M = L.filter(i => f[i * 9 + 2] * s > 0);
+      if (!M.length) continue;
+      const m = o => {
+        let a = 1e9,
+          b = -1e9;
+        for (const i of M) {
+          a = Math.min(a, f[i * 9 + o]);
+          b = Math.max(b, f[i * 9 + o]);
+        }
+        return (a + b) / 2;
+      };
+      const c = [m(0), m(1), m(2)];
+      for (const i of M) A.set([...c, k == N.length - 1 ? 1 : 0], i * 4);
+    }
+  });
+  return new THREE.BufferAttribute(A, 4);
+}
 // osobní auta z vozy.py: síť, výkres karoserie a maska (R lak, G lesk, B svítí)
 // t, m: výkresy a masky podle atlasu ('' osobní auta, '2' kamion a autobus, '3' traktor)
 async function vozyNacti(b, t, m) {
@@ -24,6 +59,7 @@ function osobni(b, druh) {
       ['normal', 3, 5],
       ['dl', 1, 8],
     ].forEach(([k, n, p]) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(v, n, p)));
+    g.setAttribute('ko', kolaStredy(v.array, h.n));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(vozB.slice(o + h.i, o + h.i + h.t * 6)), 1));
     g.computeBoundingSphere();
     h.gd = h.d.map(q => {
@@ -35,28 +71,56 @@ function osobni(b, druh) {
     });
     return g;
   })();
-  const mat = (vozM[b + druh] ??= (() => {
-    const m = new THREE.MeshStandardMaterial({ map: vozT[h.a || ''], color: barva(b), envMapIntensity: 1.2 });
-    m.onBeforeCompile = q => {
-      q.uniforms.sviti = sviti;
-      q.uniforms.mk = { value: vozN[h.a || ''] };
-      q.fragmentShader = q.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float sviti;uniform sampler2D mk;')
-        .replace(
-          '#include <map_fragment>',
-          `vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
-        )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93;')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm.r>.5?.3:0.;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=tx.rgb*sviti*smoothstep(.5,.9,mm.b);');
-    };
-    m.customProgramCacheKey = () => 'vuz6';
-    return m;
-  })());
+  const mat = (vozM[b + druh] ??= osobniMat(b, h));
   const m = new THREE.Mesh(h.g, mat);
   m.lodH = h;
+  m.barva_ = b;
+  m.druh_ = druh;
   m.castShadow = m.receiveShadow = true;
   return m;
+}
+// us: brzdová světla a blinkr (1 vlevo, -1 vpravo, 2 výstražná)
+function osobniMat(b, h) {
+  const m = new THREE.MeshStandardMaterial({ map: vozT[h.a || ''], color: barva(b), envMapIntensity: 1.2 });
+  m.uk = { value: new THREE.Vector4() };
+  m.us = { value: new THREE.Vector2() };
+  m.onBeforeCompile = q => {
+    q.uniforms.sviti = sviti;
+    q.uniforms.uk = m.uk;
+    q.uniforms.us = m.us;
+    q.uniforms.mk = { value: vozN[h.a || ''] };
+    q.vertexShader = q.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float dl;' + KOLA)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=kolo_(objectNormal,vec3(0.));')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvO=position;transformed=kolo_(position,dl>1.5?ko.xyz:vec3(0.,1.,0.));',
+      );
+    q.fragmentShader = q.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float sviti;uniform vec2 us;uniform sampler2D mk;varying vec3 vO;',
+      )
+      .replace(
+        '#include <map_fragment>',
+        `vec4 tx=texture2D(map,vUv),mm=texture2D(mk,vUv);diffuseColor.rgb=mix(tx.rgb,diffuseColor.rgb*tx.rgb*1.12,smoothstep(.4,.6,mm.r));`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=1.-mm.g*.93;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm.r>.5?.3:0.;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `float sm_=smoothstep(.5,.9,mm.b);totalEmissiveRadiance+=tx.rgb*sviti*sm_;
+if(vO.x<0.&&tx.r>tx.g*1.6)totalEmissiveRadiance+=vec3(1.4,.05,.03)*us.x*sm_;
+if(us.y>1.5||us.y*vO.z<-.45)totalEmissiveRadiance+=vec3(1.6,.62,.04)*sm_*step(.62,abs(vO.z));`,
+      );
+  };
+  m.customProgramCacheKey = () => 'vuz7';
+  return m;
+}
+// jedoucí auto dostane vlastní materiál (stejný program), aby mělo svoje kola a světla
+function ozivit(q) {
+  if (q.lodH && q.material === vozM[q.barva_ + q.druh_]) q.material = osobniMat(q.barva_, q.lodH);
+  return q;
 }
 function profil(b, h, s) {
   const S = new THREE.Shape();

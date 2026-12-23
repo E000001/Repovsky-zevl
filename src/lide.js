@@ -265,12 +265,9 @@ function krok(dt, ted) {
   vlakT += dt;
   if (vlakT > 75) vlakT = -10;
   const vs = vlakT * 17,
-    zavreno = vs > PREJV - 190 && vs < PREJV + 90,
-    nav =
-      (() => {
-        if (zavreno && !vlakZ && hra) zv('vlak');
-        vlakZ = zavreno;
-      })() ?? (blizko.n ??= blizko(cesty.s3, ...D.mista[1]));
+    zavreno = vs > PREJV - 190 && vs < PREJV + 90;
+  if (zavreno && !vlakZ && hra) zv('vlak');
+  vlakZ = zavreno;
   vlak.forEach((v, i) => {
     const s = vs - i * 24.5,
       b = bod(cesty.rail, s);
@@ -281,38 +278,7 @@ function krok(dt, ted) {
       g = d < 22 && kvL ? v.lodH.g : v.lodH.gd[d < 70 ? 0 : 1];
     if (v.geometry !== g) v.geometry = g;
   });
-  for (const q of auta) {
-    const u = q.userData,
-      t = u.t;
-    q.visible = provoz;
-    let v = u.v0,
-      g = 1e9;
-    if (t === cesty.s3) {
-      if (navrh && Math.abs(u.s - nav) < 55) v = Math.min(v, 7);
-      if (zavreno) {
-        const d = (PREJ - 7 * u.dir - u.s) * u.dir - u.l / 2;
-        if (d > -1) g = Math.min(g, d);
-      }
-    }
-    if (vystr.length && q === auta[0])
-      for (const [l, s] of vystr) l.material.color.setHex(zavreno && (ted * 1.6) % 1 < 0.5 == s > 0 ? 0xff2a1a : 0x3a0c0a);
-    for (const w of auta)
-      if (w !== q && w.userData.t === t && w.userData.dir === u.dir) {
-        const d = (((w.userData.s - u.s) * u.dir + t.L) % t.L) - (w.userData.l + u.l) / 2;
-        if (d < g && d > -3) g = d;
-      }
-    if (hra) g = Math.min(g, hraPred(q, dt));
-    v = Math.min(v, Math.max(0, (g - 1.8) * 0.9));
-    u.v += Math.max(-7 * dt, Math.min(2.2 * dt, v - u.v));
-    u.s += u.v * u.dir * dt;
-    if (u.s > t.L) u.s -= t.L;
-    if (u.s < 0) u.s += t.L;
-    const b = bod(t, u.s),
-      ob_ = (u.ob = (u.ob || 0) + ((u.obj > 0 ? 1 : 0) - (u.ob || 0)) * Math.min(1, dt * 1.6)),
-      o = (t === cesty.s1 ? 1.9 : 1.55) * u.dir * (1 - 2 * ob_);
-    q.position.set(b.x + Math.sin(b.r) * o, b.y + 0.05, b.z + Math.cos(b.r) * o);
-    q.rotation.y = b.r + (u.dir < 0 ? Math.PI : 0);
-  }
+  provozKrok(dt, ted, zavreno);
   let kn = 0;
   lide.forEach((p, i) => {
     let x,
@@ -357,6 +323,8 @@ function krok(dt, ted) {
       kr = ok && /^kraj/.test(n);
     }
     if (hra) [x, z] = hraUhyb(p, x, z, dt);
+    p.wx = ok ? x : 1e9;
+    p.wz = z;
     const m = davy[i % POSTAVY],
       k = (i / POSTAVY) | 0;
     p.am = (p.am ?? jde) + (jde - (p.am ?? jde)) * Math.min(1, dt * 6);

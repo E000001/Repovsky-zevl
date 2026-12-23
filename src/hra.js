@@ -360,10 +360,15 @@ const kx_ = () => Math.sign(kou.x) * Math.min(1, Math.abs(kou.x) * 1.35) ** 1.4,
   plyn = () =>
     kl.ArrowUp ||
     kl.KeyW ||
-    (hra?.au ? (kou.y > -0.2 ? Math.max(Math.min(1, kou.y * 1.35), Math.abs(kou.x) * 0.4) : 0) : Math.max(0, kou.y)),
+    Math.max(
+      hra?.au ? pad.g : pad.y,
+      hra?.au ? (kou.y > -0.2 ? Math.max(Math.min(1, kou.y * 1.35), Math.abs(kou.x) * 0.4) : 0) : Math.max(0, kou.y),
+    ),
   brzda = () =>
-    kl.ArrowDown || kl.KeyS || (hra?.au ? (kou.y < -0.2 ? Math.min(1, (-kou.y - 0.2) * 1.8) : 0) : Math.max(0, -kou.y)),
-  vlevo = () => (kl.ArrowLeft || kl.KeyA || 0) - (kl.ArrowRight || kl.KeyD || 0) - (hra?.au ? kx_() : kou.x);
+    kl.ArrowDown ||
+    kl.KeyS ||
+    Math.max(hra?.au ? pad.b : -pad.y, hra?.au ? (kou.y < -0.2 ? Math.min(1, (-kou.y - 0.2) * 1.8) : 0) : Math.max(0, -kou.y)),
+  vlevo = () => (kl.ArrowLeft || kl.KeyA || 0) - (kl.ArrowRight || kl.KeyD || 0) - (hra?.au ? kx_() : kou.x) - pad.x;
 const uvnitr1 = (x, z, L) => {
   for (const q of L) {
     const dx = x - q.position.x,
@@ -433,7 +438,7 @@ function hraObraz(dt) {
     kouKrok(dt);
     for (let i = stoji.length; i--; ) {
       const q = stoji[i];
-      if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90) vratit(q);
+      if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90 && !vidno(q.position.x, 0, q.position.z)) vratit(q);
     }
     kameraKrok(dt, X, Z);
   }

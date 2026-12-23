@@ -173,48 +173,138 @@ function velikost() {
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
 }
-// kamera za hráčem, jednou za snímek
-function kameraKrok(dt, X, Z) {
-  const h = hra;
-  const kam = h.au?.userData.l > 6,
-    R = h.au ? h.r : h.pr,
-    vz = h.au
-      ? kam
-        ? 15
-        : 6.4 + Math.abs(h.v) * 0.05 + (h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * Math.min(1, dt * 2)) * 2
-      : 4.4,
-    vy = h.au ? (kam ? 5.4 : 2.3 + (h.zad || 0) * 1.2) : 1.75;
-  if (h.au) {
-    if (h.ct > 1.6) h.co *= Math.exp(-dt * 2.5);
-    h.cr += uhel(R - h.cr) * (1 - Math.exp(-dt * 4.2));
+// ---------- kamera za hráčem ----------
+// Výšková maska zeleně: v každém metru spodek a vršek listí nad zemí (po čtvrt metru), keře od země
+let listiM = null;
+function zelenMaska() {
+  const W = D.W,
+    H = D.H;
+  listiM = { a: new Uint8Array(W * H).fill(255), b: new Uint8Array(W * H) };
+  const dej = (x, z, r, f) => {
+    const X = x + W / 2,
+      Z = z + H / 2;
+    for (let j = Math.max(0, Math.floor(Z - r)); j <= Math.min(H - 1, Z + r); j++)
+      for (let i = Math.max(0, Math.floor(X - r)); i <= Math.min(W - 1, X + r); i++) {
+        const q = ((i + 0.5 - X) ** 2 + (j + 0.5 - Z) ** 2) / (r * r);
+        if (q >= 1) continue;
+        const [a, b] = f(Math.sqrt(1 - q)),
+          k = j * W + i;
+        listiM.a[k] = Math.min(listiM.a[k], Math.max(0, Math.floor(a * 4)));
+        listiM.b[k] = Math.max(listiM.b[k], Math.min(255, Math.ceil(b * 4)));
+      }
+  };
+  for (const [x, z, h, r] of D.stromy) dej(x, z, r * 1.12, e => [h * 0.6 - 0.41 * h * e, h * 0.6 + 0.41 * h * e]);
+  for (const [x, z, h] of D.kere) dej(x, z, 1.35, () => [0, h * 1.05]);
+}
+// jak daleko od hráče může kamera být, než jí něco zakryje výhled: [vzdálenost, 1 = pevná zeď]
+function pruhled(x, y, z, a, b, c) {
+  if (!listiM) zelenMaska();
+  const L = Math.hypot(a - x, b - y, c - z),
+    n = Math.max(1, Math.ceil(L / 0.35));
+  let venku = 0;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n,
+      X = x + (a - x) * t,
+      Y = y + (b - y) * t,
+      Z = z + (c - z) * t,
+      q = Math.floor(Z + D.H / 2) * D.W + Math.floor(X + D.W / 2);
+    if (strecha(X, Z) > Y - 0.35) return [L * t - 0.55, 1];
+    const v = Y - vyska(X, Z);
+    // plot nebo zídka
+    if (v < 1.55 && !volno(X, Z)) return [L * t - 0.4, 1];
+    if (listiM.b[q] && v * 4 > listiM.a[q] - 1 && v * 4 < listiM.b[q] + 1) {
+      // hráč sám stojí v keři nebo pod větvemi: první metry se nepočítají
+      if (venku || t * L > 1.6) return [L * t - 0.5, 0];
+    } else venku = 1;
   }
-  const u = h.cr + h.co,
-    [c, n] = vpred(u);
-  let d = vz;
-  for (let i = 1; i <= vz; i += 0.5)
-    if (!volno(X - c * i, Z - n * i)) {
-      d = Math.max(1.6, i - 0.7);
-      break;
-    }
-  h.cd += (d - h.cd) * (d < h.cd ? 1 : Math.min(1, dt * 3));
-  const y = vyska(X, Z) + 1.1,
-    q = h.cd * Math.cos(h.cp);
+  return [L, 0];
+}
+function kameraKrok(dt, X, Z) {
+  const h = hra,
+    au = h.au,
+    kam = au?.userData.l > 6,
+    v = Math.abs(h.v || 0),
+    e = k => 1 - Math.exp(-dt * k);
+  let R = h.pr;
   h.tres = Math.max(0, (h.tres || 0) - dt);
-  const t = klid ? 0 : h.tres * 0.5;
-  cam.position.set(
-    X - c * q + (Math.random() - 0.5) * t,
-    y + vy - 1.1 + Math.sin(h.cp) * h.cd + (h.cd < vz * 0.6 ? 0.5 : 0),
-    Z - n * q + (Math.random() - 0.5) * t,
-  );
-  cam.position.y = Math.max(cam.position.y, vyska(cam.position.x, cam.position.z) + 0.7);
+  if (au) {
+    // dohled do zatáčky, ve smyku se kamera dívá, kam auto letí
+    const [c, n] = vpred(h.r),
+      vp = Math.hypot(h.vx, h.vz),
+      be = h.v > 3 ? Math.atan2(h.vx * n - h.vz * c, h.v) : 0;
+    R = h.r + meze(be, -0.7, 0.7) * 0.5 + (klid || h.v < 0 ? 0 : meze(h.w || 0, -1.3, 1.3) * 0.2);
+    if (h.ct > 1.6 && (vp > 1 || h.ct > 12)) {
+      h.co = uhel(h.co) * (1 - e(2.5));
+      h.cp *= 1 - e(1.6);
+    }
+    h.cr += uhel(R - h.cr) * e(h.v < -0.8 ? 2.4 : 3.6 + Math.min(1.6, vp * 0.08));
+    h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * e(2);
+  } else h.zad = 0;
+  const vz = au ? (kam ? 15 : 6.2 + (klid ? 0 : Math.min(1.5, v * 0.055)) + h.zad * 2) : 4.4,
+    vy = au ? (kam ? 4.3 : 1.25 + h.zad * 1.1) : 0.65,
+    zem = vyska(X, Z) + 1.1;
+  let u = h.cr + h.co + (h.cu || 0),
+    [c, n] = vpred(u);
+  h.ky = h.ky === undefined || Math.abs(zem - h.ky) > 2.5 || !dt ? zem : h.ky + (zem - h.ky) * e(12);
+  const y = h.ky,
+    cp = Math.cos(h.cp),
+    misto_ = (d, up) => [
+      X - c * cp * d,
+      Math.max(y + up + Math.sin(h.cp) * d, vyska(X - c * cp * d, Z - n * cp * d) + 0.7),
+      Z - n * cp * d,
+    ],
+    zk = up => pruhled(X, y + (au ? 0.35 : 0.5), Z, ...misto_(vz, up));
+  let niz = vy;
+  // za autem je zeď: kamera auto obejde na nejbližší stranu, kde je na něj vidět
+  if (au && dt) {
+    const chce = kam ? 7 : 3.6;
+    if (h.co || (h.cw = (h.cw || 0) - dt) <= 0) {
+      h.cw = 0.25;
+      const zpet = h.cu || 0,
+        zkus = o => {
+          [c, n] = vpred(h.cr + h.co + o);
+          return zk(vy)[0];
+        };
+      let o = 0;
+      if (Math.abs(h.co) < 0.1 && zkus(0) < chce + (h.cuc ? 1.2 : 0)) {
+        for (const k of [0.45, 0.9, 1.35, 1.9, 2.5]) {
+          const z = (h.cuc || 1) > 0 ? 1 : -1;
+          if (zkus(k * z) >= chce) o = k * z;
+          else if (zkus(-k * z) >= chce) o = -k * z;
+          if (o) break;
+        }
+      }
+      h.cuc = o;
+      [c, n] = vpred(h.cr + h.co + zpet);
+    }
+    h.cu = (h.cu || 0) + ((h.cuc || 0) - (h.cu || 0)) * e(h.cuc ? 4 : 2);
+  } else if (!au) h.cu = h.cuc = 0;
+  let [d, zed] = zk(vy);
+  // pod větvemi se kamera raději sníží, než aby vjela do listí
+  if (d < vz - 0.3 && !zed && vy > 0.8) {
+    const q = zk(0.75);
+    if (q[0] > d + 0.5) {
+      [d, zed] = q;
+      niz = 0.75;
+    }
+  }
+  d = meze(d, zed ? 0.9 : au ? (kam ? 8 : 3.4) : 2, vz);
+  h.cn = (h.cn ?? niz) + (niz - (h.cn ?? niz)) * e(3);
+  h.cd += (d - h.cd) * (d < h.cd ? (zed ? 1 : e(12)) : e(2.6));
+  // těsně u zdi se kamera zvedne a dívá se dolů, hráč zůstane v záběru
+  const tes = 1 - meze(h.cd / (au ? 3.6 : 2.4), 0, 1),
+    P = misto_(h.cd, h.cn + tes * (au ? 1.6 : 0.5)),
+    t = klid ? 0 : h.tres * 0.5;
+  cam.position.set(P[0] + (Math.random() - 0.5) * t, P[1] + (Math.random() - 0.5) * t * 0.4, P[2] + (Math.random() - 0.5) * t);
   {
     const o = klid
       ? 0
       : Math.min(0.16, h.prom * 0.06) * Math.sin((h.dech || 0) * 1.1) + (h.toc > 0 ? Math.sin(h.dech * 4) * 0.05 * h.toc : 0);
     cam.up.set(Math.sin(o) * -n, Math.cos(o), Math.sin(o) * c);
   }
-  cam.lookAt(X + c * (h.au ? 4 : 1.5), y + (h.au ? 0.3 : 0.45), Z + n * (h.au ? 4 : 1.5));
-  const fv = (innerWidth < innerHeight ? 68 : 56) + (h.au && !klid ? Math.abs(h.v) * 0.45 : 0);
+  const pr = (au ? (kam ? 5 : 4) : 1.5) * (1 - tes);
+  cam.lookAt(X + c * pr, y + (au ? 0.3 : 0.45) - tes * 0.4, Z + n * pr);
+  const fv = (innerWidth < innerHeight ? 68 : 56) + (au && !klid ? Math.min(13, v * 0.45) : 0);
   if (Math.abs(cam.fov - fv) > 0.2) {
     cam.fov += (fv - cam.fov) * Math.min(1, dt * 4 + 0.02);
     cam.updateProjectionMatrix();
