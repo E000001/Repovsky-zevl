@@ -18,14 +18,8 @@ const UKOLY = [
   ['Okruh Řepovem', 'Šest bran na čas. Nejlepší čas se pamatuje.'],
   ['Drift u Preymesseru', 'Minuta smyků na prázdném parkovišti. Náraz bere kombo.'],
 ];
-const uloz = (k, v) => {
-  try {
-    if (v === undefined) return +localStorage.getItem('repov-' + k) || 0;
-    localStorage.setItem('repov-' + k, v);
-  } catch (e) {
-    return 0;
-  }
-};
+// čísla: uloz(klíč) čte, uloz(klíč, hodnota) zapíše
+const uloz = (k, v) => (v === undefined ? +sklad.syrove(k) || 0 : sklad.syrove(k, v));
 const kc = n => n.toLocaleString('cs') + ' Kč',
   mmss = s => {
     s = Math.max(0, s);
@@ -144,13 +138,19 @@ function delky(k) {
   }
   return { d, p };
 }
+// mřížka 4 m; řetězcové klíče se skládají jen jednou pro každé políčko
+const kmenK = new Map();
 const kmen = (x, z, r) => {
   const a = Math.floor(x / 4),
     b = Math.floor(z / 4);
   for (let i = -1; i < 2; i++)
-    for (let j = -1; j < 2; j++)
-      for (const k of kmeny[a + i + ',' + (b + j)] || [])
-        if ((!k[3] || navrh) && Math.hypot(k[0] - x, k[1] - z) < k[2] + r) return true;
+    for (let j = -1; j < 2; j++) {
+      const n = (a + i + 4096) * 8192 + b + j + 4096;
+      let k = kmenK.get(n);
+      if (k === undefined) kmenK.set(n, (k = a + i + ',' + (b + j)));
+      const L = kmeny[k];
+      if (L) for (const k of L) if ((!k[3] || navrh) && (k[0] - x) ** 2 + (k[1] - z) ** 2 < (k[2] + r) ** 2) return true;
+    }
   return false;
 };
 
@@ -283,12 +283,18 @@ function hraStart() {
   hra.pz = z;
   hra.pr = hra.cr = moje.rotation.y;
   hra.jinit = 1;
+  mistoObnov();
+  x = hra.px;
+  z = hra.pz;
+  kvMat();
   zvukStart();
   panel(true);
   hraHud(1, x, z);
 }
 function hraKonec() {
   if (!hra) return;
+  mistoUloz();
+  $('pauza').hidden = true;
   letKonec();
   konecAkt();
   hra.nab = null;
@@ -358,37 +364,31 @@ const kx_ = () => Math.sign(kou.x) * Math.min(1, Math.abs(kou.x) * 1.35) ** 1.4,
   brzda = () =>
     kl.ArrowDown || kl.KeyS || (hra?.au ? (kou.y < -0.2 ? Math.min(1, (-kou.y - 0.2) * 1.8) : 0) : Math.max(0, -kou.y)),
   vlevo = () => (kl.ArrowLeft || kl.KeyA || 0) - (kl.ArrowRight || kl.KeyD || 0) - (hra?.au ? kx_() : kou.x);
-const uvnitr = (x, z) =>
-  [...stoji, ...auta].some(q => {
+const uvnitr1 = (x, z, L) => {
+  for (const q of L) {
     const dx = x - q.position.x,
       dz = z - q.position.z;
-    if (Math.abs(dx) > 8 || Math.abs(dz) > 8) return false;
-    const [c, n] = vpred(q.rotation.y);
-    return Math.abs(dx * c + dz * n) < q.userData.l / 2 + 0.3 && Math.abs(dx * n - dz * c) < 1.2;
-  });
-function hraKrok(dt) {
+    if (dx > 8 || dx < -8 || dz > 8 || dz < -8) continue;
+    const c = Math.cos(q.rotation.y),
+      n = -Math.sin(q.rotation.y);
+    if (Math.abs(dx * c + dz * n) < q.userData.l / 2 + 0.3 && Math.abs(dx * n - dz * c) < 1.2) return true;
+  }
+  return false;
+};
+const uvnitr = (x, z) => uvnitr1(x, z, stoji) || uvnitr1(x, z, auta);
+// Pevný krok: fyzika a pravidla běží vždy po KROK sekundách, i víckrát za snímek. Žádná kamera, HUD ani DOM navíc.
+function hraFyz(dt) {
   const h = hra;
   h.ct += dt;
   h.nt = (h.nt || 0) - dt;
   if (h.let) return letKrok(dt);
-  if (dt > 0) {
-    if (h.au) autoKrok(dt);
-    else if (!h.akt?.vl) pesKrok(dt);
-  }
+  if (h.au) autoKrok(dt);
+  else if (!h.akt?.vl) pesKrok(dt);
   zabavaKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   if (!hra) return;
-  if (dt > 0) vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
+  vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   const X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
-  for (const q of [...stoji]) if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90) vratit(q);
-  for (const s of kour)
-    if (s.t <= 1) {
-      s.t += dt * 1.1;
-      s.visible = s.t < 1;
-      s.scale.setScalar(1 + s.t * 3.2);
-      s.position.y += dt * 0.8;
-      s.material.opacity = 0.4 * (1 - s.t);
-    }
   // vlak má přednost
   for (const w of vlak)
     if (w.visible) {
@@ -421,56 +421,39 @@ function hraKrok(dt) {
     uloz('kc', h.pen);
     zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
   }
-  // kamera
-  const kam = h.au?.userData.l > 6,
-    R = h.au ? h.r : h.pr,
-    vz = h.au
-      ? kam
-        ? 15
-        : 6.4 + Math.abs(h.v) * 0.05 + (h.zad = (h.zad || 0) + ((h.v < -0.8 ? 1 : 0) - (h.zad || 0)) * Math.min(1, dt * 2)) * 2
-      : 4.4,
-    vy = h.au ? (kam ? 5.4 : 2.3 + (h.zad || 0) * 1.2) : 1.75;
-  if (h.au) {
-    if (h.ct > 1.6) h.co *= Math.exp(-dt * 2.5);
-    h.cr += uhel(R - h.cr) * (1 - Math.exp(-dt * 4.2));
-  }
-  const u = h.cr + h.co,
-    [c, n] = vpred(u);
-  let d = vz;
-  for (let i = 1; i <= vz; i += 0.5)
-    if (!volno(X - c * i, Z - n * i)) {
-      d = Math.max(1.6, i - 0.7);
-      break;
+}
+// Jednou za snímek se skutečným dt: kamera, ukazatele, zvuk. Poloha hráče je tu interpolovaná, jen ke čtení.
+function hraObraz(dt) {
+  const h = hra,
+    X = h.au ? h.x : h.px,
+    Z = h.au ? h.z : h.pz;
+  if (dt <= 0) ukolKrok(0, X, Z);
+  if (h.let) letObraz(dt, X, Z);
+  else {
+    kouKrok(dt);
+    for (let i = stoji.length; i--; ) {
+      const q = stoji[i];
+      if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90) vratit(q);
     }
-  h.cd += (d - h.cd) * (d < h.cd ? 1 : Math.min(1, dt * 3));
-  const y = vyska(X, Z) + 1.1,
-    q = h.cd * Math.cos(h.cp);
-  h.tres = Math.max(0, (h.tres || 0) - dt);
-  const t = klid ? 0 : h.tres * 0.5;
-  cam.position.set(
-    X - c * q + (Math.random() - 0.5) * t,
-    y + vy - 1.1 + Math.sin(h.cp) * h.cd + (h.cd < vz * 0.6 ? 0.5 : 0),
-    Z - n * q + (Math.random() - 0.5) * t,
-  );
-  cam.position.y = Math.max(cam.position.y, vyska(cam.position.x, cam.position.z) + 0.7);
-  {
-    const o = klid
-      ? 0
-      : Math.min(0.16, h.prom * 0.06) * Math.sin((h.dech || 0) * 1.1) + (h.toc > 0 ? Math.sin(h.dech * 4) * 0.05 * h.toc : 0);
-    cam.up.set(Math.sin(o) * -n, Math.cos(o), Math.sin(o) * c);
-  }
-  cam.lookAt(X + c * (h.au ? 4 : 1.5), y + (h.au ? 0.3 : 0.45), Z + n * (h.au ? 4 : 1.5));
-  const fv = (innerWidth < innerHeight ? 68 : 56) + (h.au && !klid ? Math.abs(h.v) * 0.45 : 0);
-  if (Math.abs(cam.fov - fv) > 0.2) {
-    cam.fov += (fv - cam.fov) * Math.min(1, dt * 4 + 0.02);
-    cam.updateProjectionMatrix();
+    kameraKrok(dt, X, Z);
   }
   smerKrok(dt, X, Z);
+  if (h.let) sipky.visible = false;
   mluvKrok(dt);
   radioKrok();
   svetlomet(h.au);
   zvukKrok();
   hraHud(dt, X, Z);
+}
+function kouKrok(dt) {
+  for (const s of kour)
+    if (s.t <= 1) {
+      s.t += dt * 1.1;
+      s.visible = s.t < 1;
+      s.scale.setScalar(1 + s.t * 3.2);
+      s.position.y += dt * 0.8;
+      s.material.opacity = 0.4 * (1 - s.t);
+    }
 }
 let hTxt = {};
 const txt = (i, t) => {
@@ -576,7 +559,7 @@ function hraOvladani() {
     if (e.code == 'Escape' && pes && !hra) return chodit(false);
     if (!hra || e.repeat || e.ctrlKey || e.metaKey) return;
     const k = e.code;
-    if (k == 'Escape') return ((hra.nab = null), panel($('pan').hidden));
+    if (k == 'Escape') return (hra.nab = null), $('pan').hidden ? pauzaDej(true) : panel(false);
     if (!$('pan').hidden) {
       const n = +e.key;
       if (n >= 1 && n <= 5) hra.nab ? hra.nab(n - 1) : ukol(n - 1);

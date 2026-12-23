@@ -21,7 +21,7 @@ console.log('po kliku kontextu',await p.evaluate(()=>kontextu));
 await p.click('#pu [data-u=v]');
 const hz=()=>p.evaluate(()=>[document.getElementById('hzv').textContent,document.getElementById('hzv').getAttribute('aria-pressed'),sim.zvukApi.z.ctx.state].join(' '));
 const kl=[];for(let i=0;i<4;i++){await p.click('#hzv');await p.waitForTimeout(500);kl.push(await hz())}console.log('hlasitost',kl.join(', '));
-await p.evaluate(()=>dispatchEvent(new Event('blur')));await p.waitForTimeout(500);const f1=await hz();await p.evaluate(()=>dispatchEvent(new Event('focus')));await p.waitForTimeout(500);console.log('fokus pryc',f1,'zpet',await hz());}
+await p.evaluate(()=>dispatchEvent(new Event('blur')));await p.waitForTimeout(500);const f1=await hz();await p.evaluate(()=>dispatchEvent(new Event('focus')));await p.waitForTimeout(500);console.log('po navratu ceka pauza',await hz());await p.click('#pauza [data-p=dal]');await p.waitForTimeout(500);console.log('fokus pryc',f1,'zpet',await hz());}
 
 // ---- měření
 await p.evaluate(()=>{window.requestAnimationFrame=()=>0});await p.waitForTimeout(300);

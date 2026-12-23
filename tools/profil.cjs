@@ -1,0 +1,13 @@
+// node tools/profil.cjs [kvalita]  Rozpis volání a trojúhelníků podle materiálu a čas procesoru na snímek (bez kreslení).
+(async()=>{const Q=+(process.argv[2]||0),{p,konec}=await require('../tests/_stranka.cjs')();
+console.log(await p.evaluate(async Q=>{const o=[];sim.kvNastav(Q);window.requestAnimationFrame=f=>{window.F_=f;return 0};await new Promise(r=>setTimeout(r,1200));
+sim.hraStart();document.getElementById('pan').hidden=true;let T=performance.now();const fr=(n,d=50)=>{for(let i=0;i<n;i++)F_(T+=d)};
+const R=sim.ren,rr=R.render,rb=R.renderBufferDirect;
+for(const[n,f]of[['naves',()=>{}],['most',()=>{Object.assign(sim.hra,{px:117.5,pz:-88,pr:Math.PI/2-.1,cr:Math.PI/2-.1})}]]){f();fr(3);await new Promise(r=>setTimeout(r,1500));fr(3);const S={};
+R.renderBufferDirect=function(c,s,g,m,ob,gr){const t0=R.info.render.triangles,c0=R.info.render.calls;rb.call(R,c,s,g,m,ob,gr);const k=(m.type+' '+(m.isShadow||/Depth/.test(m.type)?'STIN ':'')+(ob.isInstancedMesh?'inst ':'')+(ob.lodH?'auto ':'')+(m.map?'map ':'')+(m.vertexColors?'vc ':'')+(m.transparent?'tr ':'')+(m.emissiveMap?'em ':'')+(ob.name||'')+' '+m.customProgramCacheKey().slice(0,9).replace(/\n/g,' ')+' #'+m.id);const q=S[k]??=[0,0];q[0]++;q[1]+=R.info.render.triangles-t0};
+fr(1);R.renderBufferDirect=rb;o.push('== '+n+' volání '+Object.values(S).reduce((a,b)=>a+b[0],0)+' tri '+(Object.values(S).reduce((a,b)=>a+b[1],0)/1000|0)+'k programů '+R.info.programs.length);
+for(const[k,v]of Object.entries(S).sort((a,b)=>b[1][1]-a[1][1]).slice(0,26))o.push(v[0]+'×\t'+(v[1]/1000).toFixed(1)+'k\t'+k);
+o.push('  nejvíc volání:');for(const[k,v]of Object.entries(S).sort((a,b)=>b[1][0]-a[1][0]).slice(0,10))o.push(v[0]+'×\t'+(v[1]/1000).toFixed(1)+'k\t'+k);
+R.render=()=>{};for(const d of[16.7,50]){fr(30,d);let t=performance.now();fr(300,d);o.push('CPU logika při '+d+' ms: '+((performance.now()-t)/300).toFixed(2)+' ms/snímek')}
+{fr(1);const t=performance.now();const gl=R.getContext();R.render=rr;const de=['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'].map(k=>[k,gl[k]]);for(const[k]of de)gl[k]=()=>{};fr(3);const t1=performance.now();fr(30);o.push('CPU three.js+logika bez GPU: '+((performance.now()-t1)/30).toFixed(1)+' ms');for(const[k,f]of de)gl[k]=f}
+}o.push('paměť geo '+R.info.memory.geometries+' tex '+R.info.memory.textures);let bajt=0;const vid=new Set();sim.scene.traverse(q=>{const g=q.geometry;if(g&&!vid.has(g)){vid.add(g);for(const k in g.attributes)bajt+=(g.attributes[k].array||g.attributes[k].data.array).byteLength;if(g.index)bajt+=g.index.array.byteLength}});o.push('geometrie '+(bajt/1e6).toFixed(1)+' MB, JS halda '+(performance.memory.usedJSHeapSize/1e6|0)+' MB');return o.join('\n')},Q));await konec()})()

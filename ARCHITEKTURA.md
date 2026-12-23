@@ -2,10 +2,24 @@
 three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou grafikou.
 - `src/*.js` moduly, pořadí v `src/poradi.json`; build je spojí do JEDNOHO blokového scope (jména se nesmí krýt, `const/let` musí být dřív, než se čtou; funkce jsou dostupné všude). `src/index.html` je stránka a CSS. Nový modul zapiš do poradi.json.
 - `npm run build` → `web/sim.js`. `web/` jsou i data a obrázky. Nikdy needituj `web/sim.js`, `web/index.html`.
-- `node tests/run.mjs [jméno…]` testy; výpis v `tests/out/`. `node tests/mereni.cjs 0|1|2` měří čas, trojúhelníky a volání při kvalitě. Všechno, co spouští prohlížeč, pouštěj přes `tools/slot.sh` (run.mjs to dělá sám).
+- `node tests/run.mjs [jméno…]` testy; výpis v `tests/out/`. `node tests/mereni.cjs 0|1|2` měří čas, trojúhelníky a volání při kvalitě. `node tests/cena.cjs [úrovně] [místa]` měří čas procesoru na snímek, takže tolik nezávisí na vytížení stroje; `SN=jméno` uloží snímky. Všechno, co spouští prohlížeč, pouštěj přes `tools/slot.sh` (run.mjs to dělá sám).
 - Souřadnice: x východ, y výška, z jih, metry. Sever −z. Směr r: vpřed = (cos r, −sin r).
 - `sim` na window je rozhraní pro testy. `hra` je stav hry, `kl` klávesy, `KV[kvL]` úroveň kvality.
 - InstancedMesh v r147 má frustumCulled=false.
+## Smyčka (`src/smycka.js`)
+- `snimek` jednou za snímek, uvnitř `hraKroky(dt)` pustí `hraFyz(1/60)` tolikrát, kolik času uběhlo (nejvýš 0,25 s). Fyzika a pravidla patří do `hraFyz`, `autoKrok`, `letKrok`; kamera, ukazatele a zvuk do `hraObraz(dt)`, ta běží jednou se skutečným dt.
+- Poloha hráče, auta a předmětů v `plynule` se mezi kroky interpoluje jen pro kreslení. V `hraObraz` ji čti, neměň. Co se hýbe v pevném kroku a má být plynulé, přidej do `plynule` (Object3D).
+- `krok(dt, ted)` (lidé, provoz) běží jednou za snímek, musí snést dt do 0,25 s. `svetT` je čas světa, při pauze stojí. Testy volají `sim.hraKrok(dt)`.
+- `hra.pauza` je jediný příznak pauzy, mění ho jen `pauzaDej(true/false)`. Esc, ztráta fokusu a skrytá karta hru pozastaví; po návratu se čeká na Pokračovat.
+## Ukládání (`src/sklad.js`)
+- `sklad.cti('klic', vychozi, prevod)` a `sklad.pis('klic', objekt)`. Zápis má verzi `SKLAD_V`; `prevod(data, stará verze)` převede starší, jinak se zahodí. Nikdy nevyhodí chybu, bez úložiště drží hodnoty v paměti. Čti vždy s kontrolou tvaru, zápis může být cizí.
+- `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita` a `zvuk`.
+## Kvalita a kreslení (`src/kvalita.js`, `src/listi.js`)
+- Úrovně v `KV`: 0 nízká, 1 střední, 2 vysoká, 3 velmi nízká; pořadí od nejslabší je `PORADI`. „Je to nízká“ se ptej `kvL % 3 == 0`, ne `!kvL`.
+- V shaderech je na nízké `NIZKA` 1 a na velmi nízké 2, jinak není definované. Nový materiál přidaný za běhu projde `kvMat()`.
+- Stromy a keře mají tři stupně: celé, řidší, obrázek z atlasu pečeného při startu.
+## Načítání (`src/nacteni.js`)
+- Obec se ukáže dřív než lidé a auta. Nový soubor zapiš do `SOUB` (první skupina jen to, bez čeho nejde obec) a uprav součet bajtů u `nacUkaz`. Dlouhou práci při startu děl přes `await dech()`. `node tests/nacteni.cjs` měří dobu, `LINKA=20` je rychlost v Mb/s.
 ## Zvuk (`src/zvuk.js`, `src/radio.js`)
 - Vše je syntéza ve Web Audio. `zvukKrok` čte stav hry každý snímek (auto, kroky podle `h.faze`, peníze, let, míče, houpačky, vlak), takže většina dějů zní sama.
 - Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.

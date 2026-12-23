@@ -17,6 +17,8 @@ const blz = { value: new THREE.Vector4(0, 0, 80, 0) },
       list: 0,
       mapa: 0.14,
       dr: 170,
+      dal: [80, 60],
+      niz: 1,
     },
     {
       n: 'střední',
@@ -34,6 +36,7 @@ const blz = { value: new THREE.Vector4(0, 0, 80, 0) },
       list: 1,
       mapa: 0.08,
       dr: 380,
+      dal: [140, 90],
     },
     {
       n: 'vysoká',
@@ -51,16 +54,93 @@ const blz = { value: new THREE.Vector4(0, 0, 80, 0) },
       list: 1,
       mapa: 0.06,
       dr: 1e4,
+      dal: [500, 220],
     },
-  ];
+    {
+      n: 'velmi nízká',
+      pr: 0.8,
+      min: 0.5,
+      R: 12,
+      auto_: [5, 20],
+      lid: 8,
+      stin: 1024,
+      sr: 45,
+      stat: 1,
+      tr: 0.2,
+      dl: 20,
+      an: 1,
+      list: 0,
+      mapa: 0.2,
+      dr: 110,
+      dal: [45, 28],
+      niz: 2,
+    },
+  ],
+  PORADI = [3, 0, 1, 2]; // od nejlehčí; čísla úrovní zůstala kvůli uloženému nastavení
+// Levnější osvětlení pro matné povrchy na nízké: bez lesku a jen čtyři vzorky stínu. Zapíná se přes defines.NIZKA.
+{
+  const C = THREE.ShaderChunk,
+    nahrad = (k, a, b) => {
+      if (!C[k].includes(a)) return console.warn('shader ' + k + ' nejde upravit');
+      C[k] = C[k].replace(a, b);
+    },
+    bez = (k, a) => nahrad(k, a, '#ifndef NIZKA\n' + a + '\n#endif\n');
+  bez(
+    'lights_physical_pars_fragment',
+    'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometry.viewDir, geometry.normal, material.specularColor, material.specularF90, material.roughness );',
+  );
+  bez('lights_fragment_maps', 'radiance += getIBLRadiance( geometry.viewDir, geometry.normal, material.roughness );');
+  nahrad(
+    'lights_physical_pars_fragment',
+    '	vec3 singleScattering = vec3( 0.0 );',
+    '#ifdef NIZKA\nreflectedLight.indirectDiffuse += ( material.diffuseColor * .96 + .03 ) * irradiance * RECIPROCAL_PI;return;\n#endif\n	vec3 singleScattering = vec3( 0.0 );',
+  );
+  nahrad(
+    'shadowmap_pars_fragment',
+    `if ( frustumTest ) {
+		#if defined( SHADOWMAP_TYPE_PCF )`,
+    `if ( frustumTest ) {
+		#if defined( NIZKA )
+			vec2 tS=1./shadowMapSize,pS=shadowCoord.xy*shadowMapSize-.5,fS=fract(pS),uS=(floor(pS)+.5)*tS;
+			shadow=mix(mix(texture2DCompare(shadowMap,uS,shadowCoord.z),texture2DCompare(shadowMap,uS+vec2(tS.x,0.),shadowCoord.z),fS.x),mix(texture2DCompare(shadowMap,uS+vec2(0.,tS.y),shadowCoord.z),texture2DCompare(shadowMap,uS+tS,shadowCoord.z),fS.x),fS.y);
+		#elif defined( SHADOWMAP_TYPE_PCF )`,
+  );
+}
+function kvMat() {
+  const n = KV[kvL].niz || 0,
+    vid = new Set();
+  scene.traverse(q => {
+    for (const m of [q.material].flat()) {
+      if (!m || vid.has(m) || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial)) continue;
+      vid.add(m);
+      const on = !q.lodH && n && (n > 1 || m.isMeshLambertMaterial || (m.roughness >= 0.75 && !m.metalness && !m.normalMap));
+      if ((m.defines?.NIZKA || 0) === (on ? n : 0)) continue;
+      m.defines = { ...m.defines };
+      if (on) m.defines.NIZKA = n;
+      else delete m.defines.NIZKA;
+      m.needsUpdate = true;
+    }
+  });
+  // šikmé filtrování je na slabé grafice drahé, hlavně u šumu terénu (deset čtení na bod)
+  const an = KV[kvL].an,
+    tx = q => {
+      if (!q?.isTexture || !q.image) return;
+      q.an0 ??= q.anisotropy;
+      const a = Math.min(q.an0, an);
+      if (q.anisotropy === a) return;
+      q.anisotropy = a;
+      q.needsUpdate = true;
+    };
+  tx(sumT);
+  tx(texAO);
+  for (const m of vid) if (!m.userData.uo) for (const k of ['map', 'emissiveMap', 'normalMap']) tx(m[k]);
+}
 let drob = [],
   kvR = -1,
   kvL = 1,
-  zelD = [],
   lidN = [],
   flek,
   trPod = 1,
-  matLehky,
   stX = 1e9,
   stZ = 1e9,
   stR = 0,
@@ -71,17 +151,7 @@ let drob = [],
   dobre = 0,
   dlB = 0,
   kvT = 0;
-const kvUloz = v => {
-  try {
-    if (v === undefined) {
-      const q = localStorage.getItem('repov-kvalita');
-      return q === null ? -1 : +q;
-    }
-    localStorage.setItem('repov-kvalita', v);
-  } catch (e) {
-    return -1;
-  }
-};
+const kvUloz = v => (v === undefined ? +(sklad.syrove('kvalita') ?? -1) : sklad.syrove('kvalita', v));
 // odhad podle názvu grafiky; integrované a softwarové začínají na nízké
 function kvOdhad() {
   try {
@@ -89,8 +159,9 @@ function kvOdhad() {
       e = g.getExtension('WEBGL_debug_renderer_info'),
       n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '';
     g.getExtension('WEBGL_lose_context')?.loseContext();
+    if (/swiftshader|llvmpipe|software|basic render|gma |hd graphics( [2-4]000)?\)|hd graphics [2-4]000/i.test(n)) return 3;
     if (
-      /swiftshader|llvmpipe|software|basic render|intel|hd graphics|mali|adreno|powervr|vega \d\b|radeon\(tm\) graphics|geforce (gt|[2-9]\d\dm?\b|mx)/i.test(
+      /intel|hd graphics|mali|adreno|powervr|vega \d\b|radeon\(tm\) graphics|geforce (gt|[2-9]\d\dm?\b|mx)/i.test(
         n,
       ) &&
       !/iris xe|arc/i.test(n)
@@ -104,7 +175,7 @@ function kvOdhad() {
 }
 const kvStart = () => {
   kvR = kvUloz();
-  if (!(kvR >= 0 && kvR <= 2)) kvR = -1;
+  if (!KV[kvR]) kvR = -1;
   return (kvL = kvR < 0 ? kvOdhad() : kvR);
 };
 // velké sítě se rozdělí na čtverce, aby se nekreslilo, co je mimo záběr
@@ -180,84 +251,7 @@ function kvInit() {
     }
   });
   L.forEach(rozdel);
-  // řidší listí do dálky sdílí polohy i barvy s hustým
-  const mk = (n, v) => {
-    const p = [],
-      u = [],
-      no = [],
-      c = [],
-      e = new THREE.Euler(),
-      q = new THREE.Quaternion();
-    for (let i = 0; i < n; i++) {
-      const y = 1 - (2 * (i + 0.5)) / n,
-        f = i * 2.39996,
-        r = Math.sqrt(1 - y * y),
-        d = new THREE.Vector3(Math.cos(f) * r, y, Math.sin(f) * r),
-        R = n < 6 ? 0.3 : 0.6;
-      q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d).multiply(
-        new THREE.Quaternion().setFromEuler(e.set(0.2 * Math.sin(i * 5), 0.2 * Math.cos(i * 3), i * 1.9)),
-      );
-      const V = [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ].map(([a, b]) => new THREE.Vector3(a * v, b * v, 0).applyQuaternion(q).addScaledVector(d, R));
-      for (const k of [0, 1, 2, 0, 2, 3]) {
-        const w = V[k];
-        p.push(w.x, w.y, w.z);
-        u.push([0, 1, 1, 0][k], [0, 0, 1, 1][k]);
-        const m = w
-          .clone()
-          .normalize()
-          .multiplyScalar(0.8)
-          .add(new THREE.Vector3(0, 0.35, 0))
-          .normalize();
-        no.push(m.x, m.y, m.z);
-        const l = THREE.MathUtils.clamp(0.36 + 0.5 * w.length() * 0.8 + 0.24 * w.y, 0.3, 1.12);
-        c.push(l, l, l);
-      }
-    }
-    return geo(p, { uv: u, col: c, no });
-  };
-  const gS = mk(18, 0.62),
-    gB = mk(4, 0.95),
-    dal = m => {
-      m.defines = { ...m.defines, DALEKO: 1 };
-      return m;
-    },
-    mD = dal(matList.clone());
-  mD.onBeforeCompile = matList.onBeforeCompile;
-  matLehky = [matList, mD].map((m, i) => {
-    const q = new THREE.MeshLambertMaterial({
-      map: m.map,
-      alphaTest: 0.42,
-      side: 2,
-      vertexColors: true,
-      color: barva('#ffffff').multiplyScalar(1.3),
-    });
-    if (i) dal(q);
-    q.onBeforeCompile = m.onBeforeCompile;
-    return q;
-  });
-  matLehky.std = [matList, mD];
-  for (const q of Z) {
-    const ker = q.geometry.attributes.position.count < 100,
-      s = q.geometry.boundingSphere,
-      g = (ker ? gB : gS).clone();
-    if (s && q.frustumCulled) g.boundingSphere = s;
-    else {
-      q.geometry = q.geometry.clone();
-    }
-    const m = new THREE.InstancedMesh(g, mD, q.count);
-    m.instanceMatrix = q.instanceMatrix;
-    m.instanceColor = q.instanceColor;
-    m.frustumCulled = q.frustumCulled;
-    m.castShadow = q.castShadow;
-    m.receiveShadow = true;
-    q.parent.add(m);
-    zelD.push([q, m, q.frustumCulled && s]);
-  }
+  listiInit(Z);
   // lidé: blízcí plně, vzdálení jednoduše
   davy.forEach((m, t) => {
     const v = d => {
@@ -297,7 +291,7 @@ function kvInit() {
   flek.renderOrder = 1;
   scene.add(flek);
   $('kval').onclick = $('kvh').onclick = () => {
-    kvR = kvR > 1 ? -1 : kvR + 1;
+    kvR = kvR < 0 ? 3 : kvR == 2 ? -1 : PORADI[PORADI.indexOf(kvR) + 1];
     kvUloz(kvR);
     strop = 0;
     kvNastav(kvR < 0 ? kvOdhad() : kvR);
@@ -322,13 +316,9 @@ function kvNastav(l) {
   blz.value.z = K.R;
   trPod = K.tr;
   trX = 1e9;
-  vitr.value = klid || !l ? 0 : 1;
-  const M = K.list ? matLehky.std : matLehky;
-  for (const [a, b] of zelD) {
-    a.material = M[0];
-    b.material = M[1];
-    a.castShadow = !K.stat && b.castShadow;
-  }
+  vitr.value = klid || l % 3 == 0 ? 0 : 1;
+  const M = K.list;
+  listiUroven(K, M);
   for (const k in dlazd)
     for (const m of dlazd[k])
       if (m.map.anisotropy != K.an) {
@@ -336,9 +326,12 @@ function kvNastav(l) {
         m.map.needsUpdate = true;
       }
   flek.visible = !!K.stat;
+  kvMat();
   kvPopis();
 }
-let prCil = 1;
+let prCil = 1,
+  kvStrop = 3,
+  kvPokus = 0;
 function kvPopis() {
   const t = 'Kvalita: ' + (kvR < 0 ? 'auto (' + KV[kvL].n + ')' : KV[kvL].n) + (fps ? ', ' + Math.round(fps) + ' sn./s' : '');
   if (t !== kvPopis.t) {
@@ -369,14 +362,20 @@ function prizpusob(ms) {
       ren.setPixelRatio(Math.max(K.min, p * 0.85));
       strop = Math.min(240, (strop || 10) * 2);
       velikost();
-    } else if (kvL > 0) {
+    } else if (kvL != 3) {
       strop = 0;
-      kvNastav(kvL - 1);
+      kvStrop = kvL;
+      kvNastav(PORADI[PORADI.indexOf(kvL) - 1]);
     }
   } else if (fps > 56 && ++dobre > (strop || 6) && p < prCil - 0.01) {
     dobre = 0;
     ren.setPixelRatio(Math.min(prCil, p / 0.85));
     velikost();
+  } else if (fps > 57 && p >= prCil - 0.01 && dobre > 25 && !kvPokus && PORADI.indexOf(kvL) < PORADI.indexOf(kvStrop)) {
+    // jednou zkusí vrátit stupeň, o který přišel třeba kvůli zátěži při startu
+    kvPokus = 1;
+    dobre = 0;
+    kvNastav(PORADI[PORADI.indexOf(kvL) + 1]);
   }
 }
 // stíny: na nízké a střední se překreslí, až když se kamera posune
@@ -421,8 +420,7 @@ function kvKrok(dt) {
   blz.value.y = c.z;
   const R = K.R * u;
   blz.value.z = R;
-  for (const [a, , s] of zelD)
-    if (s) a.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) < s.radius + R && c.y - s.center.y < R + 40;
+  listiKrok(K, R);
   for (const m of drob) {
     const s = m.geometry.boundingSphere;
     m.visible = s.center.distanceTo(c) < s.radius + K.dr;

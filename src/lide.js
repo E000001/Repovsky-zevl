@@ -51,7 +51,7 @@ void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.
  p.y-=kk[2].y*.9*(1.-cos(kr*sin(f)))-.03*be*abs(cos(f));}`;
 function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
   typ = TYPY(typ);
-  if (mobil || !kvL) lod = 1;
+  if (mobil || kvL % 3 == 0) lod = 1;
   const kk = { value: [0, 1, 2, 3, 4, 5].map(i => new THREE.Vector2(postH[typ].kl[i * 2], postH[typ].kl[i * 2 + 1])) };
   const M = (postM[typ] ??= (() => {
       const m = new THREE.MeshStandardMaterial({
