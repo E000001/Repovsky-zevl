@@ -15,7 +15,7 @@ async function stahni() {
       't4n.webp', // záhyby hráčova oblečení
       ...VOZY_A.flatMap(a => ['vozy' + a + '.webp', 'vozy' + a + '_m.webp']),
     ],
-    CELKEM = 13.2e6;
+    CELKEM = 12.5e6;
   let mam = 0;
   const b = await Promise.all(
     f.map(async u => {

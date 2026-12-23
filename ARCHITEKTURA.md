@@ -12,6 +12,10 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `h.blik` = 1, −1 nebo 0 ovládá blinkr; dokud není nastavené, cvaká sám při pomalém delším zatáčení.
 - Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.
 - `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
+## Modely (`modely/`, `src/vozidla.js`, `src/lide.js`, `src/veci.js`)
+- Vozidla: `vozH[druh]` je síť se dvěma řidšími verzemi `d`, `a` je přípona atlasu (`VOZY_A` v nacteni.js), atribut `dl` = 2 mají vrcholy kol. Druhy: hatch, kombi, suv, van, traktor, kamion, bus, celni a vagon (vlak).
+- Drobné věci: `vec('kolo')` vrátí hotový Mesh, seznam a rozměry jsou na začátku `veci.js`. Každá je jedno volání.
+- Textury modelů jsou nejvýš 1024 px, paměť grafiky je malá.
 ## Pravidla
 - Snímky Mapy.com Panorama (../data/most, ../data/naves, ../data/fasady; © Seznam.cz) jsou jen předloha pro oči. Do hry, do `web/` ani do gitu nesmí. Do hry jen vlastní výtvor nebo CC0 / ČÚZK CC BY 4.0, zdroj zapiš.
 - Klíč k api.mapy.com přidává proxy sama. Nikdy ho nehledej a nikam nepiš.
