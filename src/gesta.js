@@ -260,9 +260,11 @@ const geKrok = (p, dt) => {
 function gestaInit() {
   const e = $('gest');
   e.innerHTML = GESTA.map((q, i) => `<button data-g="${i}"><small>${i + 1}</small>${q[0]}</button>`).join('');
-  e.onclick = q => {
+  // hned při zvednutí prstu; samotné click (bez ukazatele) posílá klávesnice
+  e.onpointerup = q => {
     const b = q.target.closest('[data-g]');
     if (b) gesto(+b.dataset.g);
   };
+  e.onclick = q => q.detail || e.onpointerup(q);
   $('hges').onclick = () => gestaOtevri();
 }
