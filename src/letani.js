@@ -193,7 +193,7 @@ function letObraz(dt, X, Z) {
   const [pc, pn] = vpred(h.pr),
     vl = Math.sin(h.dech * 1.6) * 0.07 * Math.min(1, L.nad),
     T = L.y + 1 + vl;
-  pan.hyb(0.6, L.l > 0.55 ? 2 : 0, 0, Math.sin(h.dech * 1.7));
+  pan.hyb(0.6, L.l > 0.55 ? 7 : 6, 0, Math.sin(h.dech * 1.7));
   pan.rotation.set(-L.b, h.pr, -L.l, 'YZX');
   pan.position.set(X - pc * Math.sin(L.l), T - Math.cos(L.l), Z - pn * Math.sin(L.l));
   kouKrok(dt);

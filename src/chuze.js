@@ -21,7 +21,7 @@ function chuzeInit() {
       x.stroke();
     };
   x.lineWidth = 0.8;
-  for (const [t, g, a, , b, e, , f] of D.ploty) if (!g && 'PWLMTKC'.includes(t)) cara(a, b, e, f);
+  for (const [t, g, a, , b, e, , f] of D.ploty) if (g == 1 || (!g && 'PWLMTKCN'.includes(t))) cara(a, b, e, f);
   nizM = cti();
   x.lineCap = 'round';
   for (const [w, l] of D.klen) {
@@ -117,7 +117,7 @@ function prelez(u, max) {
   return null;
 }
 // fáze kroku tak, aby došlápnutá noha neklouzala po zemi
-const krokFaze = (v, am, be) => (v * Math.PI) / 2 / (0.86 * Math.max(0.2, am) * (0.44 + 0.34 * be));
+const krokFaze = (v, am, be, m = 1) => (v * 2 * Math.PI) / (dvojkrok(Math.max(0.2, am), be) * m);
 // otočení hlavy se do shaderu posílá spolu s během
 const hlava = (be, y) => be + 2 * Math.round((clamp(y, -1.4, 1.4) + 1.5) * 50);
 function pesKrok(dt) {
@@ -212,7 +212,7 @@ function pesKrok(dt) {
     be = clamp((v - 1.9) / 3, 0, 1);
   h.pa = (h.pa || 0) + (am - (h.pa || 0)) * Math.min(1, dt * 10);
   h.pb = (h.pb || 0) + (be - (h.pb || 0)) * Math.min(1, dt * 7);
-  h.faze += dt * krokFaze(v, h.pa, h.pb);
+  h.faze += dt * krokFaze(v, h.pa, h.pb, pan.m);
   h.dech = (h.dech || 0) + dt;
   pesPostav();
 }
@@ -275,7 +275,7 @@ function pesPostav(ruce) {
     vz = h.vys > 0.08,
     y = h.v < 0.3 && !h.akt ? uhel(h.cr + h.co - h.pr) : 0;
   h.oth = (h.oth || 0) + ((Math.abs(y) < 2 ? clamp(y, -1, 1) : 0) - (h.oth || 0)) * 0.12;
-  pan.hyb(vz && !h.pel ? 1.1 : h.faze, ruce || (vz ? 0.95 : h.pa), hlava(vz ? 0.7 : h.pb, h.oth), Math.sin(h.dech * 1.7));
+  pan.hyb(h.faze, ruce || (vz && !h.pel ? 5 : h.pa), hlava(h.pb, h.oth), Math.sin(h.dech * 1.7));
   pan.position.set(
     h.px,
     vyska(h.px, h.pz) +
@@ -284,5 +284,13 @@ function pesPostav(ruce) {
       Math.sin((h.dop / 0.16) * Math.PI) * 0.07,
     h.pz,
   );
-  pan.rotation.set(0, h.pr, 0);
+  // do zatáčky se nakloní, při rozběhu a brzdění přenese váhu
+  const dt = 1 / 60,
+    w = uhel(h.pr - (h.ppr ?? h.pr)) / dt,
+    z = (h.v - (h.ppv ?? h.v)) / dt;
+  h.ppr = h.pr;
+  h.ppv = h.v;
+  h.nkl = (h.nkl || 0) + (clamp(w * h.v * 0.02, -0.16, 0.16) - (h.nkl || 0)) * 0.1;
+  h.npr = (h.npr || 0) + (clamp(z * 0.012, -0.1, 0.09) - (h.npr || 0)) * 0.1;
+  pan.rotation.set(-h.nkl, h.pr, -h.npr, 'YZX');
 }

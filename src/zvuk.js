@@ -871,7 +871,7 @@ function zvPovrch(x, z) {
 // jednorázové děje poznáme z rozdílu proti minulému snímku
 function zvUdalosti(z, h, t, stop) {
   const s = z.st;
-  if (s.h !== h) z.st = { h, au: null, pen: h.pen, let: !!h.let, kr: Math.floor(h.faze / Math.PI), my: [], mv: [], hv: [] };
+  if (s.h !== h) z.st = { h, au: null, pen: h.pen, let: !!h.let, kr: Math.floor(h.faze / Math.PI - 0.5), my: [], mv: [], hv: [] };
   const o = z.st;
   if (h.au !== o.au) {
     if (o.au) zvMotorPryc(z, t);
@@ -891,7 +891,7 @@ function zvUdalosti(z, h, t, stop) {
     zv(o.let ? 'skok' : 'dopad', 4);
   }
   if (stop) return;
-  const k = Math.floor(h.faze / Math.PI);
+  const k = Math.floor(h.faze / Math.PI - 0.5);
   if (k != o.kr) {
     if (!h.au && !h.let && !h.akt?.vl && h.v > 0.3) zv(zvPovrch(h.px, h.pz), h.v > 4 ? 1 : 0.42 + h.v * 0.09);
     o.kr = k;

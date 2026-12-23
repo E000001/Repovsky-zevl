@@ -1220,7 +1220,7 @@ function fotbal() {
       for (const p of hraci) {
         const [x, z] = doHr(p.u, p.v),
           s = Math.hypot(p.U, p.V);
-        p.f += dt * krokFaze(s, p.am || 0.5, s > 3 ? 1 : 0);
+        p.f += dt * krokFaze(s, p.am || 0.5, s > 3 ? 1 : 0, p.m * p.scale.x);
         p.am = (p.am || 0) + ((s > 0.4 ? 1 : 0) - (p.am || 0)) * Math.min(1, dt * 8);
         p.position.set(x, vyska(x, z) + 0.05, z);
         if (s > 0.4) p.rotation.y = Math.atan2(-(p.U * HR.a[1] + p.V * HR.a[0]), p.U * HR.a[0] - p.V * HR.a[1]);
@@ -1405,7 +1405,7 @@ function zabavaKrok(dt, X, Z) {
         p.r += uhel(Math.atan2(-dz, dx) - p.r) * Math.min(1, dt * 8);
       }
       p.am += ((v ? 1 : 0) - p.am) * Math.min(1, dt * 8);
-      p.f += (dt * krokFaze(v, p.am, v > 3 ? 1 : 0)) / 0.7;
+      p.f += dt * krokFaze(v, p.am, v > 3 ? 1 : 0, p.m * p.scale.x);
       p.position.set(p.x, vyska(p.x, p.z) + (p.chyt ? Math.abs(Math.sin(h.dech * 5 + i)) * 0.18 : 0), p.z);
       p.rotation.y = p.r;
       p.hyb(p.f, p.am, v > 3 ? 1 : 0);

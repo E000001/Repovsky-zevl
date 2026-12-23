@@ -161,9 +161,7 @@ function kvOdhad() {
     g.getExtension('WEBGL_lose_context')?.loseContext();
     if (/swiftshader|llvmpipe|software|basic render|gma |hd graphics( [2-4]000)?\)|hd graphics [2-4]000/i.test(n)) return 3;
     if (
-      /intel|hd graphics|mali|adreno|powervr|vega \d\b|radeon\(tm\) graphics|geforce (gt|[2-9]\d\dm?\b|mx)/i.test(
-        n,
-      ) &&
+      /intel|hd graphics|mali|adreno|powervr|vega \d\b|radeon\(tm\) graphics|geforce (gt|[2-9]\d\dm?\b|mx)/i.test(n) &&
       !/iris xe|arc/i.test(n)
     )
       return 0;
@@ -462,8 +460,8 @@ function kvKrok(dt) {
       const B = q < K.lid ? N : D_,
         j = B === N ? n++ : d++;
       for (let e = 0; e < 16; e++) B.instanceMatrix.array[j * 16 + e] = A[o + e];
-      B.iA.setXYZW(j, m.iA.getX(i), m.iA.getY(i), m.iA.getZ(i), m.iA.getW(i));
-      m.c.forEach((a, e) => B.c[e].setXYZ(j, a.getX(i), a.getY(i), a.getZ(i)));
+      for (let e = 0; e < POZ; e++) B.poz.array[j * POZ + e] = m.poz.array[i * POZ + e];
+      for (let e = 0; e < 4; e++) B.cA.array[j * 4 + e] = m.cA.array[i * 4 + e];
       if (K.stat && q < 60) F(x, y + 0.05, z, 0, 0.75, 0.75);
     }
     for (const [B, k] of [
@@ -473,8 +471,7 @@ function kvKrok(dt) {
       B.count = k;
       B.visible = k > 0;
       B.castShadow = !K.stat;
-      B.instanceMatrix.needsUpdate = B.iA.needsUpdate = true;
-      for (const a of B.c) a.needsUpdate = true;
+      B.instanceMatrix.needsUpdate = B.poz.needsUpdate = B.cA.needsUpdate = true;
     }
   }
   if (pan) {

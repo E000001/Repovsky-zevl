@@ -211,6 +211,7 @@ function hraStart() {
     balik.visible = false;
     scene.add(balik);
     pan = postava(4, '#c30f71', '#2b3444', '#3b2a1f', '#dba98a');
+    pan.s = -1;
     scene.add(pan);
     const t = platno(4, 64, (x, w, h) => {
       const g = x.createLinearGradient(0, 0, 0, h);

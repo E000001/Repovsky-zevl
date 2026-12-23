@@ -542,7 +542,7 @@ function lideKrok(dt, ted) {
     const m = davy[i % POSTAVY],
       k = (i / POSTAVY) | 0;
     p.am = (p.am ?? jde) + (jde - (p.am ?? jde)) * Math.min(1, dt * 6);
-    p.fz = (p.fz ?? i) + dt * (p.presl && rych < 0.2 ? 5 : krokFaze(rych, Math.abs(p.am), be));
+    p.fz = (p.fz ?? i) + dt * (p.presl && rych < 0.2 ? 5 : krokFaze(rych, Math.abs(p.am), be, (m.kl[5] / 0.95) * p.h));
     p.wx = ok ? x : 1e9;
     p.wz = ok ? z : 1e9;
     O3.rotation.set(0, sm, 0, 'YXZ');
@@ -550,14 +550,15 @@ function lideKrok(dt, ted) {
     O3.position.set(x, y, z);
     O3.updateMatrix();
     m.setMatrixAt(k, O3.matrix);
-    m.iA.setXYZW(k, p.fz, p.mav && !p.sedi ? 3 + Math.max(0, p.am) : p.am, hlava(be, p.hl), Math.sin(ted * 1.7 + i));
+    if (O3.scale.x)
+      pozaDej(m, k, p.fz, p.mav && !p.sedi ? 3 + Math.max(0, p.am) : p.am, hlava(be, p.hl), Math.sin(ted * 1.7 + i), i);
     O3.rotation.set(0, 0, 0);
     O3.scale.setScalar(kr ? 1 : 0);
     O3.position.set(x, y + 0.2, z);
     O3.updateMatrix();
     krouzky.setMatrixAt(i, O3.matrix);
   });
-  for (const q of davy) q.instanceMatrix.needsUpdate = q.iA.needsUpdate = true;
+  for (const q of davy) q.instanceMatrix.needsUpdate = true;
   krouzky.instanceMatrix.needsUpdate = true;
 }
 // člověk mezi kamerou a hráčem, nebo těsně u kamery, by zakryl výhled

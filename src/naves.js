@@ -934,7 +934,7 @@ function vratKrok(dt, X, Z) {
   }
   const [ex, ez] = hraUhyb(p, p.x, p.z, dt);
   p.rr = (p.rr ?? u) + Math.atan2(Math.sin(u - (p.rr ?? u)), Math.cos(u - (p.rr ?? u))) * Math.min(1, dt * 8);
-  p.faze += dt * s * (s > 4 ? 2.5 : 4);
+  p.faze += dt * krokFaze(s, 1, s > 4 ? 1 : 0, p.m);
   p.position.set(ex, vyska(ex, ez) + (naDrift(ex, ez) ? 0.07 : 0), ez);
   p.rotation.set(0, p.rr, 0);
   p.hyb(p.faze, jde ? 1 : p.hon && Math.sin((h.mapT || 0) * 9) > -0.3 ? 2 : 0, jde && s > 4 ? 1 : 0, 0);

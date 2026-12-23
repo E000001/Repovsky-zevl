@@ -10,5 +10,9 @@ for(const q of V){const[a,b,c,d]=q,l=Math.hypot(c-a,d-b);if(l<.8)continue;const 
   pel+=P;if(zle){zl++;if(o.length<20)o.push([mx,mz,s,l].map(v=>v.toFixed(1)).join())}}}
 sim.lide.push(...lide);
 return 'usecek '+S.size+' pokusu '+n+' prelezl '+pel+' prosel '+zl+'\n'+o.join('\n')+(n>4000&&!zl?'\nploty drží':'')}));
+console.log(await p.evaluate(()=>{const h=sim.hra,S=new Set();for(const L of sim.plotM.values())for(const q of L)if(!q[5]&&q[4]==1.35&&Math.hypot(q[2]-q[0],q[3]-q[1])>1.5)S.add(q);let n=0,ok=0,zac=0;const z=[];const V=[...S];
+for(let k=0;k<V.length&&n<60;k+=Math.max(1,V.length/200|0)){const[a,b,c,d]=V[k],l=Math.hypot(c-a,d-b),nx=-(d-b)/l,nz=(c-a)/l,X=(a+c)/2+nx*1.2,Z=(b+d)/2+nz*1.2;if(!sim.pesVolno(X,Z)||!sim.pesVolno((a+c)/2-nx*1.2,(b+d)/2-nz*1.2))continue;n++;
+Object.assign(h,{px:X,pz:Z,pv:0,vys:0,vy:0,pel:null,naz:0,zam:null,ws:0,skD:false,ct:0,co:0});h.pr=h.cr=Math.atan2(nz,-nx);sim.kl.KeyW=1;for(let i=0;i<24;i++)sim.hraKrok(1/30);sim.kl.Space=1;let P=0;for(let i=0;i<60;i++){sim.hraKrok(1/30);if(h.pel)P=1;if(i==3){delete sim.kl.Space;delete sim.kl.KeyW}}pust();zac+=P;if(P&&!h.pel&&(h.px-a)*nx+(h.pz-b)*nz<0)ok++;else z.push([(a+c)/2,(b+d)/2].map(v=>v.toFixed(0)).join())}
+return 'mezerníkem '+n+' plotu, zacal '+zac+', na druhe strane '+ok+' ne: '+z.join(' ')+'\nmezerníkem přeleze '+(n>10&&ok>n*.7)}));
 console.log(await p.evaluate(()=>{sim.hra.px=70;sim.hra.pz=60;let n=0,v=0;const o={};for(const[c,na]of[[10,1],[15,1],[19,1],[15,0]]){sim.cas(c);$_('cas').value=c;sim.stav(!!na);st(25);for(let i=0;i<120;i++){st(1/3);for(const l of sim.lide){if(!l.volny||!(l.wx<1e8)||l.lav||l.sedi)continue;n++;if(sim.plotU(l.wx,l.wz,.12)){v++;const k=c+' '+l.wx.toFixed(0)+','+l.wz.toFixed(0);o[k]=(o[k]||0)+1}}}}
 return 'obyvatele vzorku '+n+' v plotu '+v+' '+JSON.stringify(o).slice(0,900)+(v<=n*.002?'\nobyvatelé ploty obcházejí':'')}))});

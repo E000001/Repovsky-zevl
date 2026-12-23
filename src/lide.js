@@ -37,22 +37,47 @@ function postavaG(typ, lod) {
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(postB.slice(k + o.i, k + o.i + o.t * 6)), 1));
   return g;
 }
-// iA: fáze kroku, stav (0 stojí, 1 jde, 2 ruce nahoru, 3+ mává, záporné sedí), běh + otočení hlavy (viz hlava() v chuze.js), dech
-const OHYB = `attribute vec4 va,vb,iA;uniform vec2 kk[6];
+// iA–iF: jedna póza z postoj.js; va: noha, bérec, chodidlo, hlava; vb: paže, předloktí, materiál, sukně
+const OHYB = `attribute vec4 va,vb,iA,iB,iC,iD,iE,iF;uniform vec2 kk[6];uniform vec3 kz;
 void tocZ(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.xy-=s;p.xy=vec2(c*p.x-q*p.y,q*p.x+c*p.y)+s;n.xy=vec2(c*n.x-q*n.y,q*n.x+c*n.y);}
 void tocX(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.zy-=s;p.zy=vec2(c*p.z-q*p.y,q*p.z+c*p.y)+s;n.zy=vec2(c*n.z-q*n.y,q*n.z+c*n.y);}
-void tocY(inout vec3 p,inout vec3 n,float a){float c=cos(a),q=sin(a);p.xz=vec2(c*p.x+q*p.z,c*p.z-q*p.x);n.xz=vec2(c*n.x+q*n.z,c*n.z-q*n.x);}
-void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.5,iA.y)*(1.-mv),am=mv>.5?iA.y-3.:max(iA.y,0.)*(1.-up),se=max(-iA.y,0.),hq=floor(iA.z/2.),be=iA.z-2.*hq,hy=hq>0.?hq/50.-1.5:0.,sf=asin(.95*sin(f))/1.2532,kr=am*(.44+.34*be),sg=vb.w>.5?clamp((-p.z+sign(sin(f))*clamp((p.x-kk[2].x)/.04,-1.,1.)*.075)/.05,-1.,1.):p.z<0.?1.:-1.,st=1.-min(1.,am+se);
- float K=se*1.35+am*(.09+(.70+.75*be)*max(0.,cos(f)*sg)),H=kr*sf*sg+am*(.05+.12*be)+se*1.5;
- tocZ(p,n,kk[0],va.z*clamp((K-H)*.7,-.6,.8));tocZ(p,n,kk[1],-va.y*K);tocZ(p,n,kk[2],va.x*H);
- if(vb.x>0.){tocZ(p,n,kk[3],vb.y*(.03+.22*am+1.2*be+se*.45+up*.2+(sg>0.?mv*.5:0.)));tocZ(p,n,kk[4],vb.x*(-am*(.40+.3*be)*sin(f)*sg+.015*iA.w+se*.32+up*2.45+(sg>0.?mv*(2.5+am*.4*sin(f)):0.)));if(mv>.5&&sg>0.)tocX(p,n,vec2(-.17,kk[4].y),vb.x*(.12+.14*sin(f*2.2+iA.w*3.)));}
- float tr=1.-va.x,vy=smoothstep(kk[2].y,kk[4].y,p.y)*tr;tocY(p,n,-am*(.10+.05*be)*sin(f)*vy+va.w*(am*.09*sin(f)+hy+st*.28*sin(iA.w*.9+f)*max(0.,1.-abs(hy)*4.)));
- tocZ(p,n,kk[2],tr*(-.035*am-.13*be));tocZ(p,n,kk[5],va.w*(.03*am+.1*be+st*.03*iA.w));p.z+=st*.022*sin(iA.w*.7+f)*smoothstep(0.,kk[2].y,p.y);p.y+=.004*iA.w*vy;
- p.y-=kk[2].y*.9*(1.-cos(kr*sf))-.03*be*abs(cos(f));}`;
+void tocY(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.xz-=s;p.xz=vec2(c*p.x+q*p.z,c*p.z-q*p.x)+s;n.xz=vec2(c*n.x+q*n.z,c*n.z-q*n.x);}
+void postoj(inout vec3 p,inout vec3 n){float hy=kk[2].y,y0=p.y,ry=mix(y0,kk[4].y,step(.01,vb.x)*smoothstep(0.,.5,vb.x)),tr=1.-va.x,vy=smoothstep(hy-.02,kk[4].y,ry)*tr;
+ float sg=vb.w>.5?clamp((-p.z+clamp((iA.x-iA.y)*3.,-1.,1.)*clamp((p.x-kk[2].x)/.04,-1.,1.)*.075)/.05,-1.,1.):clamp(-p.z/.018,-1.,1.),k=.5+.5*sg;
+ if(va.x>0.){tocZ(p,n,kk[0],va.z*mix(iB.y,iB.x,k));tocZ(p,n,kk[1],-va.y*mix(iA.w,iA.z,k));tocZ(p,n,kk[2],va.x*mix(iA.y,iA.x,k));vec2 h=vec2(-sg*kz.x,hy);tocX(p,n,h,va.x*mix(iB.w,iB.z,k));tocY(p,n,vec2(kk[2].x,h.x),va.x*.10*sg);}
+ if(vb.x>0.){float z=-sg*kz.y;tocZ(p,n,kk[3],vb.y*mix(iC.w,iC.z,k));tocY(p,n,vec2(kk[3].x,-sg*kz.z),-sg*vb.x*(1.-smoothstep(kk[3].y+.03,kk[4].y,y0))*mix(iD.w,iD.z,k));tocZ(p,n,kk[4],vb.x*mix(iC.y,iC.x,k));tocX(p,n,vec2(z,kk[4].y),-sg*vb.x*mix(iD.y,iD.x,k));}
+ if(va.w>0.){tocZ(p,n,kk[5],va.w*iE.w);tocY(p,n,vec2(kk[5].x,0.),va.w*iE.z);}
+ tocY(p,n,vec2(0.),iE.x*mix(-.8*smoothstep(.1,hy,min(ry,hy)),1.,vy));
+ tocX(p,n,vec2(0.,hy),iF.z*mix(1.,-.55,vy));
+ tocZ(p,n,kk[2],iE.y*tr*smoothstep(hy-.08,hy+.25,ry));
+ p.y+=iF.x;p.z+=iF.y;}`;
+// hloubka kloubů do strany (kyčel, rameno, loket) se změří na síti
+function klouby(typ) {
+  const k = postH[typ].kl.slice(),
+    g = (postS[typ * 2 + 1] ??= postavaG(typ, 1)),
+    P = g.attributes.position,
+    a = g.attributes.va,
+    b = g.attributes.vb,
+    st = f => {
+      let s = 0,
+        n = 0;
+      for (let i = 0; i < P.count; i++) {
+        const w = f(i);
+        if (w > 0.35 && w < 0.65) ((s += Math.abs(P.getZ(i))), n++);
+      }
+      return n ? s / n : 0;
+    };
+  k.hz = st(i => (b.getW(i) > 0.5 ? 0 : a.getY(i))) || 0.09;
+  k.sz = st(i => b.getX(i)) || 0.17;
+  k.ez = st(i => b.getY(i)) || 0.22;
+  return k;
+}
 function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
   typ = TYPY(typ);
   if (mobil || kvL % 3 == 0) lod = 1;
-  const kk = { value: [0, 1, 2, 3, 4, 5].map(i => new THREE.Vector2(postH[typ].kl[i * 2], postH[typ].kl[i * 2 + 1])) };
+  const kl = (postH[typ].k ??= klouby(typ)),
+    kk = { value: [0, 1, 2, 3, 4, 5].map(i => new THREE.Vector2(kl[i * 2], kl[i * 2 + 1])) },
+    kz = { value: new THREE.Vector3(kl.hz, kl.sz, kl.ez) };
   const M = (postM[typ] ??= (() => {
       const m = new THREE.MeshStandardMaterial({
         map: postH[typ].map,
@@ -64,15 +89,17 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
       });
       m.onBeforeCompile = q => {
         q.uniforms.kk = kk;
+        q.uniforms.kz = kz;
         q.vertexShader = q.vertexShader
           .replace(
             '#include <common>',
-            '#include <common>\nattribute vec3 c1,c2,c3,c4,c5;varying vec3 vT;varying float vM;' + OHYB,
+            '#include <common>\nattribute vec4 cA;varying vec3 vT;varying float vM;vec3 cB(float q){vec3 r=vec3(floor(q/65536.),floor(mod(q,65536.)/256.),mod(q,256.))/255.;return r*r;}' +
+              OHYB,
           )
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 pp=position;postoj(pp,objectNormal);')
           .replace(
             '#include <begin_vertex>',
-            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?c1:mt<2.5?c2:mt<3.5?c4:mt<4.5?c3:mt<5.5?vec3(1.):mt<6.5?vec3(.045,.12,.115):c5;',
+            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?cB(cA.x):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?vec3(1.):mt<6.5?vec3(.045,.12,.115):cB(iF.w);',
           );
         q.fragmentShader = q.fragmentShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;')
@@ -90,33 +117,36 @@ else diffuseColor=vec4(tx.rgb,1.);`,
             'float roughnessFactor=vM<.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava6';
+      m.customProgramCacheKey = () => 'postava7';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
       const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
       m.onBeforeCompile = q => {
         q.uniforms.kk = kk;
+        q.uniforms.kz = kz;
         q.vertexShader = q.vertexShader
           .replace('#include <common>', '#include <common>\n' + OHYB)
           .replace('#include <begin_vertex>', 'vec3 transformed=position,nn=vec3(0.,1.,0.);postoj(transformed,nn);');
       };
-      m.customProgramCacheKey = () => 'postavaD6';
+      m.customProgramCacheKey = () => 'postavaD7';
       return m;
     })());
   const z = (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
     g = new THREE.BufferGeometry();
   for (const k in z.attributes) g.setAttribute(k, z.attributes[k]);
   g.setIndex(z.index);
-  const a = (k, d) => {
-    const q = new THREE.InstancedBufferAttribute(new Float32Array(n * d), d);
-    g.setAttribute(k, q);
-    return q;
-  };
   const m = new THREE.InstancedMesh(g, M, n);
-  m.iA = a('iA', 4);
-  m.iA.setUsage(THREE.DynamicDrawUsage);
-  m.c = ['c1', 'c2', 'c3', 'c4', 'c5'].map(k => a(k, 3));
+  m.poz = new THREE.InstancedInterleavedBuffer(new Float32Array(n * POZ), POZ);
+  m.poz.setUsage(THREE.DynamicDrawUsage);
+  ['iA', 'iB', 'iC', 'iD', 'iE', 'iF'].forEach((k, i) =>
+    g.setAttribute(k, new THREE.InterleavedBufferAttribute(m.poz, 4, i * 4)),
+  );
+  // čtyři barvy po jednom čísle, pátá jede s pózou
+  m.cA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+  g.setAttribute('cA', m.cA);
+  m.kl = kl;
+  m.poS = [];
   m.customDepthMaterial = D_;
   m.castShadow = m.receiveShadow = true;
   m.frustumCulled = n == 1;
@@ -124,12 +154,16 @@ else diffuseColor=vec4(tx.rgb,1.);`,
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.oblec = (i, ...b) =>
     [b[0], b[1], b[2], b[3], b[4] || '#8c3a34'].forEach((h, k) => {
-      const c = barva(h);
-      m.c[k].setXYZ(i, c.r, c.g, c.b);
-      m.c[k].needsUpdate = true;
+      const c = barva(h),
+        q = x => Math.round(Math.sqrt(Math.min(1, Math.max(0, x))) * 255),
+        v = q(c.r) * 65536 + q(c.g) * 256 + q(c.b);
+      if (k < 4) m.cA.array[i * 4 + k] = v;
+      else m.poz.array[i * POZ + 23] = v;
+      m.cA.needsUpdate = m.poz.needsUpdate = true;
     });
   return m;
 }
+let postavC = 0;
 // samostatná postava (hráč, čekající)
 function postava(typ, ...b) {
   const G_ = new THREE.Group(),
@@ -137,10 +171,10 @@ function postava(typ, ...b) {
   m.setMatrixAt(0, new THREE.Matrix4());
   m.oblec(0, ...b);
   G_.add(m);
-  G_.hyb = (f, a, r, d = 0) => {
-    m.iA.setXYZW(0, f, a, r, d);
-    m.iA.needsUpdate = true;
-  };
+  G_.s = ((postavC += 1) * 2.7) % 19;
+  G_.m = m.kl[5] / 0.95;
+  G_.hyb = (f, a, r, d = 0) => pozaDej(m, 0, f, a, r, d, G_.s);
+  G_.hyb(0, 0, 0);
   return G_;
 }
 const SAT = ['#a8483a', '#2f5f96', '#c79a3a', '#55703f', '#6b4a78', '#d8d3c6', '#2f3c44', '#3f7a78', '#8c2f4a'],
@@ -255,6 +289,7 @@ function blizkoR(t, b) {
 }
 const O3 = new THREE.Object3D();
 function krok(dt, ted) {
+  poT = ted;
   vlakT += dt;
   if (vlakT > 75) vlakT = -10;
   const vs = vlakT * 17,

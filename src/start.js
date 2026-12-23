@@ -153,6 +153,13 @@ async function start() {
     pesVolno,
     clovekVolno,
     plotU,
+    postava,
+    poza,
+    krokFaze,
+    kloubyT: t => postH[t].k,
+    set poT(v) {
+      poT = v;
+    },
     plotM,
     mistoAuta,
     naDrift,
