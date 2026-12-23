@@ -1,43 +1,66 @@
 // ---------- načtení ----------
 const POSTAV_T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; // typy postav z postavy.py
-async function stahni() {
-  const f = [
-      'data.json',
-      'ao.jpg',
-      'o00.jpg',
-      'o10.jpg',
-      'o01.jpg',
-      'o11.jpg',
-      'postavy.json',
-      'vozy.json',
-      'vozy.webp',
-      'vozy_m.webp',
-      ...POSTAV_T.map(t => 't' + t + '.webp'),
-      'vozy2.webp',
-      'vozy2_m.webp',
-      'vozy3.webp',
-      'vozy3_m.webp',
-    ],
-    CELKEM = 13.2e6;
-  let mam = 0;
-  const b = await Promise.all(
+const VOZY_A = ['', '2', '3', '4', '5']; // atlasy vozidel z vozy_typy.py
+// Nejdřív obec (terén, snímky), lidé a auta se dotahují za ní s nižší prioritou.
+const SOUB = [
+  ['data.json', 'ao.jpg', 'o00.jpg', 'o10.jpg', 'o01.jpg', 'o11.jpg'],
+  ['postavy.json', 'vozy.json', ...VOZY_A.flatMap(a => [`vozy${a}.webp`, `vozy${a}_m.webp`]), ...POSTAV_T.map(t => 't' + t + '.webp'), 't4n.webp'],
+];
+let nacMam = 0;
+// ukazatel: stahování 0 až 70 %, stavba 70 až 100 %
+const nacUkaz = (p, t) => {
+  if (!$('np')) return;
+  $('np').value = Math.max($('np').value, p);
+  if (t) $('nt').textContent = t;
+};
+// pustí prohlížeč ke slovu, aby se ukazatel pohnul; ve skryté kartě nečeká na snímek
+const dech = (p, t) => {
+  nacUkaz(p, t);
+  return new Promise(ok => {
+    const z = setTimeout(ok, 120);
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        clearTimeout(z);
+        ok();
+      }),
+    );
+  });
+};
+const stahniSoubory = (f, pri) =>
+  Promise.all(
     f.map(async u => {
-      const r = await fetch(u);
-      if (!r.ok) throw Error(u + ' ' + r.status);
-      const c = [],
-        rd = r.body.getReader();
-      for (;;) {
-        const { done, value } = await rd.read();
-        if (done) break;
-        c.push(value);
-        mam += value.length;
-        $('np').value = Math.min(98, (mam / CELKEM) * 100);
+      for (let pokus = 0; ; pokus++) {
+        let cast = 0;
+        try {
+          const r = await fetch(u, { priority: pri });
+          if (!r.ok) throw Error(u + ' ' + r.status);
+          const c = [],
+            rd = r.body.getReader();
+          for (;;) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            c.push(value);
+            cast += value.length;
+            nacMam += value.length;
+            nacUkaz(Math.min(70, (nacMam / 13.2e6) * 70));
+          }
+          return new Blob(c);
+        } catch (e) {
+          nacMam -= cast;
+          if (pokus > 1) throw e;
+          await new Promise(o => setTimeout(o, 600 * (pokus + 1)));
+        }
       }
-      return new Blob(c);
     }),
   );
+async function stahniObec() {
+  const b = await stahniSoubory(SOUB[0], 'high');
   const tex = [];
-  for (const x of b.slice(1, 6)) tex.push(await obrTex(x, tex.length ? 2048 : 1024));
+  tex.push(...(await Promise.all(b.slice(1).map((x, i) => obrTex(x, i ? 2048 : 1024)))));
+  return [JSON.parse(await b[0].text()), tex];
+}
+async function stahniLidi(slib) {
+  const b = await slib;
   const kr = async (x, lin) => {
     const im = await createImageBitmap(x, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     let z = im;
@@ -54,17 +77,21 @@ async function stahni() {
     t.needsUpdate = true;
     return t;
   };
-  const po = {};
-  await Promise.all(POSTAV_T.map(async (t, i) => (po[t] = await kr(b[10 + i]))));
-  const bin = async x => new Blob([Uint8Array.from(atob(JSON.parse(await x.text())), c => c.charCodeAt(0))]);
-  await postavyNacti(await bin(b[6]), po);
-  const vz = b.slice(10 + POSTAV_T.length);
-  await vozyNacti(
-    await bin(b[7]),
-    { '': await kr(b[8]), 2: await kr(vz[0]), 3: await kr(vz[2]) },
-    { '': await kr(b[9], 1), 2: await kr(vz[1], 1), 3: await kr(vz[3], 1) },
-  );
-  return [JSON.parse(await b[0].text()), tex];
+  const dej = n => b[SOUB[1].indexOf(n)],
+    po = {},
+    vt = {},
+    vm = {};
+  await Promise.all([
+    ...POSTAV_T.map(async t => (po[t] = await kr(dej('t' + t + '.webp')))),
+    ...VOZY_A.map(async a => {
+      vt[a] = await kr(dej('vozy' + a + '.webp'));
+      vm[a] = await kr(dej('vozy' + a + '_m.webp'), 1);
+    }),
+  ]);
+  po['4n'] = await kr(dej('t4n.webp'), 1); // záhyby hráčova oblečení
+  const bin = async x => new Blob([bajty(JSON.parse(await x.text()))]);
+  await postavyNacti(await bin(dej('postavy.json')), po);
+  await vozyNacti(await bin(dej('vozy.json')), vt, vm);
 }
 async function obrTex(x, k) {
   const u = URL.createObjectURL(x),
@@ -102,7 +129,26 @@ function platno(w, h, f, sr = 1) {
 }
 let sd = 7;
 const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-const bajty = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const bajty = s => {
+  const a = atob(s),
+    b = new Uint8Array(a.length);
+  for (let i = 0; i < a.length; i++) b[i] = a.charCodeAt(i);
+  return b;
+};
+// přeloží shadery všech materiálů najednou a počká, až je ovladač dokončí; stránka mezitím nezamrzne
+async function shadery(p0, p1) {
+  ren.compile(scene, cam);
+  const gl = ren.getContext(),
+    e = gl.getExtension('KHR_parallel_shader_compile');
+  if (!e) return dech(p1);
+  const P = ren.info.programs.map(q => q.program),
+    n = P.length,
+    t = performance.now();
+  while (P.length && performance.now() - t < 12000) {
+    for (let i = P.length; i--; ) if (gl.getProgramParameter(P[i], e.COMPLETION_STATUS_KHR)) P.splice(i, 1);
+    await dech(p0 + (p1 - p0) * (1 - P.length / n));
+  }
+}
 function vyskaT(x, z) {
   const a = Math.min(D.W - 0.01, Math.max(0, x + D.W / 2)) / D.S,
     b = Math.min(D.H - 0.01, Math.max(0, z + D.H / 2)) / D.S,

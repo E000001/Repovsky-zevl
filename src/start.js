@@ -1,13 +1,40 @@
+// obec bez lidí a drobností se ukáže hned, zbytek se dostaví za ní
+async function prvniObraz() {
+  velikost();
+  cas(15);
+  pohled(1, true);
+  slunce.shadow.mapSize.setScalar(Math.min(KV[kvL].stin, mobil ? 1536 : 4096));
+  ren.setPixelRatio(Math.min(devicePixelRatio, KV[kvL].pr));
+  velikost();
+  kvMat();
+  blz.value.set(0, 0, 1e9, 0);
+  obloha.position.copy(cam.position);
+  orb.update();
+  stinKrok(orb.target, 70);
+  await shadery(70, 78);
+  ren.render(scene, cam);
+  performance.mark('prvni-obraz');
+  document.body.classList.add('nacita');
+  $('nac').classList.add('videt');
+  // podruhé kvůli přeskládání stránky, jinak na části plátna zůstane otisk ukazatele
+  await dech(0);
+  ren.render(scene, cam);
+}
 async function start() {
   THREE.ColorManagement.legacyMode = false;
-  ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: kvStart() > 0, powerPreference: 'high-performance' });
+  ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: kvStart() % 3 > 0, powerPreference: 'high-performance' });
   ren.setPixelRatio(Math.min(devicePixelRatio, mobil ? 1.5 : 2));
+  // kontrola chyb shaderů nutí ovladač překládat jeden po druhém, nech ji jen pro testy
+  ren.debug.checkShaderErrors = !!navigator.webdriver && !/rychle/.test(location.search);
   ren.outputEncoding = THREE.sRGBEncoding;
   ren.toneMapping = THREE.ACESFilmicToneMapping;
   ren.toneMappingExposure = 0.94;
   ren.shadowMap.enabled = true;
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
-  const [d, tex] = await stahni();
+  const lidi = stahniSoubory(SOUB[1], 'low');
+  lidi.catch(() => {});
+  const [d, tex] = await stahniObec();
+  await dech(0, 'Stavím terén a domy');
   D = d;
   navesData();
   const h = new Uint16Array(bajty(D.teren).buffer);
@@ -32,27 +59,47 @@ async function start() {
   orb.screenSpacePanning = false;
   oblohaInit();
   teren(tex);
+  await dech(0);
   domy(tex);
+  await dech(0);
   stromy();
+  await prvniObraz();
+  await dech(0, 'Obec stojí, dotahuji lidi a auta');
+  await stahniLidi(lidi);
+  await dech(80, 'Sázím stromy a lidi');
   travaInit(tex);
   plochyMaska();
   navrhy();
   provozInit();
+  await dech(87);
   ploty();
   naves();
+  await dech(94);
   ovladani();
   hraOvladani();
   kouleInit();
+  pauzaInit();
   kvInit();
   velikost();
   addEventListener('resize', velikost);
   cas(15);
   pohled(1, true);
   stav(true);
+  await shadery(95, 99);
   $('nac').remove();
+  document.body.classList.remove('nacita');
   requestAnimationFrame(snimek);
-  if (location.hash == '#hra') hraStart();
+  performance.mark('hotovo');
   window.sim = {
+    pauzaDej,
+    sklad,
+    plynule,
+    snimek,
+    hraFyz,
+    krokNuluj: () => (akum = 0),
+    get zel() {
+      return [zelT, zelF];
+    },
     adapt: true,
     get kv() {
       return { L: kvL, fps, pr: ren.getPixelRatio(), dl: Object.keys(dlO) };
@@ -179,6 +226,7 @@ async function start() {
     prejezd: () => bod(cesty.s3, PREJ),
     mistoAuta,
   };
+  if (location.hash == '#hra') hraStart();
 }
 start().catch(e => {
   console.error(e);

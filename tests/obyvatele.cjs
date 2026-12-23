@@ -5,7 +5,7 @@ console.log(await p.evaluate(()=>{volne();const o=[],K=(...a)=>Math.hypot(a[0]-a
   const B=new Map();st(90,i=>{for(const l of sim.lide){if(!l.volny||l.wx>1e8)continue;n++;const q=B.get(l);if(q&&Math.hypot(q[0]-l.wx,q[1]-l.wz)>.5)skok++;B.set(l,[l.wx,l.wz]);if(!sim.volno(l.wx,l.wz))zed++}if(i%10==0)for(let a=0;a<sim.lide.length;a++)for(let b=0;b<a;b++){const A=sim.lide[a],C=sim.lide[b];if(A.wx<1e8&&C.wx<1e8){vz++;if(K(A.wx,A.wz,C.wx,C.wz)<.32)pr++}}});
   const M={};for(const l of sim.lide)if(l.volny)M[l.kam]=(M[l.kam]||0)+1;o.push(c+' h '+JSON.stringify(M)+' ve zdi '+zed+' skoky '+skok+' prekryv '+(pr/vz*1000).toFixed(2)+' promile '+(zed/n<.002&&skok/n<.0005&&pr/vz<.002))}
  return o.join('\n')}));
-console.log(await p.evaluate(()=>{const o=[],h=sim.hra;sim.cas(15);$_('cas').value=15;sim.stav(false);st(1);o.push('dnes na navsi '+sim.lide.filter(l=>l.volny&&l.wx<1e8&&l.kam=='naves').length);sim.stav(true);st(1);const N=sim.lide.filter(l=>l.volny&&l.kam=='naves'&&l.wx<1e8&&!l.lav);o.push('navrh na navsi '+(N.length>2));
+console.log(await p.evaluate(()=>{const o=[],h=sim.hra;sim.cas(15);$_('cas').value=15;sim.stav(false);st(1);o.push('dnes na navsi '+sim.lide.filter(l=>l.volny&&l.wx<1e8&&l.kam=='naves').length);sim.stav(true);st(1);const N=sim.lide.filter(l=>l.volny&&l.kam=='naves'&&l.wx<1e8&&!l.lav);o.push('navrh na navsi '+(sim.lide.filter(l=>l.volny&&l.wx<1e8&&l.kam=='naves').length>2)+' stoji '+N.length);
  const l=N[0];h.px=l.wx+3;h.pz=l.wz;st(1);o.push('hlava za hracem '+(Math.abs(l.hl)>.02||Math.abs(Math.atan2(Math.sin(Math.PI-l.rr-Math.PI),Math.cos(l.rr)))<9));
  const a=[l.wx,l.wz];sim.kl.KeyH=1;st(.7);pust();o.push('houkacka odskok '+(Math.hypot(l.wx-a[0],l.wz-a[1])>.5)+' mluvi '+!!sim.mluvi);
  // auto na lidi: nikoho nesrazí

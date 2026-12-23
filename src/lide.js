@@ -11,7 +11,7 @@ async function postavyNacti(b, obr) {
   const n = new DataView(postB).getUint32(0, true);
   postH = JSON.parse(new TextDecoder().decode(new Uint8Array(postB, 4, n)));
   postS.o = 4 + n;
-  for (const t in postH) postH[t].map = obr[t];
+  for (const t in postH) ((postH[t].map = obr[t]), (postH[t].nm = obr[t + 'n']));
 }
 const TYPY = t => (t > 9 ? 10 + (t % 2) : t);
 function postavaG(typ, lod) {
@@ -42,16 +42,16 @@ const OHYB = `attribute vec4 va,vb,iA;uniform vec2 kk[6];
 void tocZ(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.xy-=s;p.xy=vec2(c*p.x-q*p.y,q*p.x+c*p.y)+s;n.xy=vec2(c*n.x-q*n.y,q*n.x+c*n.y);}
 void tocX(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.zy-=s;p.zy=vec2(c*p.z-q*p.y,q*p.z+c*p.y)+s;n.zy=vec2(c*n.z-q*n.y,q*n.z+c*n.y);}
 void tocY(inout vec3 p,inout vec3 n,float a){float c=cos(a),q=sin(a);p.xz=vec2(c*p.x+q*p.z,c*p.z-q*p.x);n.xz=vec2(c*n.x+q*n.z,c*n.z-q*n.x);}
-void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.5,iA.y)*(1.-mv),am=mv>.5?iA.y-3.:max(iA.y,0.)*(1.-up),se=max(-iA.y,0.),hq=floor(iA.z/2.),be=iA.z-2.*hq,hy=hq>0.?hq/50.-1.5:0.,sf=asin(.95*sin(f))/1.2532,kr=am*(.44+.34*be),sg=vb.w>.5?clamp(-p.z/.03,-1.,1.):p.z<0.?1.:-1.,st=1.-min(1.,am+se);
+void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.5,iA.y)*(1.-mv),am=mv>.5?iA.y-3.:max(iA.y,0.)*(1.-up),se=max(-iA.y,0.),hq=floor(iA.z/2.),be=iA.z-2.*hq,hy=hq>0.?hq/50.-1.5:0.,sf=asin(.95*sin(f))/1.2532,kr=am*(.44+.34*be),sg=vb.w>.5?clamp((-p.z+sign(sin(f))*clamp((p.x-kk[2].x)/.04,-1.,1.)*.075)/.05,-1.,1.):p.z<0.?1.:-1.,st=1.-min(1.,am+se);
  float K=se*1.35+am*(.09+(.70+.75*be)*max(0.,cos(f)*sg)),H=kr*sf*sg+am*(.05+.12*be)+se*1.5;
  tocZ(p,n,kk[0],va.z*clamp((K-H)*.7,-.6,.8));tocZ(p,n,kk[1],-va.y*K);tocZ(p,n,kk[2],va.x*H);
- if(vb.x>0.){tocZ(p,n,kk[3],vb.y*(.12+.16*am+1.15*be+se*.45+up*.2+(sg>0.?mv*.5:0.)));tocZ(p,n,kk[4],vb.x*(-am*(.40+.3*be)*sin(f)*sg+.015*iA.w+se*.32+up*2.45+(sg>0.?mv*(2.5+am*.4*sin(f)):0.)));if(mv>.5&&sg>0.)tocX(p,n,vec2(-.17,kk[4].y),vb.x*(.12+.14*sin(f*2.2+iA.w*3.)));}
+ if(vb.x>0.){tocZ(p,n,kk[3],vb.y*(.03+.22*am+1.2*be+se*.45+up*.2+(sg>0.?mv*.5:0.)));tocZ(p,n,kk[4],vb.x*(-am*(.40+.3*be)*sin(f)*sg+.015*iA.w+se*.32+up*2.45+(sg>0.?mv*(2.5+am*.4*sin(f)):0.)));if(mv>.5&&sg>0.)tocX(p,n,vec2(-.17,kk[4].y),vb.x*(.12+.14*sin(f*2.2+iA.w*3.)));}
  float tr=1.-va.x,vy=smoothstep(kk[2].y,kk[4].y,p.y)*tr;tocY(p,n,-am*(.10+.05*be)*sin(f)*vy+va.w*(am*.09*sin(f)+hy+st*.28*sin(iA.w*.9+f)*max(0.,1.-abs(hy)*4.)));
  tocZ(p,n,kk[2],tr*(-.035*am-.13*be));tocZ(p,n,kk[5],va.w*(.03*am+.1*be+st*.03*iA.w));p.z+=st*.022*sin(iA.w*.7+f)*smoothstep(0.,kk[2].y,p.y);p.y+=.004*iA.w*vy;
  p.y-=kk[2].y*.9*(1.-cos(kr*sf))-.03*be*abs(cos(f));}`;
 function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
   typ = TYPY(typ);
-  if (mobil || !kvL) lod = 1;
+  if (mobil || kvL % 3 == 0) lod = 1;
   const kk = { value: [0, 1, 2, 3, 4, 5].map(i => new THREE.Vector2(postH[typ].kl[i * 2], postH[typ].kl[i * 2 + 1])) };
   const M = (postM[typ] ??= (() => {
       const m = new THREE.MeshStandardMaterial({
@@ -60,6 +60,7 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
         envMapIntensity: 0.85,
         alphaTest: 0.4,
         side: THREE.DoubleSide,
+        normalMap: postH[typ].nm || null, // záhyby má jen hráč
       });
       m.onBeforeCompile = q => {
         q.uniforms.kk = kk;
@@ -89,7 +90,7 @@ else diffuseColor=vec4(tx.rgb,1.);`,
             'float roughnessFactor=vM<.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava5';
+      m.customProgramCacheKey = () => 'postava6';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
@@ -100,7 +101,7 @@ else diffuseColor=vec4(tx.rgb,1.);`,
           .replace('#include <common>', '#include <common>\n' + OHYB)
           .replace('#include <begin_vertex>', 'vec3 transformed=position,nn=vec3(0.,1.,0.);postoj(transformed,nn);');
       };
-      m.customProgramCacheKey = () => 'postavaD5';
+      m.customProgramCacheKey = () => 'postavaD6';
       return m;
     })());
   const z = (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
@@ -202,7 +203,7 @@ function provozInit() {
   pr(cesty.s1, -1, 8, 20, 4);
   pr(cesty.vych, 1, 1, 8, 0);
   pr(cesty.vych, -1, 1, 8, 0, ['traktor', '#b8322a', 4.6]);
-  vlak = [0, 1, 2].map(i => vuz(i ? '#e2e6e4' : '#2f6db3', 'vagon'));
+  vlak = ['celni', 'vagon', 'celni'].map(d => vuz('#2f6db3', d)); // poslední vůz jede kabinou dozadu
   vlak.forEach(v => scene.add(v));
   const L = (d, n, t, v = 1.3) => {
     for (let i = 0; i < n; i++)
@@ -268,7 +269,10 @@ function krok(dt, ted) {
       b = bod(cesty.rail, s);
     v.visible = provoz && s > 13 && s < cesty.rail.L - 13;
     v.position.set(b.x, b.y + 0.2, b.z);
-    v.rotation.y = b.r;
+    v.rotation.y = b.r + (i == 2 ? Math.PI : 0);
+    const d = v.position.distanceTo(cam.position),
+      g = d < 22 && kvL ? v.lodH.g : v.lodH.gd[d < 70 ? 0 : 1];
+    if (v.geometry !== g) v.geometry = g;
   });
   for (const q of auta) {
     const u = q.userData,

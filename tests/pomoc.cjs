@@ -16,11 +16,13 @@ const nacti=async()=>{await p.goto('http://localhost:'+PORT+'/');await p.waitFor
  // pěšky k bodu: přímo, u zdi po poli vzdáleností se nechodí, jen klouže
  window.jdi=(x,z,o={})=>{const h=sim.hra;let t=0,uh=0;for(;t<(o.max||60)*30&&dal()&&Math.hypot(x-h.px,z-h.pz)>(o.r||.8)&&!(o.kdy&&o.kdy());t++){const a=h.px,b=h.pz;h.cr=Math.atan2(-(z-h.pz),x-h.px)+(uh>0?1.3:0);h.zam=null;h.ct=0;sim.kl.KeyW=1;if(o.beh)sim.kl.ShiftLeft=1;else delete sim.kl.ShiftLeft;kr(1/30);uh-=1/30;if(t%45==44){if(Math.hypot(h.px-(h.tpx||0),h.pz-(h.tpz||0))<.6)uh=1.2;h.tpx=h.px;h.tpz=h.pz}}pust();return +(t/30).toFixed(1)};
  // autem po navigaci k cíli a zastavit
- window.jed=(o={})=>{const h=sim.hra,g=sim.graf,k=sim.kl;let t=0,sek=0,couv=0;const max=o.max||200,R=o.r||5,V=o.v||15;while(dal()&&h.au&&h.cil&&t<max){const dc=Math.hypot(h.cil[0]-h.x,h.cil[1]-h.z);if(dc<R&&Math.abs(h.v)<1.2)break;if(o.kdy&&o.kdy())break;
+ window.jed=(o={})=>{const h=sim.hra,g=sim.graf,k=sim.kl;let t=0,sek=0,couv=0,tz=0,pz=[h.x,h.z];const max=o.max||200,R=o.r||5,V=o.v||15;while(dal()&&h.au&&h.cil&&t<max){const dc=Math.hypot(h.cil[0]-h.x,h.cil[1]-h.z);if(dc<R&&Math.abs(h.v)<1.2)break;if(o.kdy&&o.kdy())break;
   let n=0,d=1e12;g.N.forEach((q,j)=>{if(!g.ok[j])return;const e=(q[0]-h.x)**2+(q[1]-h.z)**2;if(e<d){d=e;n=j}});const v=Math.abs(h.v||0);let s=0;while(h.nav&&h.nav.p[n]>=0&&s<6+v*.5){const w=h.nav.p[n];s+=Math.hypot(g.N[w][0]-g.N[n][0],g.N[w][1]-g.N[n][1]);n=w}
   const e0=Math.atan2(-(g.N[n][1]-h.z),g.N[n][0]-h.x),a=U(Math.atan2(-(g.N[n][1]+Math.cos(e0)*.8-h.z),g.N[n][0]+Math.sin(e0)*.8-h.x)-h.r);pust();if(a>.06)k.KeyA=1;if(a<-.06)k.KeyD=1;
   const vm=Math.min(V,Math.abs(a)>.35?(o.vz||6):V,dc<25?Math.max(1.5,dc*.4-1.6):V);if(v<vm)k.KeyW=1;else if(v>vm+1.2)k.KeyS=1;
   if(sek>1.2||couv>t){if(!(couv>t))couv=t+1.3;sek=0;pust();k.KeyS=1;if(a>0)k.KeyD=1;else k.KeyA=1}else if(dc<R-.5){delete k.KeyW;k.KeyS=h.v>.5?1:0}
+  // 8 s na místě: jako hráč zmáčkne R
+  if(t>tz+8){if(dc>R&&Math.hypot(h.x-pz[0],h.z-pz[1])<8){dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}));dispatchEvent(new KeyboardEvent('keyup',{code:'KeyR'}))}tz=t;pz=[h.x,h.z]}
   for(let q=0;q<3&&dal();q++){kr(1/30);t+=1/30}if(v<.6&&dc>R)sek+=.1;else sek=0}pust();return +t.toFixed(1)};
  window.stuj=()=>{const h=sim.hra;for(let i=0;i<90&&Math.hypot(h.vx,h.vz)>.3;i++){pust();sim.kl.Space=1;kr(1/30)}pust();h.vx=h.vz=0};
  // cíl zakázky: dojet na dohled, vystoupit a dojít

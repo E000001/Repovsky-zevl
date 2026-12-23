@@ -1,5 +1,6 @@
 [
  "jadro",
+ "sklad",
  "nacteni",
  "teren",
  "voda",
@@ -8,6 +9,7 @@
  "mobiliar",
  "zelen",
  "navrhy",
+ "veci",
  "provoz",
  "vozidla",
  "lide",
@@ -30,6 +32,9 @@
  "zakazky",
  "hud",
  "zvuk",
+ "pauza",
+ "listi",
  "kvalita",
+ "smycka",
  "start"
 ]

@@ -11,14 +11,10 @@ const postup = Object.assign(POSTUP0(), {
     for (const k in z) this[k] = o && o.v === 1 && typeof o[k] === typeof z[k] ? o[k] : z[k];
   },
   uloz() {
-    try {
-      localStorage.setItem('repov-postup', JSON.stringify(this.dej()));
-    } catch (e) {}
+    sklad.pis('postup', this.dej());
   },
 });
-try {
-  postup.nastav(JSON.parse(localStorage.getItem('repov-postup')));
-} catch (e) {}
+postup.nastav(sklad.cti('postup'));
 const UROVNE = [
   [0, 'Nováček'],
   [3, 'Soused'],

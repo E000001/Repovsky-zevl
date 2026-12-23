@@ -77,6 +77,7 @@ function rekvInit() {
   psik.rr = 0;
   rekv.add(psik);
   rekv.pes = psik;
+  plynule.push(psik, ...ceka);
   // odpadky: lahve, kelímky, pytlíky v jedné síti
   const od = new THREE.InstancedMesh(
     tvar(d => {

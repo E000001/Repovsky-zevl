@@ -63,7 +63,7 @@ for (const u of ['pointerup', 'keydown'])
 function zvukPauza() {
   if (!zvuk) return;
   const z = zvuk,
-    hraje = !!hra && z.on && !document.hidden && !zvJinde;
+    hraje = !!hra && !hra.pauza && z.on && !document.hidden && !zvJinde;
   clearTimeout(zvUspi);
   zvCil(z.out.gain, hraje ? ZV_UR[zvUr] : 0, hraje ? 0.08 : 0.02);
   if (hraje) zvKonec(z.ctx.resume());
