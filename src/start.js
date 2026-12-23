@@ -83,6 +83,7 @@ async function start() {
   ploty();
   plotZModelu(naves());
   plotZModelu(park());
+  plotZModelu(stavby());
   await dech(94);
   silnice();
   ovladani();
@@ -194,6 +195,7 @@ async function start() {
     konecAkt,
     kram,
     RADV,
+    STARI,
     TERB,
     hospoda,
     rdVstup,

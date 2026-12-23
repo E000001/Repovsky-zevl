@@ -187,10 +187,19 @@ function plat(tex) {
   oPlat = c;
   oBarva = x.getImageData(0, 0, D.W, D.H).data;
 }
+// doba dokončení domu podle RÚIAN: a do 1919, b do 1949, c do 1979, d do 1999, e novější, 0 neuvedeno
+const STARI =
+  'eeeeeeeeeeeceeeece0ecdd0bdb0b0d0bccc0cc0eccb0deddecb000bbbe0b00edcedccb0eb0ceccecddcbbecebeccbeec0cdbccdcdbbcbbbbbdebbebdbebcbebee0bebbbddeecbbbebeceddedddddddddddddddddddddddddddee00eeee0e0dceddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee0eee0000000000000000000000000000000000000000000000000000000000000c0000000000000c000000000000000000000000eeee0e0eee0ee00e0ee0e';
 function domy(tex) {
   plat(tex);
   // barvy fasád: kde je předloha, tam skutečná; jinde z barev, které se v obci opakují
   const vz = Object.values(D.fas).filter(f => f.length > 1 && f[2] == 'o'),
+    vd_ = Object.fromEntries(
+      [...'abcde'].map(e => {
+        const v = Object.entries(D.fas).filter(([i, f]) => f.length > 1 && f[2] == 'o' && STARI[i] == e);
+        return [e, v.length > 4 ? v.map(q => q[1]) : vz];
+      }),
+    ),
     st = { p: [], u: [], c: [], v: [] },
     ve = { p: [], u: [], c: [] },
     ko = { p: [], c: [] },
@@ -208,10 +217,12 @@ function domy(tex) {
     },
     KRY = { c: '#8a412c', h: '#5f473b', t: '#3e4144', s: '#77777a' };
   D.domy.forEach(([gab, zem, ok, hr, c, patra, ex], n) => {
-    if (n == 31) {
+    if (n == 31 || STAV[n]) {
       bx.beginPath();
-      POTP.forEach(q => bx.lineTo(q[0] + D.W / 2, q[1] + D.H / 2));
-      bx.fill();
+      if (n == 31) POTP.forEach(q => bx.lineTo(q[0] + D.W / 2, q[1] + D.H / 2));
+      else for (let i = 0; i < c.length; i += 2) bx.lineTo(c[i] + D.W / 2, c[i + 1] + D.H / 2);
+      // podlaha čekárny není střecha, letecký snímek pod ní zůstane
+      if (n != 329) bx.fill();
       return;
     }
     const P = [];
@@ -230,7 +241,9 @@ function domy(tex) {
     const fr = fs[0],
       zn = fs.length > 1;
     if (!zn) {
-      const v = vz[(n * 37 + 11) % vz.length];
+      // vzhled od popsaného domu ze stejné doby
+      const vd = STARI[n] == '0' ? vz : vd_[STARI[n]],
+        v = vd[(n * 37 + 11) % vd.length];
       fs =
         S < 48 && vy < 3.9
           ? [
@@ -708,7 +721,9 @@ function domy(tex) {
     [137.1, -58.8, 122.3, -40.1, 4],
   ]) {
     const l = Math.hypot(c - a, d - b),
-      M = new THREE.Matrix4().makeRotationY(Math.atan2(-(d - b), c - a)).setPosition((a + c) / 2, vyskaT((a + c) / 2, (b + d) / 2), (b + d) / 2);
+      M = new THREE.Matrix4()
+        .makeRotationY(Math.atan2(-(d - b), c - a))
+        .setPosition((a + c) / 2, vyskaT((a + c) / 2, (b + d) / 2), (b + d) / 2);
     dil(ko, 'k', '#e9e7e0', 0, 2.2, 0, l, 7, 0.1, M);
     for (let i = 0; i < n; i++)
       for (const [y, h] of [

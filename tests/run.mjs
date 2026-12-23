@@ -4,6 +4,7 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 // kde není flock (Windows, Mac), běží testy přímo a počet hlídá jen VLAKEN
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
+ stavby:[/ve zdech 0 true/,/čekárna průchozí true/,/zadní stěna drží true/,/stáří domů true/,/volání .* true/],
  radnice:[/uvnitř true/,/ve zdi 0 true/,/kamera mimo 0 true/,/přešel místnost .*true/,/pivo zaplaceno 445 true/,/sedí true/,/neletí true/,/slávistů 6 true/,/fandí true/,/venku true/,/chodit true/,/ráno venku true/],
  park:[/schody .* true/,/dovnitř true/,/znovu true/,/zídka stojí true/,/schody volné true/,/plot stojí true/,/Houpačka: .*true/,/Skluzavka: .*true/,/Koník.*true/,/Pejsek.*true/,/Kolotoč: .*true/,/děti ve věcech .*true/],
  chuze:[/kram sam: Potraviny/,/radnice Restaurace/,/houpacka Houpa/,/skluz Skluz/,/kolotoc Kolo/,/baba Na babu/,/basket Basket/,/fotbal Fotb/],
