@@ -27,3 +27,5 @@ Nová výroba modelů (po každé změně `vozy.json` nebo `postavy.json` je nut
     python modely/vozy.py <výstup> <složka s meshoptimizer>      # vozy*.webp a vozy.json do web/
     python modely/postavy.py <data 1.3.2> <data 1.1.1> <výstup> <složka>   # t*.webp do web/, postavy.bin jako base64 řetězec do web/postavy.json
     node modely/zmensi_dalku.mjs web <složka s meshoptimizer>
+
+Logo `web/logo.svg` je vlastní kresba, nápis převedený na křivky z písma Passion One (SIL Open Font License).

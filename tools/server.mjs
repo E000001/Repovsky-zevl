@@ -11,6 +11,7 @@ const W = path.join(path.dirname(fileURLToPath(import.meta.url)), '../web'),
     json: 'application/json',
     jpg: 'image/jpeg',
     webp: 'image/webp',
+    svg: 'image/svg+xml',
   };
 http
   .createServer((q, r) => {
