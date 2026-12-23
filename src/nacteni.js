@@ -1,8 +1,9 @@
 // ---------- načtení ----------
+const POSTAV_T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; // typy postav z postavy.py
 // Nejdřív obec (terén, snímky), lidé a auta se dotahují za ní s nižší prioritou.
 const SOUB = [
   ['data.json', 'ao.jpg', 'o00.jpg', 'o10.jpg', 'o01.jpg', 'o11.jpg'],
-  ['postavy.json', 'vozy.json', 'vozy.webp', 'vozy_m.webp', ...[0, 1, 2, 3, 4, 5, 10, 11].map(t => 't' + t + '.webp')],
+  ['postavy.json', 'vozy.json', ...['', 2, 3].flatMap(i => [`vozy${i}.webp`, `vozy${i}_m.webp`]), ...POSTAV_T.map(t => 't' + t + '.webp')],
 ];
 let nacMam = 0;
 // ukazatel: stahování 0 až 70 %, stavba 70 až 100 %
@@ -40,7 +41,7 @@ const stahniSoubory = (f, pri) =>
             c.push(value);
             cast += value.length;
             nacMam += value.length;
-            nacUkaz(Math.min(70, (nacMam / 9.9e6) * 70));
+            nacUkaz(Math.min(70, (nacMam / 13.2e6) * 70));
           }
           return new Blob(c);
         } catch (e) {
@@ -76,10 +77,14 @@ async function stahniLidi(slib) {
     return t;
   };
   const po = {};
-  await Promise.all([0, 1, 2, 3, 4, 5, 10, 11].map(async (t, i) => (po[t] = await kr(b[4 + i]))));
+  await Promise.all(POSTAV_T.map(async (t, i) => (po[t] = await kr(b[8 + i]))));
   const bin = async x => new Blob([bajty(JSON.parse(await x.text()))]);
   await postavyNacti(await bin(b[0]), po);
-  await vozyNacti(await bin(b[1]), await kr(b[2]), await kr(b[3], 1));
+  await vozyNacti(
+    await bin(b[1]),
+    { '': await kr(b[2]), 2: await kr(b[4]), 3: await kr(b[6]) },
+    { '': await kr(b[3], 1), 2: await kr(b[5], 1), 3: await kr(b[7], 1) },
+  );
 }
 async function obrTex(x, k) {
   const u = URL.createObjectURL(x),

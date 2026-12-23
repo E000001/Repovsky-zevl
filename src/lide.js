@@ -1,7 +1,7 @@
 // ---------- lidé: těla MakeHuman (CC0) připravená v postavy.py, klouby ohýbá shader ----------
 // mt: 0 textura, 1 horní díl, 2 kalhoty, 3 pleť, 4 vlasy, 5 boty, 6 batoh, 7 košile pod vestou
-const POSTAVY = 5,
-  DAV = [0, 1, 2, 3, 5],
+const DAV = [0, 1, 2, 3, 5, 6, 7, 9], // typy v davu; 4 hráč, 8 fotbalista, 10 a 11 děti
+  POSTAVY = DAV.length,
   postM = {},
   postD = {},
   postS = [];
@@ -42,7 +42,7 @@ const OHYB = `attribute vec4 va,vb,iA;uniform vec2 kk[6];
 void tocZ(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.xy-=s;p.xy=vec2(c*p.x-q*p.y,q*p.x+c*p.y)+s;n.xy=vec2(c*n.x-q*n.y,q*n.x+c*n.y);}
 void tocX(inout vec3 p,inout vec3 n,vec2 s,float a){float c=cos(a),q=sin(a);p.zy-=s;p.zy=vec2(c*p.z-q*p.y,q*p.z+c*p.y)+s;n.zy=vec2(c*n.z-q*n.y,q*n.z+c*n.y);}
 void tocY(inout vec3 p,inout vec3 n,float a){float c=cos(a),q=sin(a);p.xz=vec2(c*p.x+q*p.z,c*p.z-q*p.x);n.xz=vec2(c*n.x+q*n.z,c*n.z-q*n.x);}
-void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.5,iA.y)*(1.-mv),am=mv>.5?iA.y-3.:max(iA.y,0.)*(1.-up),se=max(-iA.y,0.),be=iA.z,kr=am*(.44+.34*be),sg=vb.w>.5?clamp(-p.z/.06,-1.,1.):p.z<0.?1.:-1.,st=1.-min(1.,am+se);
+void postoj(inout vec3 p,inout vec3 n){float f=iA.x,mv=step(2.5,iA.y),up=step(1.5,iA.y)*(1.-mv),am=mv>.5?iA.y-3.:max(iA.y,0.)*(1.-up),se=max(-iA.y,0.),be=iA.z,kr=am*(.44+.34*be),sg=vb.w>.5?clamp(-p.z/.03,-1.,1.):p.z<0.?1.:-1.,st=1.-min(1.,am+se);
  float K=se*1.35+am*(.09+(.70+.75*be)*max(0.,cos(f)*sg)),H=kr*sin(f)*sg+am*(.05+.12*be)+se*1.5;
  tocZ(p,n,kk[0],va.z*clamp((K-H)*.7,-.6,.8));tocZ(p,n,kk[1],-va.y*K);tocZ(p,n,kk[2],va.x*H);
  if(vb.x>0.){tocZ(p,n,kk[3],vb.y*(.12+.16*am+1.15*be+se*.75+up*.2+(sg>0.?mv*.5:0.)));tocZ(p,n,kk[4],vb.x*(-am*(.40+.3*be)*sin(f)*sg+.015*iA.w+se*.5+up*2.45+(sg>0.?mv*(2.5+am*.4*sin(f)):0.)));if(mv>.5&&sg>0.)tocX(p,n,vec2(-.17,kk[4].y),vb.x*(.12+.14*sin(f*2.2+iA.w*3.)));}
@@ -80,16 +80,16 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
             `vec4 tx=texture2D(map,vUv);
 if(vM>.5&&vM<2.5||vM>6.5)diffuseColor=vec4(vT*min(tx.r*2.9,2.2),1.);
 else if(vM>3.5&&vM<4.5)diffuseColor=vec4(vT*min(tx.r*3.6,3.),tx.a);
-else if(vM>2.5&&vM<3.5)diffuseColor=vec4(tx.rgb*mix(vec3(1.),vT/vec3(.708,.397,.254),.75)*.95,1.);
+else if(vM>2.5&&vM<3.5)diffuseColor=vec4(tx.rgb*mix(vec3(1.),vT/vec3(.708,.397,.254),.42)*vec3(.88,.80,.75),1.);
 else if(vM>5.5)diffuseColor=vec4(vT*tx.r*1.7,1.);
 else diffuseColor=vec4(tx.rgb,1.);`,
           )
           .replace(
             '#include <roughnessmap_fragment>',
-            'float roughnessFactor=vM<.5?.12:vM>2.5&&vM<3.5?.58:vM>3.5&&vM<4.5?.5:.86;',
+            'float roughnessFactor=vM<.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava4';
+      m.customProgramCacheKey = () => 'postava5';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
@@ -100,7 +100,7 @@ else diffuseColor=vec4(tx.rgb,1.);`,
           .replace('#include <common>', '#include <common>\n' + OHYB)
           .replace('#include <begin_vertex>', 'vec3 transformed=position,nn=vec3(0.,1.,0.);postoj(transformed,nn);');
       };
-      m.customProgramCacheKey = () => 'postavaD4';
+      m.customProgramCacheKey = () => 'postavaD5';
       return m;
     })());
   const z = (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
@@ -182,21 +182,26 @@ function provozInit() {
     }
   }
   const C = ['#b8322a', '#e9ebea', '#2f5f8f', '#7d868a', '#23292c', '#d98a2b', '#4d7a4a'];
-  const pr = (t, dir, n, v, ka) => {
+  // zvl: poslední vůz řady je zvláštní [druh, barva, délka]
+  const pr = (t, dir, n, v, ka, zvl) => {
     for (let i = 0; i < n; i++) {
       const k = ka && i % ka == 0,
-        q = vuz(k ? ['#2f5f8f', '#d9dcda'][i % 2] : C[(i * 3 + dir + 2) % 7], k ? 'kamion' : 'auto');
-      q.userData = { t, dir, s: ((i + 0.4) * t.L) / n, v: 0, v0: v * (0.9 + (i % 3) * 0.08), l: k ? 12 : 4.5 };
+        jine = i == n - 1 && zvl,
+        q = vuz(
+          jine ? zvl[1] : k ? ['#2f5f8f', '#a8322c'][i % 2] : C[(i * 3 + dir + 2) % 7],
+          jine ? zvl[0] : k ? 'kamion' : 'auto',
+        );
+      q.userData = { t, dir, s: ((i + 0.4) * t.L) / n, v: 0, v0: v * (0.9 + (i % 3) * 0.08), l: jine ? zvl[2] : k ? 12 : 4.5 };
       scene.add(q);
       auta.push(q);
     }
   };
-  pr(s3, 1, 7, 13, 4);
+  pr(s3, 1, 7, 13, 4, ['bus', '#2f6db3', 11]);
   pr(s3, -1, 8, 13, 5);
   pr(cesty.s1, 1, 9, 20, 3);
   pr(cesty.s1, -1, 8, 20, 4);
   pr(cesty.vych, 1, 1, 8, 0);
-  pr(cesty.vych, -1, 1, 8, 0);
+  pr(cesty.vych, -1, 1, 8, 0, ['traktor', '#b8322a', 4.6]);
   vlak = [0, 1, 2].map(i => vuz(i ? '#e2e6e4' : '#2f6db3', 'vagon'));
   vlak.forEach(v => scene.add(v));
   const L = (d, n, t, v = 1.3) => {

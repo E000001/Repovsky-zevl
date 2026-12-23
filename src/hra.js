@@ -288,7 +288,6 @@ function hraStart() {
   z = hra.pz;
   kvMat();
   zvukStart();
-  if (zvuk?.on && !sklad.cti('nastaveni', {}).zvuk && 'zvuk' in sklad.cti('nastaveni', {})) $('hzv').click();
   panel(true);
   hraHud(1, x, z);
 }
@@ -332,7 +331,7 @@ function hraKonec() {
   velikost();
   orb.enabled = true;
   trX = 1e9;
-  zvuk?.ctx.suspend();
+  zvukPauza();
   pohled(misto, true);
 }
 function akce() {
@@ -535,13 +534,7 @@ function hraOvladani() {
     stav(!navrh);
     zprava(navrh ? 'Obec po úpravách' : 'Obec dnes');
   };
-  $('hzv').onclick = () => {
-    if (!zvuk) return;
-    zvuk.on = !zvuk.on;
-    zvuk.on ? zvuk.ctx.resume() : zvuk.ctx.suspend();
-    $('hzv').setAttribute('aria-pressed', !!zvuk.on);
-    sklad.pis('nastaveni', { ...sklad.cti('nastaveni', {}), zvuk: zvuk.on ? 1 : 0 });
-  };
+  $('hzv').onclick = () => zvukDal();
   document.querySelectorAll('#hud button').forEach(b =>
     b.addEventListener('click', e => {
       if (e.detail) b.blur();
@@ -582,7 +575,5 @@ function hraOvladani() {
     if (k == 'KeyH') zv('tut');
     if (k == 'KeyN') $('hst').click();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (zvuk) document.hidden || !hra || hra.pauza || !zvuk.on ? zvuk.ctx.suspend() : zvuk.ctx.resume();
-  });
+  document.addEventListener('visibilitychange', zvukPauza);
 }

@@ -14,7 +14,8 @@ function pauzaDej(on) {
     pauzaPopis();
     $('pauza').querySelector('.zn').focus({ preventScroll: true });
   } else document.activeElement?.blur?.();
-  if (zvuk) on || !zvuk.on ? zvuk.ctx.suspend() : zvuk.ctx.resume();
+  if (on) window.speechSynthesis?.cancel();
+  zvukPauza();
   klidT = 1;
 }
 let pauzaNove = 0;
@@ -23,7 +24,7 @@ function pauzaPopis() {
     d = uloz('drift'),
     t = p => $('pauza').querySelector(`[data-p=${p}]`);
   $('pzs').textContent = kc(hra.pen) + (o ? ', okruh ' + mmss(o) : '') + (d ? ', drift ' + d.toLocaleString('cs') + ' bodů' : '') + '. Postup se ukládá sám.';
-  t('zvuk').textContent = 'Zvuk: ' + (zvuk?.on ? 'zapnutý' : 'vypnutý');
+  t('zvuk').textContent = 'Zvuk: ' + (zvUr ? zvUr + ' ze 3' : 'vypnutý');
   t('kval').textContent = $('kval').textContent;
   t('nove').textContent = pauzaNove ? 'Opravdu smazat peníze a rekordy?' : 'Začít od nuly';
 }

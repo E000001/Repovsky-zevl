@@ -10,8 +10,10 @@ const T={
  most:[/zabradli .*pesky true/,/opily false/,/mluvi true/],
  let_mobil:[/zem true/],let_mobil_sirka:[/zem true/],
  krok:[/stejne true/,/plynule true/,/strop true/],
- pauza:[/esc true,true/,/stoji true/,/bezi true true/,/fokusu true/,/nacteni 345,3,true/,/rozbite true,0,false,1,7/],
+ pauza:[/esc true,true/,/zvuk v pauze suspended/,/zvuk po pauze running/,/stoji true/,/bezi true true/,/fokusu true/,/nacteni 345,3,true/,/rozbite true,0,false,1,7/],
  nacteni:[/nacitani pryc true/],
+ zvuk:[/pred klikem kontextu 0/,/po kliku kontextu 1/,/hlasitost Zvuk 3 true running, Ticho false suspended/,/ceka pauza .*suspended/,/fokus pryc .*suspended zpet .*running/,/motor volnobeh true/,/motor razeni \d true.*true/,/povrch kol se lisi true/,/smyk roste true/,/prujezd doppler true prostor true zeslabeni true/,/stanice vyrovnane .*true .*true/,/prechod bez lupancu a der true/,/pauza tlumi true/,/neprebuzeno true .*true/,/chyba zvuku zadna/],
+ zvuk_mista:[/naraz podle sily true/,/v mezich ano/,/kroky povrch true beh hlasitejsi true/,/dopad true/,/cvrcci v noci true/,/voda u Klenice true true/,/hospoda sumi true true/,/vitr ve vysce true/,/ve ctyri true/,/vlak a vystraha true/,/houpacka vrze true/,/mic se odrazi true/,/kroky ve hre true/,/nastup a jizda true/,/blinkr \d+ true/,/v pauze true/,/chyba zvuku zadna/,/bez zvuku hra bezi/],
  kvalita:[/60fps .*vysoká/,/20fps .*nízká/,/klik Kvalita: střední/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};
 const chce=process.argv.slice(2),F=(chce.length?chce:Object.keys(T)).slice();let spatne=0;const t0=Date.now();
