@@ -173,32 +173,32 @@ function smerKrok(dt, X, Z) {
     a > 2.3
       ? 'Otoč se'
       : zs
-      ? zs[0]
-      : j == 0 || j == 1
-        ? 'Zastav v kruhu'
-        : j == 3
-          ? 'Projeď branou'
-          : j == 2
-            ? 'Než začne výstraha'
-            : ka?.[0] == 'Drift'
-              ? 'Vjeď na parkoviště'
-              : 'Vejdi do kruhu',
+        ? zs[0]
+        : j == 0 || j == 1
+          ? 'Zastav v kruhu'
+          : j == 3
+            ? 'Projeď branou'
+            : j == 2
+              ? 'Než začne výstraha'
+              : ka?.[0] == 'Drift'
+                ? 'Vjeď na parkoviště'
+                : 'Vejdi do kruhu',
   );
   txt(
     'smern',
     zs
       ? zs[1]
       : m_
-      ? [
-          'Doruč balík ' + f + ' z ' + m_.C.length,
-          m_.f ? 'Odvez je na hřiště' : 'Vyzvedni tři lidi',
-          'Přejeď koleje',
-          'Brána ' + f + ' z ' + m_.C.length,
-          '',
-        ][j]
-      : ka
-        ? ka[0]
-        : 'Cíl',
+        ? [
+            'Doruč balík ' + f + ' z ' + m_.C.length,
+            m_.f ? 'Odvez je na hřiště' : 'Vyzvedni tři lidi',
+            'Přejeď koleje',
+            'Brána ' + f + ' z ' + m_.C.length,
+            '',
+          ][j]
+        : ka
+          ? ka[0]
+          : 'Cíl',
   );
 }
 // vjezd nebo vstup do vyznačeného místa přepne režim sám; znovu až po odchodu

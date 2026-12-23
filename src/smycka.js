@@ -38,7 +38,12 @@ function ipUloz() {
   ip.y = h.let ? h.let.y : 0;
   ip.n = 1;
   for (const q of ip.L) {
-    const s = (q.ip_ ??= { p: new THREE.Vector3(), q: new THREE.Quaternion(), p1: new THREE.Vector3(), q1: new THREE.Quaternion() });
+    const s = (q.ip_ ??= {
+      p: new THREE.Vector3(),
+      q: new THREE.Quaternion(),
+      p1: new THREE.Vector3(),
+      q1: new THREE.Quaternion(),
+    });
     s.p.copy(q.position);
     s.q.copy(q.quaternion);
   }
