@@ -153,10 +153,11 @@ function stromy() {
       const q = Math.floor((x / D.W + 0.5) * 8) + ',' + Math.floor((z / D.H + 0.5) * 8);
       (bl[q] ??= { k: [], t: [], b: [] })[k].push(v);
     };
-  const je = [];
+  // stříbrný smrk před Radnicí (poloha z leteckého snímku)
+  const je = [[98.5, vyska(98.5, -13), -13, 2.1, 8.5, 2.1, 1, new THREE.Color().setHSL(0.4, 0.14, 0.27)]];
   D.stromy.forEach(([x, z, h, r, b], i) => {
     // asi každý osmý strom je smrk nebo túje
-    if (h > 4.5 && (i * 7919) % 97 < 12) {
+    if (h > 4.5 && (i * 7919) % 97 < 12 && Math.hypot(x - 112, z) > 75) {
       const t = (i * 31) % 5 < 2,
         w = t ? h * 0.13 + 0.25 : Math.min(r * 0.95, h * 0.24);
       je.push([x, vyska(x, z) - 0.05, z, w, h * (t ? 0.8 : 1), w, i, new THREE.Color().setHSL(t ? 0.26 : 0.31, 0.24, (t ? 0.24 : 0.2) + (i % 5) * 0.012)]);
@@ -201,7 +202,7 @@ function jehlicnany(L) {
       for (let i = 0; i < 900; i++) {
         const X = rnd() * w,
           Y = rnd() * h * 0.8,
-          l = 0.45 + rnd() * 0.55;
+          l = 0.62 + rnd() * 0.38;
         x.strokeStyle = `rgb(${(225 * l) | 0},${(245 * l) | 0},${(215 * l) | 0})`;
         x.lineWidth = 2 + rnd() * 2.5;
         for (const q of [-w, 0, w]) {
@@ -244,7 +245,7 @@ function jehlicnany(L) {
       }
     }
   }
-  const m = instan(geo(p, { uv: u, col: c, no: n }), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.35, side: 2, vertexColors: true, color: barva('#ffffff').multiplyScalar(1.7) }), L);
+  const m = instan(geo(p, { uv: u, col: c, no: n }), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.35, side: 2, vertexColors: true, color: barva('#ffffff').multiplyScalar(1.35) }), L);
   m.material.onBeforeCompile = q => (q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;'));
   m.frustumCulled = false;
   scene.add(m);
