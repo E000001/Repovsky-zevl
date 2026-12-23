@@ -513,6 +513,10 @@ function hraOvladani() {
     hraStart();
   };
   $('hkon').onclick = hraKonec;
+  $('hmen').onclick = () => {
+    if (!$('pan').hidden) panel(false);
+    pauzaDej(true);
+  };
   $('hlet').onclick = () => letat();
   $('pol').onclick = () => {
     $('ov').classList.remove('on');
@@ -561,13 +565,8 @@ function hraOvladani() {
       panel(false);
     } else ukol(+u);
   };
-  document
-    .querySelectorAll('#dot [data-n]')
-    .forEach(
-      b =>
-        (b.innerHTML = `<span class="au">${b.dataset.n.split('|')[0]}</span><span class="pe">${b.dataset.n.split('|')[1]}</span><span class="le">${b.dataset.n.split('|')[2]}</span>`),
-    );
   $('hst').onclick = () => {
+    if (!NAVRH) return;
     stav(!navrh);
     zprava(navrh ? 'Obec po úpravách' : 'Obec dnes');
   };
@@ -578,22 +577,6 @@ function hraOvladani() {
       if (e.detail) b.blur();
     }),
   );
-  document.querySelectorAll('#dot [data-k]').forEach(b => {
-    b.onpointerdown = e => {
-      b.setPointerCapture(e.pointerId);
-      const k = b.dataset.k;
-      if (!$('pan').hidden) return;
-      if (k == 'KeyE') akce();
-      else if (k == 'KeyG') gestaOtevri();
-      else if (k == 'KeyR') hra?.let ? (kl.Dolu = 1) : navrat();
-      else kl[k] = 1;
-    };
-    b.onpointerup = b.onpointercancel = () => {
-      delete kl[b.dataset.k];
-      if (b.dataset.k == 'KeyR') delete kl.Dolu;
-    };
-    b.oncontextmenu = e => e.preventDefault();
-  });
   addEventListener('keydown', e => {
     if (e.code == 'Escape' && pes && !hra) return chodit(false);
     if (!hra || e.repeat || e.ctrlKey || e.metaKey) return;

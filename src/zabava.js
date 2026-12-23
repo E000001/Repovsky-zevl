@@ -46,9 +46,10 @@ let zab = null,
   smyk,
   stamgasti = [];
 // popisek dotykového tlačítka mezerníku pěšky
+// popisek tlačítka pro skok: Skok, Střela, Foť
+let tlSk = 'Skok';
 const tlSkok = t => {
-  const e = document.querySelector('#dot [data-k=Space] .pe');
-  if (e) e.textContent = t;
+  tlSk = t;
 };
 const nah = (a, b) => a + Math.random() * (b - a),
   k2 = (x, z, a, b) => Math.hypot(x - a, z - b),
@@ -587,7 +588,7 @@ function kram() {
 }
 const RECI = [
   '„Zase kamiony přes náves, co?“',
-  '„Prý tu bude náměstí. No uvidíme.“',
+  '„Zas nám tu parkujou na chodníku.“',
   '„V neděli hrajeme doma.“',
   '„U Preymesseru se dá v neděli krásně driftovat.“',
   '„Auto nech stát, jo?“',

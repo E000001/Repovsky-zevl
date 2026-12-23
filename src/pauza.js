@@ -23,7 +23,11 @@ function pauzaPopis() {
   const o = uloz('okruh'),
     d = uloz('drift'),
     t = p => $('pauza').querySelector(`[data-p=${p}]`);
-  $('pzs').textContent = kc(hra.pen) + (o ? ', okruh ' + mmss(o) : '') + (d ? ', drift ' + d.toLocaleString('cs') + ' bodů' : '') + '. Postup se ukládá sám.';
+  $('pzs').textContent =
+    kc(hra.pen) +
+    (o ? ', okruh ' + mmss(o) : '') +
+    (d ? ', drift ' + d.toLocaleString('cs') + ' bodů' : '') +
+    '. Postup se ukládá sám.';
   t('zvuk').textContent = 'Zvuk: ' + (zvUr ? zvUr + ' ze 3' : 'vypnutý');
   t('kval').textContent = $('kval').textContent;
   t('nove').textContent = pauzaNove ? 'Opravdu smazat peníze a rekordy?' : 'Začít od nuly';
@@ -34,7 +38,8 @@ function pauzaInit() {
     if (!p || !hra) return;
     if (p != 'nove') pauzaNove = 0;
     if (p == 'dal') return pauzaDej(false);
-    if (p == 'ukoly') return pauzaDej(false), panel(true);
+    if (p == 'ukoly') return (pauzaDej(false), panel(true));
+    if (p == 'cesta') return (pauzaDej(false), navrat());
     if (p == 'konec') return hraKonec();
     if (p == 'zvuk') $('hzv').click();
     if (p == 'kval') $('kval').click();

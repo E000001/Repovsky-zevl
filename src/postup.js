@@ -43,7 +43,7 @@ function postupZmena(pred) {
     t = 'Nová úroveň: ' + UROVNE[c][1] + ', +' + kc(100 * c) + '. ';
     zv('cil');
   }
-  const n = Object.keys(ODEMK).filter(i => ODEMK[i] > pred && ODEMK[i] <= b);
+  const n = Object.keys(ODEMK).filter(i => nabizi(+i) && ODEMK[i] > pred && ODEMK[i] <= b);
   if (n.length) t += 'Nová zakázka: ' + n.map(i => '„' + UKOLY[i][0] + '“').join(', ') + '. ';
   return t;
 }
@@ -81,17 +81,21 @@ function napovedaKrok(dt, X, Z) {
   if (h.au) {
     h.jel = (h.jel || 0) + (Math.abs(h.v) > 3 ? dt : 0);
     if (h.jel > 4) napoveda('auto', m ? 'R tě vrátí na silnici, H zatroubí, B pustí rádio' : 'Zpět tě vrátí na silnici');
-    if (h.jel > 25 && Math.abs(h.v) > 15) napoveda('ruc', m ? 'Mezerník je ruční brzda, hodí se do ostrých zatáček' : 'Ruční pomůže v ostré zatáčce');
+    if (h.jel > 25 && Math.abs(h.v) > 15)
+      napoveda('ruc', m ? 'Mezerník je ruční brzda, hodí se do ostrých zatáček' : 'Ruční pomůže v ostré zatáčce');
   } else if (!h.akt) {
     h.sel = (h.sel || 0) + (h.v > 1 ? dt : 0);
-    if (h.sel > 2.5) napoveda('beh', m ? 'Shift běží, mezerník vyskočí. Tažením se rozhlížíš' : 'Čím dál koulí táhneš, tím rychleji běžíš');
+    if (h.sel > 2.5)
+      napoveda('beh', m ? 'Shift běží, mezerník vyskočí. Tažením se rozhlížíš' : 'Čím dál koulí táhneš, tím rychleji běžíš');
     if (h.sel > 14 && k2(X, Z, 118, 20) < 45) napoveda('lide', 'Zastav se u lidí, řeknou ti novinky');
   }
-  if (h.vol > 25 && !hotovoUkolu()) napoveda('ukol', (m ? 'Esc nebo tlačítko Úkoly' : 'Tlačítko Úkoly') + ': v Radnici shánějí řidiče na obědy');
+  if (h.vol > 25 && !hotovoUkolu())
+    napoveda('ukol', (m ? 'Esc nebo tlačítko Úkoly' : 'Tlačítko Úkoly') + ': v Radnici shánějí řidiče na obědy');
 }
 const hotovoUkolu = () => Object.keys(postup.hv).length;
 // ---- devět míst návrhu: kdo si místo prohlédne Dnes i v Návrhu, dostane razítko
 function mistaKrok(dt, X, Z) {
+  if (!NAVRH) return;
   const h = hra;
   if (!mistoZ.length)
     for (let i = 1; i < 10; i++) {
@@ -138,7 +142,17 @@ function mistaKrok(dt, X, Z) {
   if (n === p) {
     if (p !== 3 && h.zt <= 0 && !h.mise && !((h.mstP ??= {})[bl] > 1)) {
       h.mstP[bl] = (h.mstP[bl] || 0) + 1;
-      zprava('Místo ' + bl + ', ' + MISTA[bl][0] + '. ' + (mysl() ? 'Klávesa N' : 'Tlačítko nahoře') + ' ukáže ' + (navrh ? 'dnešek' : 'návrh'), 5);
+      zprava(
+        'Místo ' +
+          bl +
+          ', ' +
+          MISTA[bl][0] +
+          '. ' +
+          (mysl() ? 'Klávesa N' : 'Tlačítko nahoře') +
+          ' ukáže ' +
+          (navrh ? 'dnešek' : 'návrh'),
+        5,
+      );
     }
     return;
   }

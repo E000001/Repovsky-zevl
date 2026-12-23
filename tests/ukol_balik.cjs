@@ -1,10 +1,10 @@
 const PORT=20000+process.pid%30000,path_=require('path'),WEB=process.env.WEB||path_.join(__dirname,'../web'),VENDOR=path_.join(__dirname,'vendor')+'/',OUT=path_.join(__dirname,'out')+'/';
 const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),S=__dirname+'/',P=WEB+'/';
-(async()=>{const sv=http.createServer((q,r)=>{const f=P+(q.url=='/'?'index.html':q.url.slice(1));if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':f.endsWith('json')?'application/json':'image/jpeg');r.end(fs.readFileSync(f))}).listen(PORT);
+(async()=>{const sv=http.createServer((q,r)=>{const f=P+(q.url.split('?')[0]=='/'?'index.html':q.url.slice(1));if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':f.endsWith('json')?'application/json':'image/jpeg');r.end(fs.readFileSync(f))}).listen(PORT);
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:500,height:300}});
 p.on('console',m=>m.type()=='error'&&console.log('ERR',m.text()));p.on('pageerror',e=>console.log('PE',e.message,e.stack.slice(0,300)));
 await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(VENDOR+r.request().url().split('0.147.0/')[1])}));
-await p.goto('http://localhost:'+PORT+'/');await p.waitForFunction(()=>window.sim,null,{timeout:60000});
+await p.goto('http://localhost:'+PORT+'/?uvod');await p.waitForFunction(()=>window.sim,null,{timeout:60000});
 console.log(await p.evaluate(()=>{sim.adapt=false;sim.hraStart();const g=sim.graf,o=['uzly '+g.N.length+' propojeno '+g.ok.filter(x=>x).length];
  const V=r=>[Math.cos(r),-Math.sin(r)],U=a=>Math.atan2(Math.sin(a),Math.cos(a));
  for(const i of[0]){sim.ukol(i);const h=sim.hra,m=h.mise,k=sim.kl;let t=0,mx=0,sek=0,rr=0,sr=1e9;const L=m.L,cas=m.cas;

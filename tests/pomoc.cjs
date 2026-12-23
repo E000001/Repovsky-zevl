@@ -7,7 +7,7 @@ const sv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=WEB+(u=='/'?'in
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}),c=await b.newContext(o.mob?{viewport:{width:o.w||390,height:o.h||844},hasTouch:true,isMobile:true}:{viewport:{width:o.w||1000,height:o.h||640}}),p=await c.newPage();
 p.on('console',m=>m.type()=='error'&&console.log('ERR',m.text()));p.on('pageerror',e=>console.log('PE',e.message,(e.stack||'').slice(0,300)));
 await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(V+r.request().url().split('0.147.0/')[1])}));
-const nacti=async()=>{await p.goto('http://localhost:'+PORT+'/');await p.waitForFunction(()=>window.sim,null,{timeout:60000});await p.evaluate(()=>{sim.adapt=false;
+const nacti=async()=>{await p.goto('http://localhost:'+PORT+(o.adresa||'/?uvod'));await p.waitForFunction(()=>window.sim,null,{timeout:60000});await p.evaluate(()=>{sim.adapt=false;
  const $=i=>document.getElementById(i),U=a=>Math.atan2(Math.sin(a),Math.cos(a));window.$_=$;window.T0=0;window.dal=()=>sim.hra&&$('pan').hidden;
  const kr=d=>{sim.hraKrok(d);sim.krok(d,window.T0+=d)};
  window.pust=()=>{for(const k in sim.kl)delete sim.kl[k]};

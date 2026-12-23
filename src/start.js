@@ -23,6 +23,7 @@ async function prvniObraz() {
 async function start() {
   THREE.ColorManagement.legacyMode = false;
   ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: kvStart() % 3 > 0, powerPreference: 'high-performance' });
+  document.body.classList.toggle('navrh', NAVRH);
   ren.setPixelRatio(Math.min(devicePixelRatio, mobil ? 1.5 : 2));
   // kontrola chyb shaderů nutí ovladač překládat jeden po druhém, nech ji jen pro testy
   ren.debug.checkShaderErrors = !!navigator.webdriver && !/rychle/.test(location.search);
@@ -92,7 +93,15 @@ async function start() {
   cas(15);
   pohled(1, true);
   stav(true);
+  // co do dnešní obce nepatří, zmizí hned, ne postupně před očima
+  skupKrok(9);
   await shadery(95, 99);
+  // rovnou do volné procházky, bez nabídky
+  if (!UVOD) {
+    hraStart();
+    panel(false);
+    zprava(mysl() ? 'WASD nebo koule vpravo dole, tažením se rozhlížíš' : 'Levou koulí chodíš, tažením se rozhlížíš', 5);
+  }
   $('nac').remove();
   document.body.classList.remove('nacita');
   requestAnimationFrame(snimek);
@@ -155,7 +164,7 @@ async function start() {
     plotU,
     postava,
     gesto,
-    dru,
+    kos,
     kouleKrok,
     poza,
     krokFaze,

@@ -380,7 +380,7 @@ const HL_AUTO = ['Pomalu, jo?', 'Tady se chodí!', 'Hele, přechod!', 'Uf, to by
     'Tady dřív byl jen asfalt.',
     'Děti tu můžou běhat a já nemusím mít oči všude.',
   ],
-  HL_DNES = ['Samej asfalt, viď.', 'Kudy se tu má přecházet?', 'Prý tu bude náměstí. No uvidíme.'];
+  HL_DNES = ['Samej asfalt, viď.', 'Kudy se tu má přecházet?', 'Zas nám tu parkujou na chodníku.'];
 let hlN = 0;
 // co kdo prohodí při setkání: podle místa, hodiny a stavu návsi
 function hlaska(p) {

@@ -4,13 +4,13 @@ const PORT=20000+process.pid%30000,path_=require('path'),WEB=process.env.WEB||pa
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),P=WEB+'/';
 const CAST=process.env.CAST||'auto',AUTO=CAST=='auto'; // zvuk_mista.cjs pustí druhou polovinu
 const WAV=process.env.WAV; // WAV=1 uloží scény do tests/out/zvuk_*.wav k poslechu
-(async()=>{const sv=http.createServer((q,r)=>{const f=P+(q.url=='/'?'index.html':q.url.slice(1));if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':f.endsWith('json')?'application/json':'image/jpeg');r.end(fs.readFileSync(f))}).listen(PORT);
+(async()=>{const sv=http.createServer((q,r)=>{const f=P+(q.url.split('?')[0]=='/'?'index.html':q.url.slice(1));if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':f.endsWith('json')?'application/json':'image/jpeg');r.end(fs.readFileSync(f))}).listen(PORT);
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const stranka=async pred=>{const p=await b.newPage({viewport:{width:900,height:560}});
  p.on('console',m=>/error|warning/.test(m.type())&&/zvuk|audio/i.test(m.text())?console.log('ERR',m.text()):m.type()=='error'&&console.log('ERR',m.text()));p.on('pageerror',e=>console.log('PE',e.message));
  await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(VENDOR+r.request().url().split('0.147.0/')[1])}));
  if(pred)await p.addInitScript(pred);
- await p.goto('http://localhost:'+PORT+'/');await p.waitForFunction(()=>window.sim,null,{timeout:60000});return p};
+ await p.goto('http://localhost:'+PORT+'/?uvod');await p.waitForFunction(()=>window.sim,null,{timeout:60000});return p};
 const p=await stranka(()=>{window.kontextu=0;const A=window.AudioContext;window.AudioContext=class extends A{constructor(o){super(o);window.kontextu++}}});
 
 // ---- živě: zvuk vznikne až kliknutím, hlasitost, ztráta fokusu
@@ -20,7 +20,7 @@ await p.click('#hbtn');await p.waitForFunction(()=>sim.zvukApi.z?.ctx.state=='ru
 console.log('po kliku kontextu',await p.evaluate(()=>kontextu));
 await p.click('#pu [data-u=v]');
 const hz=()=>p.evaluate(()=>[document.getElementById('hzv').textContent,document.getElementById('hzv').getAttribute('aria-pressed'),sim.zvukApi.z.ctx.state].join(' '));
-const kl=[];for(let i=0;i<4;i++){await p.click('#hzv');await p.waitForTimeout(500);kl.push(await hz())}console.log('hlasitost',kl.join(', '));
+const kl=[];for(let i=0;i<4;i++){await p.evaluate(()=>document.getElementById('hzv').click());await p.waitForTimeout(500);kl.push(await hz())}console.log('hlasitost',kl.join(', '));
 await p.evaluate(()=>dispatchEvent(new Event('blur')));await p.waitForTimeout(500);const f1=await hz();await p.evaluate(()=>dispatchEvent(new Event('focus')));await p.waitForTimeout(500);console.log('po navratu ceka pauza',await hz());await p.click('#pauza [data-p=dal]');await p.waitForTimeout(500);console.log('fokus pryc',f1,'zpet',await hz());}
 
 // ---- měření

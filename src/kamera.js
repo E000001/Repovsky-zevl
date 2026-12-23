@@ -30,7 +30,7 @@ function popis() {
   document.querySelectorAll('#mista button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == misto));
 }
 function stav(n) {
-  navrh = n;
+  n = navrh = n && NAVRH;
   stZn = 6;
   trX = 1e9;
   txt('hst', n ? 'Návrh' : 'Dnes');

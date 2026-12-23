@@ -12,4 +12,4 @@ console.log(await p.evaluate(()=>{const o=[],h=sim.hra;sim.cas(15);$_('cas').val
  let min=9;kAutu();const c=sim.lide.find(q=>q.volny&&q.wx<1e8&&q.kam=='naves');h.x=c.wx-14;h.z=c.wz;h.r=0;h.vx=9;h.vz=0;sim.kl.KeyW=1;st(2,()=>{const[e,s]=[Math.cos(h.r),-Math.sin(h.r)];for(const q of sim.lide){if(q.wx>1e8)continue;const dx=q.wx-h.x,dz=q.wz-h.z,A=Math.abs(dx*e+dz*s),B=Math.abs(dx*s-dz*e);if(A<2.2)min=Math.min(min,B)}});pust();o.push('nejbliz k autu '+min.toFixed(2)+' '+(min>.8));return o.join('\n')}));
 await p.evaluate(()=>{const h=sim.hra;stuj();sim.akce();h.px=112;h.pz=26;h.cr=h.pr=.25;h.co=0;st(3)});await sn('obyv_naves');
 await p.evaluate(()=>{const h=sim.hra;sim.cas(19);$_('cas').value=19;for(const l of sim.lide)l.cek=.1;st(90);h.px=102;h.pz=-24;h.cr=h.pr=2.2;st(1)});await sn('obyv_radnice');
-});
+},{adresa:'/?uvod&navrh'});

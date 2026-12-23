@@ -49,7 +49,10 @@ const MISTA = {
     0.2,
   ],
 };
-let navrh = true,
+// Návrh úprav je zatím vypnutý: hra ukazuje jen dnešní obec. Zapne ho ?navrh v adrese; ?uvod nechá úvodní pohled shora.
+const NAVRH = /[?&]navrh/.test(location.search),
+  UVOD = /[?&]uvod/.test(location.search);
+let navrh = NAVRH,
   provoz = true,
   misto = 1,
   pes = false,

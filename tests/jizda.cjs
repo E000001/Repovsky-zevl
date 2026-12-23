@@ -1,11 +1,11 @@
 const PORT=20000+process.pid%30000,path_=require('path'),WEB=process.env.WEB||path_.join(__dirname,'../web'),VENDOR=path_.join(__dirname,'vendor')+'/',OUT=path_.join(__dirname,'out')+'/';
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),P=WEB+'/',S=OUT;
-(async()=>{const sv=http.createServer((q,r)=>{const f=P+(q.url=='/'?'index.html':q.url.slice(1));if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':f.endsWith('json')?'application/json':'image/jpeg');r.end(fs.readFileSync(f))}).listen(PORT);
+(async()=>{const sv=http.createServer((q,r)=>{const f=P+(q.url.split('?')[0]=='/'?'index.html':q.url.slice(1));if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':f.endsWith('json')?'application/json':'image/jpeg');r.end(fs.readFileSync(f))}).listen(PORT);
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const mob=process.argv[2]=='m',p=await b.newPage({viewport:{width:640,height:400}});
 p.on('console',m=>m.type()=='error'&&console.log('ERR',m.text()));p.on('pageerror',e=>console.log('PE',e.message));
 await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(VENDOR+r.request().url().split('0.147.0/')[1])}));
-await p.goto('http://localhost:'+PORT+'/');await p.waitForFunction(()=>window.sim,null,{timeout:60000});await p.evaluate(()=>{sim.adapt=false});await p.waitForTimeout(+process.env.CEKEJ||300);
+await p.goto('http://localhost:'+PORT+'/?uvod');await p.waitForFunction(()=>window.sim,null,{timeout:60000});await p.evaluate(()=>{sim.adapt=false});await p.waitForTimeout(+process.env.CEKEJ||300);
 
 // jízda ve světě: náhodné řízení nikdy neskončí v překážce ani pod zemí a auto se vždy dostane pryč; odsunutí zaparkovaného auta, gamepad, trackball, kamera
 await p.evaluate(()=>{window.requestAnimationFrame=()=>0;window.st=n=>{for(let i=0;i<n*20;i++){sim.hraKrok(.05);sim.krok(.05,i*.05)}};sim.hraStart();document.querySelector('#pu [data-u=v]').click();sim.akce();let s=11;window.R=()=>(s=s*16807%2147483647)/2147483647;window.cl=()=>{for(const k in sim.kl)delete sim.kl[k]};window.po=(o)=>Object.assign(sim.hra,{vx:0,vz:0,w:0,st:0,rg:1,avys:null,uv:0},o)});

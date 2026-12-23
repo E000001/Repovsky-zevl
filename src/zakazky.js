@@ -11,7 +11,9 @@ UKOLY.push(
 const ODEMK = { 5: 0, 6: 2, 7: 4, 8: 6, 9: 8, 10: 11 },
   // v tomhle pořadí hra nabízí další krok
   PRIBEH = [5, 0, 6, 1, 7, 8, 9, 10, 3, 2, 4];
-const dalsiCil = () => PRIBEH.find(i => !(postup.hv[i] > 0) && (ODEMK[i] || 0) <= povest()),
+// focení porovnává dnešek s návrhem, bez návrhu nemá smysl
+const nabizi = i => NAVRH || i != 8;
+const dalsiCil = () => PRIBEH.find(i => nabizi(i) && !(postup.hv[i] > 0) && (ODEMK[i] || 0) <= povest()),
   zamceno = i => (ODEMK[i] || 0) > povest();
 let zakA = null,
   rekv = null;
@@ -469,7 +471,9 @@ const ZAK = {
       if (m.n >= 5)
         return navrh
           ? 'Pytel je plný, koše jsou podél stezky'
-          : 'Pytel je plný. Dnes je tu jediný koš, návrh jich má víc (' + (mysl() ? 'N' : 'tlačítko Dnes') + ')';
+          : !NAVRH
+            ? 'Pytel je plný, vysyp ho do koše'
+            : 'Pytel je plný. Dnes je tu jediný koš, návrh jich má víc (' + (mysl() ? 'N' : 'tlačítko Dnes') + ')';
     },
     krok(dt, X, Z, m) {
       const h = hra,
@@ -729,7 +733,9 @@ const ZAK = {
         zprava(
           navrh
             ? 'Pod lampami je vidět na každý krok. Dnes je tu tma, zkus N.'
-            : 'Tma, přechod není vidět. Návrh sem dává lampy, zkus N.',
+            : !NAVRH
+              ? 'Tma, přechod skoro není vidět. Jde se dál.'
+              : 'Tma, přechod není vidět. Návrh sem dává lampy, zkus N.',
           6,
         );
       else zprava(b[3], 5);
@@ -747,7 +753,7 @@ const ZAK = {
       $('cas').value = m.byl;
       cas(m.byl);
     },
-    dal: 'Návrh jde k projednání a lidé v něm poznávají místa, kde jsi pomáhal. Díky!',
+    dal: 'Lidé v obci už vědí, na koho je spoleh. Díky!',
   },
 };
 const TAXI = {
@@ -764,7 +770,7 @@ const TAXI = {
     ['na hřiště', -50, 300, 'Cesta na hřiště'],
     ['k řece', 183, -113, 'Nábřeží'],
   ],
-  D: ['„Fofr, ujede mi vlak!“', '„Opatrně, vezu dort.“', '„Ukaž mi, jak se to tu změní.“ (N)'],
+  D: ['„Fofr, ujede mi vlak!“', '„Opatrně, vezu dort.“', '„Ukaž mi, jak to tu dneska vypadá.“'],
   bod(i) {
     return graf.N[uzel(this.M[i][1], this.M[i][2])];
   },
@@ -949,9 +955,9 @@ function ukolySeznam() {
         zam ? `Odemkne se při pověsti ${ODEMK[i]}, máš ${b}.` : UKOLY[i][1]
       }${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}${i == 9 && postup.rek.taxi ? ' Rekord: ' + postup.rek.taxi + ' jízd.' : ''}</span></button>`;
     };
-  const P = [5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4];
+  const P = [5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4].filter(nabizi);
   return (
-    `<p class="nt">${postupRadek()}. Razítka míst ${razitka()} z 9.</p>` +
+    `<p class="nt">${postupRadek()}${NAVRH ? `. Razítka míst ${razitka()} z 9` : ''}.</p>` +
     (d !== undefined ? radek(d, ' class="zn dl"', hotovoUkolu() ? 'Další krok: ' : 'Začni tady: ') : '') +
     P.filter(i => i !== d && !zamceno(i))
       .map(i => radek(i))
@@ -964,7 +970,7 @@ function ukolySeznam() {
 }
 function mapaSvet(x, na, te, w) {
   // nenavštívená místa návrhu jako malá čísla
-  if (hra.mise) return;
+  if (hra.mise || !NAVRH) return;
   for (let i = 1; i < 10; i++) {
     if (postup.mista[i] === 3) continue;
     const q = na(...D.mista[i]);

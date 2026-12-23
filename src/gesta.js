@@ -18,13 +18,7 @@ const GESTA = [
     tanec: ['Jo! Ukaž, co umíš!', 'Tohle jsem netancoval od plesu hasičů.', 'Kde hraje muzika?'],
     cau: ['Tak zatím!', 'Měj se!', 'Ahoj, pozdravuj doma.'],
   },
-  RUNDA = [
-    '„Na Řepov!“',
-    '„Příští platím já. Možná.“',
-    '„Hele, ty lavičky na návsi, to by šlo.“',
-    '„Pěna jak má bejt.“',
-    '„Dobře, žes mávnul.“',
-  ];
+  RUNDA = ['„Na Řepov!“', '„Příští platím já. Možná.“', '„Hele, a zítra zase?“', '„Pěna jak má bejt.“', '„Dobře, žes mávnul.“'];
 // drobečky, po kterých jde za hráčem ten, koho pozval: kudy prošel hráč, projde i on
 let drobky = [];
 const gestaOtevri = o => {

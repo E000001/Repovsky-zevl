@@ -71,7 +71,7 @@ function hraHud(dt = 0, X = 0, Z = 0) {
                 (z > 950 ? (z / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(z / 10) * 10 + ' m')
               : h.prom > 0.05
                 ? PROM()
-                : 'Volně po obci',
+                : '',
   );
   txt('hcas', m ? (m.cas ? mmss(m.cas - m.t) : mmss(m.t)) : '');
   $('hcas').classList.toggle('malo', !!m?.cas && m.cas - m.t < 10);

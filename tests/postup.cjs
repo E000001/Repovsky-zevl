@@ -7,4 +7,4 @@ console.log(await p.evaluate(()=>{const o=[],h=sim.hra,Z=[];volne();let z='';h.p
  o.push('zamceno pes '+(sim.ukol(6),!h.mise));sim.postup.hv[5]=3;sim.ukol(6);o.push('odemceno '+(h.mise?.i===6));
  sim.napij(.4);st(.2);o.push('opily '+!!h.mise+' '+$_('pt').textContent);$_('pan').hidden=true;sim.ukol(5);o.push('opily zacne '+!!h.mise);sim.postup.uloz();return o.join('\n')}));
 await nacti();console.log(await p.evaluate(()=>{sim.hraStart();return 'ulozeno '+(sim.postup.hv[5]===3&&sim.postup.mista[1]===3)+' '+sim.povest()}));await sn('postup_nabidka');
-});
+},{adresa:'/?uvod&navrh'});
