@@ -53,7 +53,7 @@ function reka() {
         ];
       if (a) {
         p.push(a[0], a[1], a[2], c[0], c[1], c[2], a[3], a[4], a[5], a[3], a[4], a[5], c[0], c[1], c[2], c[3], c[4], c[5]);
-        u.push(q / 4, 0, s / 4, 0, q / 4, w / 4, q / 4, w / 4, s / 4, 0, s / 4, w / 4);
+        u.push(q / 7, 0, s / 7, 0, q / 7, w / 3, q / 7, w / 3, s / 7, 0, s / 7, w / 3); // vlnky protažené po proudu
       }
       a = c;
       q = s;
@@ -65,12 +65,12 @@ function reka() {
   const m = new THREE.Mesh(
     g,
     new THREE.MeshStandardMaterial({
-      color: barva('#39443a'),
-      roughness: 0.1,
-      metalness: 0.3,
+      color: barva('#3d4632'),
+      roughness: 0.16,
+      metalness: 0,
       normalMap: vlnky,
-      normalScale: new THREE.Vector2(0.22, 0.22),
-      envMapIntensity: 1.3,
+      normalScale: new THREE.Vector2(0.1, 0.16),
+      envMapIntensity: 0.5,
       side: 2,
     }),
   );

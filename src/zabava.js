@@ -158,7 +158,8 @@ function zabavaInit() {
   {
     const q = { p: [], c: [] },
       I = new THREE.Matrix4();
-    dil(q, 'v', '#e0b03a', 0, 0.35, 0, 1.5, 0.08, 1.5, I);
+    dil(q, 'v', '#a87a2c', 0, 0.35, 0, 1.5, 0.08, 1.5, I);
+    dil(q, 'v', '#3f7a78', 0, 0.33, 0, 1.54, 0.06, 1.54, I);
     dil(q, 'v', '#3a4348', 0, 0.6, 0, 0.07, 1.1, 0.07, I);
     dil(q, 'v', '#c30f71', 0, 1.1, 0, 0.4, 0.06, 0.4, I);
     for (let i = 0; i < 4; i++) {
@@ -417,35 +418,10 @@ function zabavaInit() {
   );
   m.castShadow = m.receiveShadow = true;
   zab.add(m);
-  const mt = b =>
-    platno(256, 128, (x, w, h) => {
-      x.fillStyle = b ? '#d2682a' : '#f4f4f0';
-      x.fillRect(0, 0, w, h);
-      x.strokeStyle = x.fillStyle = '#1c1c1c';
-      x.lineWidth = 4;
-      if (b) {
-        x.beginPath();
-        x.moveTo(0, h / 2);
-        x.lineTo(w, h / 2);
-        for (const k of [0, 0.25, 0.5, 0.75]) {
-          x.moveTo(w * k, 0);
-          x.lineTo(w * k, h);
-        }
-        x.stroke();
-      } else
-        for (let i = 0; i < 10; i++) {
-          x.beginPath();
-          x.arc((i % 5) * 52 + (i > 4 ? 40 : 14), i > 4 ? 92 : 36, 12, 0, 7);
-          x.fill();
-        }
-    });
   koule_ = [0, 1].map(b => {
-    const q = new THREE.Mesh(
-      new THREE.SphereGeometry(b ? 0.12 : 0.11, 24, 16),
-      new THREE.MeshStandardMaterial({ map: mt(b), roughness: 0.7 }),
-    );
-    q.castShadow = true;
+    const q = vec(b ? 'micBasket' : 'micFotbal');
     zab.add(q);
+    zblizka.push([q, ...(b ? KU.c : HR.c), 70]);
     return q;
   });
   hraci = [0, 1, 2, 3, 4, 5, 6].map(i => {
@@ -1306,6 +1282,7 @@ let kourT = 0;
 function zabavaKrok(dt, X, Z) {
   const h = hra;
   if (!zab || dt <= 0) return;
+  popelniceKrok(dt, X, Z);
   const a = h.akt;
   if (h.kam && k2(X, Z, ...h.kam) < (h.au ? 6 : 2)) {
     h.kam = h.cil = h.nav = null;

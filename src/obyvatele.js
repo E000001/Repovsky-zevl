@@ -530,7 +530,7 @@ function lideKrok(dt, ted) {
     p.wx = ok ? x : 1e9;
     p.wz = ok ? z : 1e9;
     O3.rotation.set(0, sm, 0, 'YXZ');
-    O3.scale.setScalar(ok ? p.h : 0);
+    O3.scale.setScalar(ok && !(h && cloni(x, z, X, Z)) ? p.h : 0);
     O3.position.set(x, y, z);
     O3.updateMatrix();
     m.setMatrixAt(k, O3.matrix);
@@ -543,6 +543,18 @@ function lideKrok(dt, ted) {
   });
   for (const q of davy) q.instanceMatrix.needsUpdate = q.iA.needsUpdate = true;
   krouzky.instanceMatrix.needsUpdate = true;
+}
+// člověk mezi kamerou a hráčem, nebo těsně u kamery, by zakryl výhled
+function cloni(x, z, X, Z) {
+  const a = cam.position.x,
+    b = cam.position.z,
+    u = X - a,
+    v = Z - b,
+    l = u * u + v * v;
+  if (hra.let || l > 90) return false;
+  if ((x - a) ** 2 + (z - b) ** 2 < 0.6) return true;
+  const t = ((x - a) * u + (z - b) * v) / (l || 1);
+  return t > 0 && t < 0.82 && Math.abs((x - a) * v - (z - b) * u) / Math.sqrt(l || 1) < 0.42;
 }
 // čas ve hře pomalu běží, aby se lidé i světlo měnili
 let casT = 0;

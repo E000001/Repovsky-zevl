@@ -693,6 +693,7 @@ function naves() {
       dil(o, 'k', '#6e3b2b', 0, 0, 0, 10, 0.1, 5.4, R);
       for (let i = 0; i < 14; i++) dil(o, 'k', '#4e2f20', -4.7 + i * 0.72, -0.1, 0, 0.08, 0.12, 5.3, R);
     }
+    const piva = [];
     const stul = (a, b, s) => {
       d('k', '#8a5a33', a, 0.78, b, 1.8, 0.06, 0.75);
       for (const e of [-1, 1]) {
@@ -700,8 +701,7 @@ function naves() {
         d('k', '#3a2a20', a + e * 0.75, 0.38, b, 0.07, 0.76, 1.2);
       }
       for (let i = 0; i < s; i++) {
-        d('v', '#dda32c', a - 0.5 + i * 0.5, 0.9, b + (i % 2 ? 0.12 : -0.12), 0.042, 0.17, 0.042);
-        d('v', '#fbf7ea', a - 0.5 + i * 0.5, 1, b + (i % 2 ? 0.12 : -0.12), 0.044, 0.045, 0.044);
+        piva.push(new THREE.Matrix4().makeRotationY(i * 2.1).setPosition(a - 0.5 + i * 0.5, 0.81, b + (i % 2 ? 0.12 : -0.12)).premultiply(B));
       }
     };
     stul(-3, 0.6, 3);
@@ -743,8 +743,14 @@ function naves() {
       q.castShadow = true;
       G_.add(q);
       dil(o, 'v', '#8a5a33', 0, 0.75, 0, 0.55, 0.05, 0.55, M);
-      dil(o, 'v', '#dda32c', 0.15, 0.86, 0.1, 0.042, 0.17, 0.042, M);
+      piva.push(new THREE.Matrix4().makeTranslation(0.15, 0.775, 0.1).premultiply(M));
     }
+    const sklo = new THREE.InstancedMesh(vecG('pullitr'), vecM(), piva.length);
+    // materiál sdílí s popelnicemi, které mají barvu kusu; bez ní by three.js kreslilo černě
+    piva.forEach((m, i) => (sklo.setMatrixAt(i, m), sklo.setColorAt(i, barva('#ffffff'))));
+    sklo.frustumCulled = false;
+    G_.add(sklo);
+    zblizka.push([sklo, 97, -33, 45]);
   }
   const m = new THREE.Mesh(
     geo(o.p, { col: o.c, no: o.no }),

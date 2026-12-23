@@ -58,7 +58,7 @@ function zapisRekord(k, v) {
     n = v > (postup.rek[k] || 0);
   if (n) postup.rek[k] = v;
   const t = postupZmena(p);
-  return (n ? ' Nový rekord!' : ' Rekord ' + postup.rek[k] + '.') + (t ? ' ' + t : '');
+  return (n ? ' Nový rekord!' : postup.rek[k] ? ' Rekord ' + postup.rek[k] + '.' : '') + (t ? ' ' + t : '');
 }
 // ---- nápovědy ve správnou chvíli, každá jen jednou
 function napoveda(k, t, s = 6) {

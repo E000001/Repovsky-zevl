@@ -1,5 +1,58 @@
 // ---------- stojící auta, lampy, popelnice, přechod ----------
-let parkuje = [];
+// drobnosti s mnoha trojúhelníky, kreslí se jen zblízka: [síť, x, z, dosah]
+const zblizka = [];
+let parkuje = [],
+  popel = null;
+// popelnice u vrat: zdálky krabice, nejbližší šestice s koly a madlem; čelem k ulici
+function popelnice_() {
+  const L = [],
+    C = ['#4a5156', '#3d6b45', '#4a5156', '#7a5a3c'];
+  D.brany.forEach(([x, z], i) => {
+    if (i % 3) return;
+    let m = 1e9,
+      r = 0;
+    for (const l of D.ulice)
+      for (let k = 0; k < l.length; k += 2) {
+        const d = (l[k] - x) ** 2 + (l[k + 1] - z) ** 2;
+        if (d < m) [m, r] = [d, Math.atan2(l[k] - x, l[k + 1] - z)];
+      }
+    L.push([new THREE.Matrix4().makeRotationY(r).setPosition(x, vyska(x, z), z), barva(C[i % 4]), x, z]);
+  });
+  const g = new THREE.BoxGeometry(0.56, 1.02, 0.7).translate(0, 0.54, 0),
+    dal = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.7 }), L.length),
+    bliz = new THREE.InstancedMesh(vecG('popelnice', '#ffffff'), vecM(), 6);
+  L.forEach((q, i) => dal.setColorAt(i, q[1]));
+  for (let i = 0; i < 6; i++) bliz.setColorAt(i, L[0][1]);
+  for (const m of [dal, bliz]) {
+    m.frustumCulled = false;
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+  }
+  popel = { L, dal, bliz, t: 0, klic: '' };
+  popelniceKrok(0, 118, 20);
+}
+function popelniceKrok(dt, x, z) {
+  const p = popel;
+  if (!p || (p.t -= dt) > 0) return;
+  p.t = 0.4;
+  for (const [m, a, b, d] of zblizka) m.visible = k2(a, b, x, z) < d;
+  const N = p.L.map((q, i) => [(q[2] - x) ** 2 + (q[3] - z) ** 2, i])
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, 6)
+      .filter(q => q[0] < 1600),
+    klic = N.map(q => q[1]).join() + '.';
+  if (klic === p.klic) return;
+  p.klic = klic;
+  const o = new THREE.Matrix4().makeScale(0, 0, 0);
+  p.L.forEach((q, i) => p.dal.setMatrixAt(i, N.some(n => n[1] === i) ? o : q[0]));
+  N.forEach((n, i) => {
+    p.bliz.setMatrixAt(i, p.L[n[1]][0]);
+    p.bliz.setColorAt(i, p.L[n[1]][1]);
+  });
+  p.bliz.count = N.length;
+  p.bliz.visible = N.length > 0;
+  p.dal.instanceMatrix.needsUpdate = p.bliz.instanceMatrix.needsUpdate = p.bliz.instanceColor.needsUpdate = true;
+}
 function mobiliar() {
   const o = { p: [], c: [] },
     oD = { p: [], c: [] },
@@ -8,14 +61,7 @@ function mobiliar() {
     o0 = o;
   let R = 77;
   const r = () => (R = (R * 16807) % 2147483647) / 2147483647;
-  D.brany.forEach(([x, z], i) => {
-    if (i % 3 == 0) {
-      const y = vyska(x, z),
-        b = ['#2c3134', '#2c3134', '#2f4a36', '#6a4a34'][i % 4];
-      dil(o, 'k', b, x, y + 0.52, z, 0.5, 0.95, 0.52, I);
-      dil(o, 'k', b, x, y + 1.03, z, 0.56, 0.09, 0.6, I);
-    }
-  });
+  popelnice_();
   const vol = (x, z, l) => {
       for (let a = -l; a <= l; a += 0.6) if (!volno(x[0] + x[2] * a, x[1] + x[3] * a)) return false;
       return true;
