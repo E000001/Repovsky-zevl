@@ -44,6 +44,7 @@ function vratit(q) {
   auta.push(q);
 }
 
+const NASTUP_ = { kamion: 'Kamion. Brzdí pomalu.', bus: 'Autobus. Brzdí pomalu.', traktor: 'Traktor. Nespěchá.' };
 function nastup(q) {
   const h = hra,
     i = auta.indexOf(q);
@@ -63,8 +64,8 @@ function nastup(q) {
   zprava(
     q.userData.moje
       ? 'Tvoje auto'
-      : q.userData.l > 6
-        ? 'Kamion. Brzdí pomalu.'
+      : q.druh_ in NASTUP_
+        ? NASTUP_[q.druh_]
         : q.userData.park
           ? 'Půjčené auto'
           : 'Půjčené auto. Řidič počká.',
