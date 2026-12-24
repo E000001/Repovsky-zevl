@@ -136,6 +136,7 @@ async function start() {
     plynule,
     snimek,
     hraFyz,
+    lampyApi,
     krokNuluj: () => (akum = 0),
     get zel() {
       return [zelT, zelF];

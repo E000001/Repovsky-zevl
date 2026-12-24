@@ -66,6 +66,10 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Hra je objekt pro `haHraStart`: `krok` (pevný krok), `kresli` (snímek), `kamera`, `klavesa`, `rada`, `konec`; běží jen s misí a skončí přes `hotovo`. Tlačítka kreslí `haTlac`, odezvu `haHlas`. Zakázku zapíše `haZakazka`, dítěti dá místo práce exkurzi.
 - Přilbu a vestu dělá postava sama: doplněk hlavy 5 v `avNaHlavu` a barva `'vesta#rrggbb'` v `oblec`.
 - Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 181, je odhad.
+## Noc (`src/lampy.js`)
+- Lampy nejsou světla three.js. `lampyMapa()` spočítá jednu malou texturu (2 m na bod: síla, výška země, směr k lampě) a doplněk v `lights_fragment_end` podle ní přisvítí každý povrch, který světlo bere, i postavy a auta. Ve dne a uvnitř budov je `lmp.x` nula. Nová lampa: `lampaPridej(hlavice, kdy)`.
+- `lampySviti(h)` rozsvítí mezi 20.42 a 21.00, zhasíná mezi 4.30 a 4.48. Záře hlavic je jedna síť bodů, světlomety provozu jedna síť pruhů na silnici (`kuzely`, nejvýš 10 nejbližších aut); skutečné světlo má jen auto hráče.
+- Lampy na sloupech s dráty podél hlavních silnic a tři na okraji návsi jsou odhad polohy. Hlídá `node tests/run.mjs lampy`.
 ## Vlastní postava (`src/avatar.js`)
 
 - Dětské oblečení je v `deti.js`: sedm střihů (`o` ve vzhledu, jen typy 10 a 11) vznikne rozříznutím sítě těla, bez dalších dat a bez kreslení navíc. `detOblec(postava(...), o)` převlékne i děti v obci. Látky 11 až 14 v materiálu postavy: holá kůže, proužky, vršek bez textury, druhá barva rukávů.

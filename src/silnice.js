@@ -144,7 +144,7 @@ function silnice() {
 }
 const OSM = new THREE.CylinderGeometry(0.8, 1, 1, 7).toNonIndexed();
 // dřevěné a betonové sloupy s prověšenými dráty; tělesa jdou do společné sítě mobiliáře
-function sloupy(o) {
+function sloupy(o, lam) {
   const dr = [], vse = [],
     osy = D.ulice.flatMap((l, i) => krokem(l, 2).map(q => [q[0], q[1], i ? 10.5 : 16])),
     drat = (a, b, pv) => {
@@ -163,6 +163,14 @@ function sloupy(o) {
         return new THREE.Vector3(0, u ? 7.66 : 7.94, u).applyMatrix4(M);
       });
     },
+    // výložník s lampou na sloupu, míří na bod X, Z; kde už lampa svítí, další není
+    vyl = (x, z, X, Z, od) => {
+      if (lam.some(q => Math.hypot(q[0].x - x, q[0].z - z) < od)) return;
+      const uh = Math.atan2(z - Z, X - x), M = new THREE.Matrix4().makeRotationY(uh).setPosition(x, vyska(x, z), z);
+      dil(o, 'k', '#8d9294', 0.6, 5.95, 0, 1.1, 0.06, 0.06, M);
+      dil(o, 'k', '#8d9294', 1.15, 5.92, 0, 0.6, 0.1, 0.22, M);
+      lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), false, uh]);
+    },
     pot = POT(2.3, -11.2),
     lze = (x, z) =>
       Math.hypot(x - pot[0], z - pot[1]) > 26 &&       Math.abs(x) < D.W / 2 - 20 && Math.abs(z) < D.H / 2 - 20 && volno(x, z) && !osy.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]) && plM[ix(x, z) + 3] < 20 && !vse.some(q => Math.hypot(q[0] - x, q[1] - z) < 14) && !BEZKERU.some(P => uvPoly(P, x, z)) && !naMostu(x, z, 3) && !veVozovce(x, z, 0.2) && sloupMisto(x, z) && !uvnitr1(x, z, parkuje);
@@ -176,6 +184,7 @@ function sloupy(o) {
       const u = [w, w + 0.5].find(u => lze(x + nx * u, z + nz * u));
       if (!u) continue;
       const X = x + nx * u, Z = z + nz * u, v = sloup(X, Z, Math.atan2(nx, nz), k++);
+      vyl(X, Z, x, z, 26);
       if (min) v.forEach((q, i) => drat(min[i], q, 0.5));
       min = v;
       od = 0;
@@ -198,6 +207,8 @@ function sloupy(o) {
   // náves: od sloupu u Potravin přes silnici
   {
     const [sx, sz] = POT(2.3, -11.2), y = vyska(sx, sz) + 8.4, B = sloup(93.4, 17.2, 0.9, 0), C = sloup(137, 45.6, -0.9, 1);
+    vyl(93.4, 17.2, 118, 21, 12);
+    vyl(137, 45.6, 118, 21, 12);
     [-0.7, 0, 0.7].forEach((e, i) => {
       const a = new THREE.Vector3(sx + e, y, sz);
       drat(a, B[i], 0.5);

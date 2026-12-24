@@ -343,27 +343,8 @@ function navrhy() {
     M = new THREE.Matrix4();
   sv.forEach(([v, , r], i) => im.setMatrixAt(i, M.makeRotationY(r).setPosition(v)));
   skup.lampy = im;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const x = c.getContext('2d'),
-    gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,205,120,.9)');
-  gr.addColorStop(1, 'rgba(255,205,120,0)');
-  x.fillStyle = gr;
-  x.fillRect(0, 0, 64, 64);
-  skup.zar = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({
-      map: new THREE.CanvasTexture(c),
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      opacity: 0,
-    }),
-    sv.length,
-  );
-  sv.forEach(([v], i) => skup.zar.setMatrixAt(i, M.makeTranslation(v.x, vyska(v.x, v.z) + 0.3, v.z)));
-  scene.add(im, skup.zar);
+  for (const [v] of sv) lampaPridej(v, 2);
+  scene.add(im);
 }
 // čekárna a výstražníky stojí už dnes
 function dnesni() {

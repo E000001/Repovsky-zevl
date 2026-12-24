@@ -68,7 +68,7 @@ function cas(h) {
     zl = 1 - THREE.MathUtils.smoothstep(e, 2, 24);
   slunce.intensity = 1.85 * THREE.MathUtils.smoothstep(e, -1, 9);
   slunce.color.copy(barva('#fff1dc')).lerp(barva('#ff9a50'), zl * 0.85);
-  nebe.intensity = 0.8 - 0.34 * den;
+  nebe.intensity = 0.95 - 0.49 * den;
   nebe.color.copy(barva('#59627a')).lerp(barva('#e6eef8'), den);
   const U = obloha.material.uniforms;
   U.sl.value.copy(smer);
@@ -87,8 +87,8 @@ function cas(h) {
   okna_.value = oknaPodil(h);
   radO_.value = h > 15 && h < 23 ? 1 : 0;
   matDum.emissiveIntensity = noc * 1.1;
-  if (skup.zar) skup.zar.material.opacity = noc * 0.5;
+  lamS = lampySviti(h);
   if (matC.vyloha) matC.vyloha.emissiveIntensity = noc * 0.3;
-  matLampa?.color.set(noc > 0.3 ? 0xffe2a8 : 0x9aa0a0);
+  if (matLampa) lamS > 0.5 ? matLampa.color.setRGB(3, 2.2, 1.2) : matLampa.color.set(0x9aa0a0);
   $('hod').textContent = (h | 0) + ':' + String(Math.floor((h % 1) * 60 + 0.01)).padStart(2, '0');
 }

@@ -18,4 +18,18 @@ require('./pomoc.cjs')(async p => {
     const a = V(L), b = V(sim.stozary), c = V(N, ul_);
     return 'lamp ' + L.length + ', ve vozovce ' + a.length + ' ' + J(a) + '\nsloupy s dráty ve vozovce ' + b.length + ' z ' + sim.stozary.length + ' ' + J(b) + '\nnávrh ve vozovce ' + c.length + ' z ' + N.length + ' ' + J(c) + '\nlamp dost ' + (L.length > 120 && N.length > 10);
   }));
+  // svícení podle hodiny a světlo na zemi: náves i silnice, v Dnes i v Návrhu
+  console.log(await p.evaluate(() => {
+    window.requestAnimationFrame = () => 0;
+    const L = sim.lampyApi, sn = h => (sim.cas(h), sim.snimek(performance.now()), L.sila), o = [];
+    const s = [6, 15, 20, 21.5, 22.3, 4].map(sn);
+    o.push('svítí podle hodiny ' + (s[0] === 0 && s[1] === 0 && s[2] === 0 && s[3] > 0 && s[4] > 0 && s[5] > 0) + ' ' + s.map(q => q.toFixed(1)));
+    for (const n of [false, true]) {
+      sim.stav(!n); sim.snimek(performance.now()); sn(22.3);
+      let m = 0, k = 0;
+      for (let x = 95; x < 142; x += 3) for (let z = 0; z < 40; z += 3) { k++; if (L.v(x, z) > 0.02) m++; }
+      o.push((n ? 'Návrh' : 'Dnes') + ' náves osvětlená ' + (m / k > 0.6) + ' ' + (m / k).toFixed(2));
+    }
+    return o.join('\n');
+  }));
 });

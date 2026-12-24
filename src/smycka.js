@@ -177,6 +177,7 @@ function snimek(ms) {
   kvKrok(da);
   stinKrok(c, r);
   if (!pes && !hra) znacKrok();
+  lampyKrok();
   ren.render(dum ? dum.sc : scene, cam);
   ipVyp();
 }
@@ -196,7 +197,7 @@ function skupKrok(dt) {
       p.material.opacity = e;
     }
   }
-  skup.lampy.visible = skup.zar.visible = navrh;
+  skup.lampy.visible = navrh;
   for (const q of jenDnes) q.visible = !navrh;
 }
 function znacKrok() {

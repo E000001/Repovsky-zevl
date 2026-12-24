@@ -188,6 +188,30 @@ function mobiliar() {
     body = [];
   let s = 0,
     k = 0;
+  // lampa u ulice; uh míří ramenem nad vozovku
+  const lampa = (x, z, uh) => {
+    const y = vyska(x, z),
+      M = new THREE.Matrix4().makeRotationY(uh).setPosition(x, y, z),
+      dn =
+        [0, 1, -1, 1.7, -1.7].some(k => plM[ix(x + k, z) + 3] > 20 || plM[ix(x, z + k) + 3] > 20) ||
+        D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
+      o = dn ? oD : o0;
+    stozary.push([x, z]);
+    lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn, uh]);
+    dil(o, 'v', z < -100 ? '#3f7f82' : '#8b9193', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
+    dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);
+    dil(o, 'k', '#a7acad', 0.55, 5.95, 0, 1.2, 0.06, 0.06, M);
+    dil(o, 'k', '#8d9294', 1.15, 5.92, 0, 0.6, 0.1, 0.22, M);
+  };
+  // okraj návsi: poloha je odhad, na nejbližším místě mimo vozovku
+  for (const [x, z] of [
+    [104, -3],
+    [128, 14],
+    [106, 36],
+  ]) {
+    const n = vedle(x, z, (a, b) => veVozovce(a, b, 0.4) || !volno(a, b) || !sloupMisto(a, b));
+    if (n) lampa(...n, Math.atan2(n[1] - 20, 116 - n[0]));
+  }
   D.ulice.forEach((l, ui) => {
     if (ui < 2) return;
     let d = 0;
@@ -222,18 +246,7 @@ function mobiliar() {
             x = X + nx * w * st + (dx / L) * o_,
             z = Z + nz * w * st + (dz / L) * o_;
           if (!volno(x, z) || veVozovce(x, z, 0.2) || !sloupMisto(x, z)) continue;
-          const y = vyska(x, z),
-            M = new THREE.Matrix4().makeRotationY(uh).setPosition(x, y, z),
-            dn =
-              [0, 1, -1, 1.7, -1.7].some(k => plM[ix(x + k, z) + 3] > 20 || plM[ix(x, z + k) + 3] > 20) ||
-              D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
-            o = dn ? oD : o0;
-          stozary.push([x, z]);
-          lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn, uh]);
-          dil(o, 'v', Z < -100 ? '#3f7f82' : '#8b9193', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
-          dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);
-          dil(o, 'k', '#a7acad', 0.55, 5.95, 0, 1.2, 0.06, 0.06, M);
-          dil(o, 'k', '#8d9294', 1.15, 5.92, 0, 0.6, 0.1, 0.22, M);
+          lampa(x, z, uh);
           break;
         }
       }
@@ -334,7 +347,7 @@ function mobiliar() {
     dil(o, 'k', '#1d58a8', 0.03 * s, 2.35, 0, 0.03, 0.62, 0.62, M);
     dil(o, 'k', '#f4f4f0', 0.05 * s, 2.33, 0, 0.02, 0.36, 0.42, M);
   }
-  sloupy(o0);
+  sloupy(o0, lam);
   znacky(o0);
   for (const d of [0, 1]) {
     const o = d ? oD : o0;
@@ -349,15 +362,14 @@ function mobiliar() {
     const l = lam.filter(q => !!q[1] == !!d);
     if (!l.length) continue;
     const a = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.05, 0.2), matLampa, l.length),
-      b = new THREE.InstancedMesh(skup.zar.geometry, skup.zar.material, l.length),
       M = new THREE.Matrix4();
     l.forEach(([v, , uh], i) => {
       a.setMatrixAt(i, M.makeRotationY(uh).setPosition(v));
-      b.setMatrixAt(i, M.makeTranslation(v.x, vyska(v.x, v.z) + 0.25, v.z));
+      lampaPridej(v, d);
     });
-    a.frustumCulled = b.frustumCulled = false;
-    scene.add(a, b);
-    if (d) jenDnes.push(a, b);
+    a.frustumCulled = false;
+    scene.add(a);
+    if (d) jenDnes.push(a);
   }
 }
 // koleje a výstražníky se světly
