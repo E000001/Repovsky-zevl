@@ -11,7 +11,14 @@ function oblohaInit() {
       side: 1,
       depthWrite: false,
       fog: false,
-      uniforms: { sl: { value: new THREE.Vector3() }, den: { value: 1 }, zl: { value: 0 }, cas: cas_, env: { value: 0 }, mr: { value: texMr } },
+      uniforms: {
+        sl: { value: new THREE.Vector3() },
+        den: { value: 1 },
+        zl: { value: 0 },
+        cas: cas_,
+        env: { value: 0 },
+        mr: { value: texMr },
+      },
       vertexShader:
         'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       // mraky jsou předpočítané v mraky.webp (tools/mraky.py): na snímek jediné čtení textury
@@ -77,6 +84,7 @@ function cas(h) {
   const noc = 1 - THREE.MathUtils.smoothstep(e, -2, 6);
   noc_ = noc;
   sviti.value = noc * 3.2;
+  okna_.value = oknaPodil(h);
   matDum.emissiveIntensity = noc * 1.1;
   if (skup.zar) skup.zar.material.opacity = noc * 0.5;
   if (matC.vyloha) matC.vyloha.emissiveIntensity = noc * 0.3;

@@ -45,7 +45,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Hlasy mají vlastní větev `zvuk.hlasy` mimo `out`, proto je pauza ani ztráta fokusu neztiší; skrytá karta a „Ticho“ ano. Slyšet je do 40 m a jen 6 nejbližších.
 - `sim.hlasApi` je rozhraní pro testy (`posli` se dá podvrhnout). `node tests/run.mjs hlas hlas_mobil hlas_sit`; `hlas` měří i zpoždění, útlum a objem dat.
 ## Svět, úkoly a postup
-- `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10.
+- `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `rezim.js` kdo kde je během dne: svítící okna podle hodiny, směny v halách, větší děti ráno na zastávce, dopoledne ve škole a večer domů (nikoho nepřidává, jen přesouvá a skrývá; test `rezim`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10.
 - Nová zakázka: řádek v `UKOLY`, body pro odemčení v `ODEMK` a obsluha v `ZAK` (`start`, `krok`, `stav`, `smer`, `rada`, `konec`). Rekord zapisuje `zapisRekord(jmeno, hodnota)`.
 - `rada.js`: věta „co teď dělat“ ke každému úkolu (`RADA_U[číslo]`), ukáže se 14 s na začátku části a znovu po 20 s bez přiblížení. Zakázka ji přebije vlastní `rada()`. Konec úkolu musí říct, proč to nevyšlo. Text „Klepni sem“ v ukazateli dělá na telefonu totéž co R.
 - Každé okno má viditelné tlačítko zpět, i pohled shora (`#zhry`). Hlídá to `node tests/run.mjs novacek zpet`.
