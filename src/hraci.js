@@ -254,7 +254,16 @@ function hraciKresli(h, dt) {
     // nohy jdou podle skutečně uražené dráhy, takže po zemi nekloužou
     h.fz = h.a > 5.5 ? 0.6 : (h.fz + dt * krokFaze(h.vk, h.a > 0 && h.a <= 1 ? h.a : 0.6, h.be, G.m || 1)) % 6283.1853;
     if (h.ge && (h.ge.t += dt) > h.ge.T) h.ge = null;
-    G.hyb(h.fz, h.a, hlava(h.be, h.hl), Math.sin(hraciT * 1.7 + G.s), h.ge);
+    h.nohy ??= { n: [], x: 0, z: 0, r: 0 };
+    h.nohy.dt = dt;
+    G.hyb(
+      h.fz,
+      h.a,
+      hlava(h.be, h.hl),
+      Math.sin(hraciT * 1.7 + G.s),
+      h.ge,
+      nohyN(h.nohy, h.x, h.z, h.r, G.scale.x, h.stav != 'pesky'),
+    );
   }
   hraciDrzi(h, auto);
   // jméno roste s dálkou, aby šlo přečíst, a pak zmizí

@@ -807,7 +807,10 @@ function parkKrok(dt, h, spi) {
   }
   if (!jezdci.length && kladaG)
     jezdci = [-1, 1].map(s => {
-      const p = postava(s < 0 ? 11 : 13, s < 0 ? '#d86a8a' : '#3f8f78', KALH[2], VLAS[s < 0 ? 0 : 3], PLET[s < 0 ? 0 : 2]);
+      const p = detOblec(
+        postava(s < 0 ? 11 : 13, s < 0 ? '#d86a8a' : '#3f8f78', KALH[2], VLAS[s < 0 ? 0 : 3], PLET[s < 0 ? 0 : 2]),
+        s < 0 ? 1 : 2,
+      );
       p.scale.setScalar(0.62);
       p.position.set(s * 1.85, -0.02 - 0.42 * 0.62 + 0.1, 0);
       p.rotation.y = s < 0 ? 0 : Math.PI;

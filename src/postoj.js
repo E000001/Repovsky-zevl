@@ -19,9 +19,68 @@ const PAZE = [
 const _p = new Float32Array(POZ),
   _x = [0, 0],
   _y = [0, 0],
-  _w = [0, 0];
+  _w = [0, 0],
+  _r = [0, 0];
+// Došlápnutá noha drží na místě: N.n[i] = poslední otisk ve světě, výsledek je odchylka [vpřed, do strany, výš] od cyklu kroku.
+// Za chůze se odchylka vrátí při přenášení nohy; kdo se zastaví nebo otočí na místě, srovná nohy krátkým úkrokem.
+const NOHA = [0, 0, 0];
+function nohaDrz(N, i, u, op, g, X, Z, m) {
+  const n = (N.n[i] ??= { k: 0, s: 0, c: 0, d: 0, x: 0, z: 0, a: 0, b: 0, q: 0 }),
+    j = N.n[1 - i],
+    co = Math.cos(N.r),
+    si = Math.sin(N.r),
+    klid_ = g < 0.35;
+  let v = 0;
+  if (n.s > 0 && klid_) {
+    // úkrok
+    n.s = Math.max(0, n.s - N.dt / 0.24);
+    const k = 1 - hla(1 - n.s);
+    n.c = n.a * k;
+    n.d = n.b * k;
+    v = 0.055 * m * Math.sin(Math.PI * (1 - n.s));
+    n.k = 0;
+  } else if (klid_ || u < op) {
+    n.s = 0;
+    if (n.k) {
+      const dx = n.x - N.x,
+        dz = n.z - N.z;
+      n.c = dx * co - dz * si - X;
+      n.d = dx * si + dz * co - Z;
+      const e = Math.hypot(n.c, n.d),
+        L = (klid_ ? 0.42 : 0.3) * m;
+      if (e > L) {
+        n.c *= L / e;
+        n.d *= L / e;
+      }
+      if (klid_ && e > 0.07 * m && !(j?.s > 0)) {
+        n.s = 1;
+        n.a = n.c;
+        n.b = n.d;
+      }
+    }
+    n.k = klid_ ? 2 : 1;
+  } else {
+    // přenášená noha se vrací do cyklu
+    const q = (u - op) / (1 - op);
+    if (n.k || n.s) {
+      n.a = n.c;
+      n.b = n.d;
+      n.q = Math.min(0.7, q);
+      n.k = n.s = 0;
+    }
+    const k = 1 - hla(((q - n.q) / (1 - n.q)) * 1.25);
+    n.c = n.a * k;
+    n.d = n.b * k;
+  }
+  n.x = N.x + (X + n.c) * co + (Z + n.d) * si;
+  n.z = N.z - (X + n.c) * si + (Z + n.d) * co;
+  NOHA[0] = n.c;
+  NOHA[1] = n.d;
+  NOHA[2] = v;
+}
+// N: {x, z, r poloha a natočení těla, dt, n: []}; v jednotkách modelu, zvětšenou postavu přepočítá volající
 // kl: klouby typu; f fáze, a stav, r běh + hlava, d dech, s osobní číslo
-function poza(o, kl, f, a, r, d, s, ge) {
+function poza(o, kl, f, a, r, d, s, ge, N) {
   const hq = Math.floor(r / 2),
     be = r - 2 * hq,
     hy = hq > 0 ? hq / 50 - 1.5 : 0,
@@ -91,6 +150,7 @@ function poza(o, kl, f, a, r, d, s, ge) {
       c = Math.cos(w),
       q = Math.sin(w),
       e = ax - px;
+    _r[i] = x;
     _x[i] = x + px + c * e - q * ay;
     _y[i] = y + q * e + c * ay;
     _w[i] = w;
@@ -106,6 +166,15 @@ function poza(o, kl, f, a, r, d, s, ge) {
         dz -
         z * kl.hz,
     );
+  if (N && !se && !vzd)
+    for (let i = 0; i < 2; i++) {
+      const b = dz + (i ? kl.hz : -kl.hz);
+      nohaDrz(N, i, U[i], op, g, _r[i] + kl[4], _z[i] + b, m);
+      _x[i] += NOHA[0];
+      _z[i] += NOHA[1];
+      _y[i] += NOHA[2];
+    }
+  else if (N) N.n.length = 0;
   let hip = hh - m * (0.008 + 0.012 * g + 0.055 * bh) + g * m * (0.012 * (1 - bh) - 0.04 * be) * Math.cos(2 * stoj);
   if (!se && !vzd) {
     let v = Math.exp(-(hip - hh) / 0.01);
@@ -234,12 +303,12 @@ function poza(o, kl, f, a, r, d, s, ge) {
   o[22] = vzd ? 0 : sk;
 }
 // zápis pózy i-té postavy; při změně stavu (sedne si, zamává, skočí) se přejde plynule
-function pozaDej(m, i, f, a, r, d, s, ge) {
+function pozaDej(m, i, f, a, r, d, s, ge, N) {
   const A = m.poz.array,
     o = i * POZ,
     q = (m.poS[i] ??= { t: -9, k: null, z: new Float32Array(POZ) }),
     k = a < -0.5 ? 1 : a > 4.5 ? (a > 5.5 ? 2 : 3) : a > 2.5 ? 4 : a > 1.5 ? 5 : 0;
-  poza(_p, m.kl, f, a, r, d, s, ge);
+  poza(_p, m.kl, f, a, r, d, s, ge, N);
   if (q.k !== k) {
     if (q.k !== null) {
       q.z.set(A.subarray(o, o + POZ));

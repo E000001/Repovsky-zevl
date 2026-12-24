@@ -104,14 +104,15 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 pp=position;postoj(pp,objectNormal);')
           .replace(
             '#include <begin_vertex>',
-            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?(cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?(iF.w<0.?cB(-iF.w):vec3(1.)):mt<6.5?vec3(.045,.12,.115):mt<7.5?(iF.w<0.?vec3(.6):cB(iF.w)):cB(floor(uv.x*65535.+.5)*256.+floor(uv.y*65535.+.5)/256.);if(mt>7.5)vUv=vec2(0.);if(mt>4.5&&mt<5.5&&iF.w<0.)vM=10.;',
+            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt>10.5?(mt<11.5?cB(cA.w)*vec3(.88,.8,.75):mt<13.5?cB(cA.x):iF.w<0.?vec3(.62):cB(iF.w)):mt<.5?vec3(1.):mt<1.5?(cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?(iF.w<0.?cB(-iF.w):vec3(1.)):mt<6.5?vec3(.045,.12,.115):mt<7.5?(iF.w<0.?vec3(.6):cB(iF.w)):cB(floor(uv.x*65535.+.5)*256.+floor(uv.y*65535.+.5)/256.);if(mt>7.5&&mt!=12.)vUv=vec2(0.);if(mt>10.5)vM=mt==12.?20.+position.y:8.;if(mt>4.5&&mt<5.5&&iF.w<0.)vM=10.;',
           );
         q.fragmentShader = q.fragmentShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;uniform float bo;')
           .replace(
             '#include <map_fragment>',
             `vec4 tx=texture2D(map,vUv);
-if(vM>7.5)diffuseColor=vec4(vM>9.5?vT*clamp(dot(tx.rgb,vec3(.333))/bo,.35,1.3):vT,1.);
+if(vM>19.)diffuseColor=vec4(mix(vT,vec3(.8),smoothstep(-.12,.12,sin(vM*105.)-.25))*min(tx.r*2.9,2.2),1.);
+else if(vM>7.5)diffuseColor=vec4(vM>9.5?vT*clamp(dot(tx.rgb,vec3(.333))/bo,.35,1.3):vT,1.);
 else if(vM>.5&&vM<2.5||vM>6.5)diffuseColor=vec4(vT*min(tx.r*2.9,2.2),1.);
 else if(vM>3.5&&vM<4.5)diffuseColor=vec4(vT*min(tx.r*3.6,3.),tx.a);
 else if(vM>2.5&&vM<3.5)diffuseColor=vec4(tx.rgb*mix(vec3(1.),vT/vec3(.708,.397,.254),mix(.42,.92,smoothstep(.19,.06,vT.g)))*vec3(.88,.80,.75),1.);
@@ -123,7 +124,7 @@ else diffuseColor=vec4(tx.rgb,1.);`,
             'float roughnessFactor=vM<.5||vM>8.5&&vM<9.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava9';
+      m.customProgramCacheKey = () => 'postava10';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
@@ -181,7 +182,7 @@ function postava(typ, ...b) {
   G_.add(m);
   G_.s = ((postavC += 1) * 2.7) % 19;
   G_.m = m.kl[5] / 0.95;
-  G_.hyb = (f, a, r, d = 0, ge) => pozaDej(m, 0, f, a, r, d, G_.s, ge);
+  G_.hyb = (f, a, r, d = 0, ge, N) => pozaDej(m, 0, f, a, r, d, G_.s, ge, N);
   G_.hyb(0, 0, 0);
   return G_;
 }
