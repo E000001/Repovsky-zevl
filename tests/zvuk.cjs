@@ -103,7 +103,7 @@ await mer('mista',async()=>{const v=[],poc=l=>Object.entries(l.reduce((a,k)=>(a[
  klid();H.pen=500;r=await scena(4,t=>{if(t==1){H.px=sim.HOSP[0];H.pz=sim.HOSP[1];H.nab=()=>{};document.getElementById('pan').hidden=false;H.pen-=55;sim.napij(.25)}});H.prom=0;v.push(pis('pivo_nabidka',r,poc(r.log)),'pivo a mince v pauze '+(r.log.includes('pivo')&&r.log.includes('mince')&&rms(r.x,1.3*SR,2.3*SR)>.003));v.push('chyba zvuku '+(sim.zvukApi.chyba||'zadna'));return v});
 // výrobní haly: hukot provozu v každé hale, celá směna v cihelně, u linky i s vozíkem; hukot nesmí překrýt odezvu hry
 await mer('mista',async()=>{const v=[],R={};
- for(const id of['cihelna','kola','regaly']){klid();sim.haVstup(id);R[id]=await scena(5,()=>{},null,{od:1});v.push(pis('hala_'+id,R[id]))}
+ for(const id of['cihelna','kola','regaly']){klid();if(sim.dum)sim.rdVen();sim.haVstup(id);R[id]=await scena(5,()=>{},null,{od:1});v.push(pis('hala_'+id,R[id]))}
  const prac={cihelna:[11,t=>{const o=sim.haPrace(),q=o?.aktivni?.();if(q&&o.start<=0&&q.x>21.6)o.dej(q.t=='dobra'?1:2)}],kola:[12,(t,n)=>{const o=sim.haPrace();if(!o||o.start>0||n%18)return;if(o.d==null)o.dej('d',o.F[0][0]);else if(o.p==null)o.dej('p',o.F[0][1])}],regaly:[13,t=>{sim.kl.KeyW=t%4<2.5?1:0;sim.kl.KeyS=t%4>2.7?1:0}]},poc=l=>Object.entries(l.reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{})).map(q=>q.join(' ')).join(', ');
  for(const id in prac){klid();if(sim.dum)sim.rdVen();sim.haVstup(id);sim.postup.hv[0]=sim.postup.hv[1]=sim.postup.hv[2]=3;sim.ukol(prac[id][0]);let n=0;const r=R['p_'+id]=await scena(14,(t,dt)=>{prac[id][1](t,n++);sim.hraKrok(dt)},null,{od:1});v.push(pis('smena_'+id,r,poc(r.log)));sim.kl.KeyW=sim.kl.KeyS=0;sim.rdVen()}
  const H3=['cihelna','kola','regaly'];

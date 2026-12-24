@@ -215,6 +215,44 @@ const haCedule = (G_, t, x, y, z, ry, w = 2, b = '#1d4f86', p = '#ffffff') =>
     c.textBaseline = 'middle';
     c.fillText(t, W / 2, H / 2 + 4, W - 44);
   });
+// víc cedulí v jedné síti a jednom plátně; řádek: text, x, y, z, natočení, šířka, podklad, písmo
+function haCedule_(G_, L) {
+  const n = Math.ceil(L.length / 2),
+    p = [],
+    u = [],
+    t = platno(1024, n * 128, c =>
+      L.forEach(([s, , , , , , b = '#1d4f86', f = '#ffffff'], i) => {
+        const x = (i % 2) * 512,
+          y = (i >> 1) * 128;
+        c.fillStyle = b;
+        c.fillRect(x, y, 512, 128);
+        c.strokeStyle = f;
+        c.lineWidth = 6;
+        c.strokeRect(x + 8, y + 8, 496, 112);
+        c.fillStyle = f;
+        c.font = '800 56px Overpass, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(s, x + 256, y + 68, 468);
+      }),
+    );
+  L.forEach(([, x, y, z, r, w], i) => {
+    const a = (Math.cos(r) * w) / 2,
+      b = (-Math.sin(r) * w) / 2,
+      h = w / 8,
+      U = (i % 2) / 2,
+      V = 1 - (i >> 1) / n;
+    for (const [s, q] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+      p.push(x + a * s, y + h * q, z + b * s);
+      u.push(U + (s + 1) / 4, V + (q - 1) / 2 / n);
+    }
+  }); // prettier-ignore
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+  g.computeVertexNormals();
+  G_.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t })));
+}
 // ---- plášť haly: podlaha se stíny strojů, panelové stěny, sloupy, vazníky a světlíky
 // o: W, D, H, svetliky [z středů pásů], beton, stena, car(c, m) nakreslí značení podlahy (m = bodů na metr)
 function haPlast(G_, S, o) {
@@ -353,8 +391,8 @@ function haPlast(G_, S, o) {
   };
   stena(W, W / 2, 0, 0, 1);
   stena(W, W / 2, D, Math.PI, 1);
-  stena(D, 0, D / 2, Math.PI / 2, 0);
-  stena(D, W, D / 2, -Math.PI / 2, 0, o.vrata);
+  stena(D, 0, D / 2, Math.PI / 2, o.boky);
+  stena(D, W, D / 2, -Math.PI / 2, o.boky, o.vrata);
   // střecha: trapézový plech
   const pl = haOpak(
     platno(64, 64, c => {
@@ -943,6 +981,8 @@ function haHlas(t, druh = 'ok', s = 0.9) {
   }
 }
 function haHud(dt) {
+  // než se hra rozjede, je zadání velké nad tlačítky
+  document.body.classList.toggle('zadani', dum?.hra?.start > 0);
   if (haHlT > 0 && (haHlT -= dt) <= 0) $('tovh').hidden = true;
   if (!dum?.hra && haTl) haTlac();
   if (!dum?.hra && !$('tovh').hidden) $('tovh').hidden = true;

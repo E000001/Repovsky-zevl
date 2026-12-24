@@ -373,6 +373,7 @@ function ciPostav() {
   k('#c79a12', 21, H - 2.1, 9.8, 0.9, 0.35, 0.8);
   tyc('#2b2f32', [21, H - 2.2, 9.8], [21, 4.9, 9.8], 0.03);
   k('#c8231d', 21, 4.8, 9.8, 0.2, 0.3, 0.2);
+  ciSteny(S, Z);
   haPlast(G_, S, {
     W,
     D,
@@ -380,6 +381,7 @@ function ciPostav() {
     dvere: d.dvere,
     svetliky: [5, 12, 19],
     lampy: [8.5, 16],
+    boky: 1,
     beton: '#a08f80',
     stena: '#b8bcb8',
     ocel: '#5d7683',
@@ -430,6 +432,16 @@ function ciPostav() {
   haCedule(G_, 'TUNELOVÁ PEC', PX, 5.05, PZ + 0.2, 0, 3.2, '#8f2a1c');
   haCedule(G_, 'SUŠÁRNA', 19.2, 4.15, 7.06, 0, 2.4);
   haCedule(G_, 'LIS', 36.8, 2.2, LZ + 0.76, 0, 0.9);
+  haCedule_(G_, [
+    ['VELÍN', 4.53, 2.7, 19.6, Math.PI / 2, 1.5],
+    ['SKLAD ÚSTÍ', 29.3, 3.35, 0.42, 0, 2],
+    ['ROZVODNA', 26.6, 2.75, 0.68, 0, 1.6, '#e9b51c', '#13242e'],
+    ['VRATA 2', 31.4, 4.45, D - 0.42, Math.PI, 1.5],
+    ['HLÍNA', W - 0.05, 3.6, 2, -Math.PI / 2, 1.6],
+    ['CHRAŇ SI SLUCH', W - 0.05, 2.9, 15.6, -Math.PI / 2, 1.9, '#1558a8'],
+    ['DÍLNA', 0.05, 3.2, 13.2, Math.PI / 2, 1.7],
+    ['POZOR, HORKÉ', 0.05, 3.2, 9.6, Math.PI / 2, 1.8, '#b32a22'],
+  ]);
   haCedule(G_, 'ZMETKY', 19.9, 0.62, 12.9, 0, 1.2, '#7d1f17');
   haObraz(G_, 1.6, 1.06, 23.6, 1.9, D - 0.04, Math.PI, 256, 170, (c, w, h) => {
     c.fillStyle = '#f4f2ea';
@@ -607,6 +619,132 @@ function ciPostav() {
   Z(31, 20.6, 34.5, 21.8, 2.2);
   d.krok1 = b;
   return d;
+}
+// vybavení podél stěn: velín, dílna, rozvodna, regál s ústími, vrata, ventilátory, rozvody, hromada hlíny
+function ciSteny(S, Z) {
+  const { W, D, H } = CI,
+    { k, v, vx, vz, sv, tyc } = S,
+    hasi = (x, y, z) => {
+      v('#c8231d', x, y, z, 0.1, 0.52);
+      v('#22282c', x, y + 0.31, z, 0.05, 0.1);
+    };
+  // velín v levém rohu: zděný spodek, prosklené stěny, pult s obrazovkami
+  const vx1 = 4.4,
+    vz0 = 17.4,
+    vz1 = 21.8,
+    vs = (vz0 + vz1) / 2;
+  k('#c9cec9', vx1, 0.55, vs, 0.1, 1.1, vz1 - vz0);
+  k('#c9cec9', vx1 / 2, 0.55, vz0, vx1, 1.1, 0.1);
+  k('#c9cec9', vx1 / 2, 1.45, vz1, vx1, 2.9, 0.1);
+  k('#e3e6e2', vx1 / 2, 2.95, vs, vx1 + 0.2, 0.14, vz1 - vz0 + 0.2);
+  k('#2f7ea0', vx1 + 0.02, 2.7, vs, 0.12, 0.4, vz1 - vz0 + 0.1);
+  k('#2f7ea0', vx1 / 2, 2.7, vz0 - 0.02, vx1 + 0.1, 0.4, 0.12);
+  for (let i = 0; i < 5; i++) k('#4d5f6a', vx1, 1.8, vz0 + (i * (vz1 - vz0)) / 4, 0.09, 1.5, 0.09);
+  for (let i = 0; i < 4; i++) k('#4d5f6a', (i * vx1) / 4 + 0.05, 1.8, vz0, 0.09, 1.5, 0.09);
+  sv('#f2f7ea', vx1 / 2, 2.84, vs, 2.6, 0.04, 0.3);
+  k('#7d888d', 3.6, 0.95, vs, 0.7, 0.08, 3.2);
+  for (let i = 0; i < 3; i++) {
+    k('#20272b', 3.75, 1.3, vs - 1 + i, 0.06, 0.5, 0.8);
+    sv(['#4fb3d9', '#58c07a', '#e0a63a'][i], 3.71, 1.3, vs - 1 + i, 0.02, 0.42, 0.72);
+  }
+  Z(0, vz0 - 0.1, vx1 + 0.1, vz1 + 0.1, 3.1);
+  // dílna u levé stěny: ponk se svěrákem, deska s nářadím, regál s kbelíky
+  k('#8a5f3c', 0.65, 0.92, 13.2, 0.9, 0.09, 3);
+  for (const z of [11.9, 13.2, 14.5]) k('#41505a', 0.65, 0.45, z, 0.8, 0.9, 0.08);
+  k('#2f6271', 0.85, 1.07, 12.2, 0.4, 0.22, 0.2);
+  k('#c8231d', 0.6, 1.12, 14.1, 0.36, 0.3, 0.6);
+  k('#3f5a6b', 0.06, 2.05, 13.2, 0.06, 1.3, 2.8);
+  for (let i = 0; i < 9; i++) {
+    const z = 12.05 + i * 0.29,
+      l = [0.7, 0.5, 0.62, 0.4, 0.75, 0.55, 0.45, 0.66, 0.5][i];
+    k('#cdd3d4', 0.12, 2.5 - l / 2, z, 0.03, l, 0.05);
+    k([HA_ORANZ, '#c8231d', '#22282c'][i % 3], 0.13, 2.5 - l, z, 0.05, 0.2, 0.08);
+  }
+  Z(0, 11.6, 1.2, 14.8, 1.4);
+  // požární hadice a přístroje mezi pecí a dílnou
+  k('#c8231d', 0.14, 1.5, 9.9, 0.22, 0.75, 0.75);
+  vx('#8f1a14', 0.28, 1.5, 9.9, 0.28, 0.08);
+  hasi(0.16, 1.05, 10.7);
+  // sudy a cívky mezi dílnou a velínem
+  for (const [z, b] of [[15.5, '#2f6b8f'], [16.2, '#2f6b8f'], [16.85, '#c98a2a']]) {
+    v(b, 0.6, 0.45, z, 0.29, 0.9);
+    for (const y of [0.3, 0.6]) v('#1f2a30', 0.6, y, z, 0.3, 0.03);
+  } // prettier-ignore
+  Z(0.3, 15.2, 0.9, 17.2, 1.1);
+  // rozvodna: řada skříní, z ní kabelový žlab nahoru
+  for (let i = 0; i < 4; i++) {
+    const x = 25.5 + i * 0.75;
+    k(i % 2 ? '#c3c9c8' : '#ced4d2', x, 1.05, 0.36, 0.72, 2.1, 0.55);
+    k('#59646a', x + 0.24, 1.1, 0.65, 0.04, 0.22, 0.03);
+    k('#e9b51c', x, 1.7, 0.645, 0.18, 0.16, 0.01);
+    sv(['#58c07a', '#58c07a', '#e23b2e', '#58c07a'][i], x - 0.2, 1.92, 0.65, 0.05, 0.05, 0.02);
+  }
+  k('#6e787d', 26.6, 4.1, 0.2, 0.5, 4, 0.1);
+  Z(25.1, 0, 28.2, 0.7, 2.2);
+  // regál s ocelovými ústími lisu
+  for (const x of [28.6, 30.2, 31.8]) for (const z of [0.15, 0.75]) k('#2c5f8a', x, 1.45, z, 0.08, 2.9, 0.08);
+  for (let r = 0; r < 4; r++) {
+    k(HA_ORANZ, 30.2, 0.35 + r * 0.8, 0.45, 3.2, 0.08, 0.62);
+    if (r < 3)
+      for (let i = 0; i < 5; i++) {
+        const x = 28.95 + i * 0.63;
+        k(['#8d979c', '#a5aeb1', '#727d83'][(i + r) % 3], x, 0.65 + r * 0.8, 0.5, 0.5, 0.5, 0.16);
+        for (const a of [-0.12, 0.12]) k('#2b3136', x + a, 0.65 + r * 0.8, 0.585, 0.12, 0.3, 0.02);
+      }
+  }
+  Z(28.4, 0, 32, 0.8, 3);
+  hasi(24.95, 1.05, 0.16);
+  // vzduchojem a svislé potrubí
+  v('#4b7a92', 33.6, 1.25, 0.75, 0.48, 2);
+  S.d('h', 's', '#4b7a92', 33.6, 2.25, 0.75, 0.48, 0.2, 0.48);
+  for (const a of [-0.3, 0.3]) k('#3a4348', 33.6 + a, 0.13, 0.75, 0.08, 0.26, 0.4);
+  v('#4b7a92', 33.6, 4.8, 0.4, 0.06, 4.8);
+  Z(33.1, 0.2, 34.1, 1.3, 2.6);
+  for (const [x, b] of [[35.2, '#c9a23c'], [35.5, '#a33a2c'], [24.6, '#4b7a92']]) v(b, x, 3.4, 0.3, 0.06, 6.8); // prettier-ignore
+  // hromada hlíny za betonovou zídkou
+  k('#a8a39a', 37.3, 0.7, 1.7, 0.25, 1.4, 3.4);
+  const hr = new THREE.ConeGeometry(1, 1, 11, 3).toNonIndexed();
+  S.d('h', hr, '#8a5f43', 39.9, 1.05, 1.5, 2.3, 2.1, 1.75);
+  S.d('h', hr, '#7c5339', 38.7, 0.65, 2.1, 1.35, 1.3, 1.25, [0, 0.8, 0]);
+  Z(37.1, 0, W, 3.5, 2);
+  // velké ventilátory s mřížkou pod okny
+  const vent = (x, y, z, bok) => {
+    const f = bok ? vx : vz;
+    bok ? k('#59646a', x, y, z, 0.16, 1.5, 1.5) : k('#59646a', x, y, z, 1.5, 1.5, 0.16);
+    const s = bok ? (x < 1 ? 1 : -1) : z < 1 ? 1 : -1,
+      p = d => (bok ? [x + s * d, y, z] : [x, y, z + s * d]);
+    f('#20272b', ...p(0.1), 0.66, 0.05);
+    for (let i = 0; i < 4; i++)
+      k('#aab1b3', ...p(0.13), bok ? 0.02 : 1.2, 0.17, bok ? 1.2 : 0.02, bok ? [i * 0.785, 0, 0] : [0, 0, i * 0.785]);
+    f('#59646a', ...p(0.15), 0.13, 0.05);
+  };
+  for (const z of [11.2, 15.2]) vent(0.1, 5.2, z, 1);
+  for (const z of [8.5, 19]) vent(W - 0.1, 5.2, z, 1);
+  for (const x of [6, 14, 37.6]) vent(x, 5, D - 0.1);
+  // rolovací vrata do dvora
+  k('#d9dedd', 31.4, 2.15, D - 0.06, 3.8, 4.3, 0.08);
+  for (let y = 0.3; y < 4.3; y += 0.3) k('#aab3b4', 31.4, y, D - 0.11, 3.8, 0.04, 0.03);
+  k('#4d5f6a', 31.4, 4.45, D - 0.2, 4.4, 0.4, 0.4);
+  for (const x of [29.35, 33.45]) {
+    k('#2b3136', x, 2.15, D - 0.12, 0.22, 4.3, 0.2);
+    for (let i = 0; i < 4; i++) k(HA_ZLUT, x, 0.25 + i * 0.5, D - 0.24, 0.23, 0.24, 0.03);
+  }
+  k('#e9b51c', 33.95, 1.35, D - 0.12, 0.24, 0.4, 0.14);
+  hasi(34.6, 1.05, D - 0.16);
+  // rozvody a radiátory na bocích a vpředu
+  for (const [y, b, r] of [[6.35, '#aab1b3', 0.16], [4.3, '#c9a23c', 0.06]]) {
+    vz(b, 0.35, y, 14.6, r, 12);
+    vz(b, W - 0.35, y, 12, r, 23);
+  } // prettier-ignore
+  vz('#aab1b3', W - 0.35, 6.75, 12, 0.1, 23);
+  for (const x of [2.6, 10.4, 36.6, 39.4])
+    for (let i = 0; i < 9; i++) k('#dfe3e0', x - 0.72 + i * 0.18, 0.75, D - 0.16, 0.13, 0.75, 0.13);
+  // brzda a nástěnka u kolejí, paleta s kabely
+  for (const x of [7.6, 9.4]) k(HA_ZLUT, x, 0.5, 23, 0.14, 1, 0.14);
+  k(HA_ZLUT, 8.5, 0.9, 23, 1.9, 0.14, 0.1);
+  tyc('#3a4348', [W - 0.12, 1.5, 21.6], [W - 0.12, 4.2, 21.6], 0.04);
+  k('#5a7f91', W - 0.2, 1.3, 21.6, 0.3, 0.9, 0.7);
+  hasi(W - 0.16, 1.05, 15.2);
 }
 // tvar cihly s vlastními uv: boky z levé horní části, vršek s dutinami z pravé
 function ciCihlaG(vada) {

@@ -339,6 +339,11 @@ function rePostav() {
   d.vyska = 0.06;
   d.kresli = dt => {
     d.tk = (d.tk || 0) + dt;
+    // vozík je jeden: když s ním jezdí jiný hráč, na svém místě nestojí a nepřekáží
+    const pryc = !d.hra && hraciL.some(h => h.g?.vozik?.visible);
+    w.visible = !pryc;
+    pr.voz[0] = pryc ? -9 : 30.9;
+    pr.voz[2] = pryc ? -8 : 34.2;
     const q = d.vz,
       p = d.hra && !klid ? akum : 0;
     w.position.set(q.x + Math.cos(q.r) * q.v * p, 0, q.z - Math.sin(q.r) * q.v * p);
