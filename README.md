@@ -33,3 +33,5 @@ Nová výroba modelů (po každé změně `vozy.json` nebo `postavy.json` je nut
     node tools/zabal.mjs                                         # nakonec oba soubory zabalí na třetinu
 
 Logo `web/logo.svg` je vlastní kresba, nápis převedený na křivky z písma Passion One (SIL Open Font License).
+
+Linka 30 do Řepova: číslo podle zprávy uživatele a webu DPMLB (seznam jízdních řádů). Místa zastavení, délka stání a barva autobusu jsou odhad.

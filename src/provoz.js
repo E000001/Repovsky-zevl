@@ -308,6 +308,29 @@ function provozKrok(dt, ted, zavreno) {
   const n = Math.max(1, Math.ceil(dt / 0.05 - 1e-6));
   for (let i = 0; i < n; i++) ridKrok(dt / n, ted, zavreno);
 }
+// linka 30 staví na návsi a u severní zastávky v obou směrech; místa jsou metry po trase s3
+const BUS_ZAST = [449, 690],
+  BUS_STOJI = 7;
+// kolik metrů zbývá k zastávce, kde se má teď stát (jinak 1e9)
+function busZastavka(q, u, dt) {
+  for (const z of BUS_ZAST) {
+    const d = (z - u.s) * u.dir,
+      k = z * u.dir;
+    if (d < -12 && u.byl === k) u.byl = 0;
+    if (u.byl === k || d < -3 || d > 70) continue;
+    if (d < 1.5 && u.v < 0.3) {
+      if (!u.stz) zv('dvere', 6, q.position.x, q.position.z);
+      u.stz = (u.stz || 0) + dt;
+      if (u.stz > BUS_STOJI) {
+        u.stz = 0;
+        u.byl = k;
+        continue;
+      }
+    }
+    return Math.max(0, d);
+  }
+  return 1e9;
+}
 let ridN = 0;
 function ridKrok(dt_, ted, zavreno) {
   ridN++;
@@ -401,6 +424,15 @@ function ridKrok(dt_, ted, zavreno) {
       const d = (u.dir > 0 ? uz[0] - u.s : u.s - uz[1]) - u.l / 2;
       if (d > -2 && d < 90) g = Math.min(g, Math.max(0, d));
     }
+    if (q.druh_ == 'bus' && t === cesty.s3 && !u.obl) {
+      const d = busZastavka(q, u, dt);
+      if (d < 1e8) {
+        // rozestup RID.s0 je pro auto před sebou, na zastávku se dojede přesně
+        g = Math.min(g, d + RID.s0);
+        v0 = Math.min(v0, Math.sqrt(1 + 2.4 * d));
+        if (d < 25) bli = -1;
+      }
+    }
     // křižovatky a konce silnic
     if (!u.obl)
       for (const K of krizky) {
@@ -444,7 +476,9 @@ function ridKrok(dt_, ted, zavreno) {
           if (u.odb === undefined) {
             let m = 0;
             for (const w of auta) if (w.userData.t === K.b || w.userData.odb === K) m++;
-            u.odb = m < K.n && Math.random() < 0.7 ? K : 0;
+            // linka 30 z hlavní silnice vždy zabočí do obce a z trasy přes obec neodbočuje
+            const bus = q.druh_ == 'bus';
+            u.odb = m < K.n && (bus ? K.b === cesty.s3 : Math.random() < 0.7) ? K : 0;
           }
           if (u.odb === K) {
             const b = bod(K.b, 6).r,

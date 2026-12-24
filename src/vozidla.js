@@ -125,10 +125,10 @@ float od_=0.;if(vD>.02){od_=smoothstep(.55,.95,vD*.8+.75*(sum_(vO*vec3(5.,13.,5.
         '#include <emissivemap_fragment>',
         `float sm_=smoothstep(.5,.9,mm.b)*(1.-smoothstep(.3,.7,vD));totalEmissiveRadiance+=tx.rgb*sviti*sm_;
 if(vO.x<0.&&tx.r>tx.g*1.6)totalEmissiveRadiance+=vec3(1.4,.05,.03)*us.x*sm_;
-if(us.y>1.5||us.y*vO.z<-.45)totalEmissiveRadiance+=vec3(1.6,.62,.04)*sm_*step(.62,abs(vO.z));`,
+if(us.y>1.5||us.y*vO.z<-.45)totalEmissiveRadiance+=vec3(1.6,.62,.04)*sm_*step(.62,abs(vO.z))*step(vO.y,2.);`,
       );
   };
-  m.customProgramCacheKey = () => 'vuz8';
+  m.customProgramCacheKey = () => 'vuz9';
   return m;
 }
 // jedoucí auto dostane vlastní materiál (stejný program), aby mělo svoje kola a světla
