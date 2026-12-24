@@ -73,6 +73,13 @@ require('./pomoc.cjs')(async p => {
     dej('ve vzduchu', shluky(q => hi[q] > -9).filter(C => C.length > 1 && C.every(q => lo[q] > 0.3)).map(C => [...stred(C), C.length]).filter(q => zed(q[0], q[1]) > 1.6).map(m));
     // sloup, popelnice a kmen neprojde člověk ani auto
     dej('sloup se dá projít', [...L, ...B].filter(q => sim.pesVolno(...q)).map(m));
+    // dveře hal: kruh a šest metrů před ním volné, ať se vejde i pěšky z auta
+    dej('dveře hal zastavěné', Object.entries(sim.HALY).flatMap(([id, q]) => { const [x, z, r] = q.dv, c = Math.cos(r), n = -Math.sin(r), V = [];
+      for (let s = 0; s <= 6; s += 0.5) { const a = x + c * s, b = z + n * s;
+        if (!sim.pesVolno(a, b)) V.push(id + ' nejde ' + s);
+        if ([...S, ...D.kere, ...L, ...B].some(p => Math.hypot(p[0] - a, p[1] - b) < 1)) V.push(id + ' věc ' + s);
+        if (A.some(p => v(p, a, b, 0.6))) V.push(id + ' auto ' + s); }
+      return V; }));
     // osou každé ulice se projde a projede
     const pes = [], auto = [];
     D.ulice.forEach((l, j) => { for (let i = 2; i < l.length; i += 2) { const L = Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]), R = Math.atan2(-(l[i + 1] - l[i - 1]), l[i] - l[i - 2]);

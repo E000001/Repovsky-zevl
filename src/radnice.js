@@ -813,6 +813,7 @@ function rdVstup() {
 }
 function rdVen() {
   if (!dum) return;
+  if (dum.hala) return haVen();
   const h = hra;
   dum = null;
   scene.add(pan, bubL);
@@ -831,6 +832,7 @@ function rdVen() {
 }
 const rdVse = () => [...rd.lidi.filter(p => p.visible), ...rd.parta];
 function rdPulky() {
+  if (dum?.hala) return;
   let n = 0;
   const dej = (x, y, z, r) => rd.pul.setMatrixAt(n++, new THREE.Matrix4().makeRotationY(r).setPosition(x, y, z));
   for (const p of rdVse()) dej(p.zid.x + 0.16, 0.777, RDS[p.zid.s][1] + (p.zid.i < 2 ? -0.24 : 0.24), p.zid.i);
@@ -846,6 +848,7 @@ function rdRekni(p, t) {
 }
 // ---- pohyb uvnitř
 function rdVolno(x, z) {
+  if (dum.hala) return haVolno(x, z);
   x -= dum.ox;
   z -= dum.oz;
   if (x < 0.3 || z < 0.3 || x > RDX - 0.3 || z > RDZ - 0.3) return false;
@@ -856,6 +859,7 @@ function rdVolno(x, z) {
 const rdObsaz = q => rdVse().some(p => p.zid.s == q.s && p.zid.i == q.i);
 // co se tu dá dělat: ven, objednat, sednout si, vstát
 function rdBod() {
+  if (dum.hala) return haBod();
   const h = hra,
     x = h.px - dum.ox,
     z = h.pz - dum.oz;
@@ -893,6 +897,7 @@ function rdVstan() {
   rdPulky();
 }
 function rdKrok(dt) {
+  if (dum.hala) return haKrok(dt);
   const h = hra,
     d = dum;
   // jinam přenesená postava (ráno na návsi, úkol) už uvnitř není
@@ -959,6 +964,7 @@ function rdKrok(dt) {
 }
 // gesta uvnitř: odpoví nejbližší host nebo hostinská
 function rdGesto(k) {
+  if (dum.hala) return;
   const h = hra,
     x = h.px - dum.ox,
     z = h.pz - dum.oz,
@@ -983,6 +989,7 @@ function rdGesto(k) {
 }
 // ---- kamera: za postavou, uvnitř stěn; couvnout smí i za stěnu, zezadu jsou stěny průhledné
 function rdKamera(dt, X, Z) {
+  if (dum.hala) return haKamera(dt, X, Z);
   const h = hra,
     [c, n] = vpred(h.cr + h.co),
     y = dum.y + (h.sed ? 1.0 : 1.35),

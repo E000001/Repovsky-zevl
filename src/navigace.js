@@ -1,7 +1,8 @@
 // ---------- navigace: šipky na silnici, ukazatel směru, vyznačená místa, která sama přepnou režim ----------
 let sipky,
   kruhy = [];
-const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D'],
+const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D', 'C', 'M', 'S'],
+  ZN2_N = ['Potraviny', 'Radnice', 'Na babu', 'Leťák: basket', 'Leťák: fotbal', 'Drift', 'Cihelna', 'Montáž kol', 'Sklad'],
   nzZ = () => [
     [...KRAMB, 2.6],
     [...RADV, 1.4],
@@ -9,6 +10,7 @@ const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D'],
     [76.6, -175.6, 3],
     [...HR.c, 3],
     [206, -560, 5],
+    ...['cihelna', 'kola', 'regaly'].map(i => [HALY[i].dv[0], HALY[i].dv[1], 1.4]),
     ...HOUPZ.map(z => [HOUPX + 1.3, z, 0.7]),
     [81.3, -57.4, 0.8],
     [87.1, -53.2, 2],
@@ -57,7 +59,7 @@ function smerInit() {
     const a = q.geometry.attributes.position;
     for (let k = 0; k < a.count; k++) a.setY(k, vyska(x + a.getX(k), z + a.getZ(k)) - vyska(x, z) + 0.13);
     g.add(q);
-    if (i < 6) {
+    if (i < ZN2_N.length) {
       const t = platno(256, 64, (c, w, h) => {
           c.fillStyle = '#c30f71';
           c.fillRect(0, 0, w, h);
@@ -65,7 +67,7 @@ function smerInit() {
           c.font = '800 34px sans-serif';
           c.textAlign = 'center';
           c.textBaseline = 'middle';
-          c.fillText(['Potraviny', 'Radnice', 'Na babu', 'Leťák: basket', 'Leťák: fotbal', 'Drift'][i], w / 2, h / 2 + 2, w - 14);
+          c.fillText(ZN2_N[i], w / 2, h / 2 + 2, w - 14);
         }),
         s = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, transparent: true, depthWrite: false, fog: false }),
@@ -116,7 +118,7 @@ function smerKrok(dt, X, Z) {
   $('smer').hidden = !v || h.mise?.i == 4;
   kruhy.forEach((g, i) => {
     const d = k2(X, Z, g.x, g.z);
-    g.visible = !h.akt && h.mise?.i != 4 && d < (i < 6 ? 70 : 25) && !(h.mise && d > 12);
+    g.visible = !h.akt && h.mise?.i != 4 && d < (i < ZN2_N.length ? 70 : 25) && !(h.mise && d > 12);
     if (g.visible) {
       g.children[0].material.opacity = 0.55 + 0.3 * Math.sin((h.mapT || 0) * 4);
       if (g.cd) g.cd.visible = d > 5;

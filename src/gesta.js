@@ -31,8 +31,8 @@ const gestaOtevri = o => {
 };
 const pesky_ = () => {
   const h = hra;
-  if (h && !h.au && !h.let && !h.akt && !h.pel) return true;
-  if (h) zprava(h.akt ? 'Teď ne' : 'Gesta jdou jen pěšky', 2);
+  if (h && !h.au && !h.let && !h.akt && !h.pel && !dum?.hra) return true;
+  if (h) zprava(h.akt || dum?.hra ? 'Teď ne' : 'Gesta jdou jen pěšky', 2);
   return false;
 };
 function gesto(i) {

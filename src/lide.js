@@ -98,16 +98,16 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
         q.vertexShader = q.vertexShader
           .replace(
             '#include <common>',
-            '#include <common>\nattribute vec4 cA;varying vec3 vT;varying float vM;vec3 cB(float q){vec3 r=vec3(floor(q/65536.),floor(mod(q,65536.)/256.),mod(q,256.))/255.;return r*r;}' +
+            '#include <common>\nattribute vec4 cA;varying vec3 vT;varying float vM;varying vec2 vV;vec3 cB(float q){vec3 r=vec3(floor(q/65536.),floor(mod(q,65536.)/256.),mod(q,256.))/255.;return r*r;}' +
               OHYB,
           )
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 pp=position;postoj(pp,objectNormal);')
           .replace(
             '#include <begin_vertex>',
-            'vec3 transformed=pp;float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?(cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?(iF.w<0.?cB(-iF.w):vec3(1.)):mt<6.5?vec3(.045,.12,.115):mt<7.5?(iF.w<0.?vec3(.6):cB(iF.w)):cB(floor(uv.x*65535.+.5)*256.+floor(uv.y*65535.+.5)/256.);if(mt>7.5)vUv=vec2(0.);if(mt>4.5&&mt<5.5&&iF.w<0.)vM=10.;',
+            'vec3 transformed=pp;vV=vec2(position.y/kk[4].y,cA.x<-1.5&&vb.x<.3?1.:0.);float mt=floor(vb.z*255.+.5);vM=mt;vT=mt<.5?vec3(1.):mt<1.5?(cA.x<-1.5?(vb.x<.3?cB(-cA.x-2.):vec3(.05,.075,.11)):cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?(iF.w<0.?cB(-iF.w):vec3(1.)):mt<6.5?vec3(.045,.12,.115):mt<7.5?(iF.w<0.?vec3(.6):cB(iF.w)):cB(floor(uv.x*65535.+.5)*256.+floor(uv.y*65535.+.5)/256.);if(mt>7.5)vUv=vec2(0.);if(mt>4.5&&mt<5.5&&iF.w<0.)vM=10.;',
           );
         q.fragmentShader = q.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;uniform float bo;')
+          .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;varying vec2 vV;uniform float bo;')
           .replace(
             '#include <map_fragment>',
             `vec4 tx=texture2D(map,vUv);
@@ -116,14 +116,15 @@ else if(vM>.5&&vM<2.5||vM>6.5)diffuseColor=vec4(vT*min(tx.r*2.9,2.2),1.);
 else if(vM>3.5&&vM<4.5)diffuseColor=vec4(vT*min(tx.r*3.6,3.),tx.a);
 else if(vM>2.5&&vM<3.5)diffuseColor=vec4(tx.rgb*mix(vec3(1.),vT/vec3(.708,.397,.254),mix(.42,.92,smoothstep(.19,.06,vT.g)))*vec3(.88,.80,.75),1.);
 else if(vM>5.5)diffuseColor=vec4(vT*tx.r*1.7,1.);
-else diffuseColor=vec4(tx.rgb,1.);`,
+else diffuseColor=vec4(tx.rgb,1.);
+if(vV.y>.5&&vM>.5&&vM<1.5&&(abs(vV.x-.79)<.018||abs(vV.x-.9)<.018))diffuseColor=vec4(.78,.8,.8,1.);`,
           )
           .replace(
             '#include <roughnessmap_fragment>',
             'float roughnessFactor=vM<.5||vM>8.5&&vM<9.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava9';
+      m.customProgramCacheKey = () => 'postava10';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
@@ -160,11 +161,12 @@ else diffuseColor=vec4(tx.rgb,1.);`,
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.oblec = (i, ...b) =>
     [b[0], b[1], b[2], b[3], b[4] || '#8c3a34'].forEach((h, k) => {
-      const c = barva(h == 'sešívaný' ? '#ffffff' : h),
+      const vesta = h.startsWith('vesta'), // reflexní vesta: 'vesta#e07a1c'
+        c = barva(h == 'sešívaný' ? '#ffffff' : vesta ? h.slice(5) : h),
         q = x => Math.round(Math.sqrt(Math.min(1, Math.max(0, x))) * 255),
         v = q(c.r) * 65536 + q(c.g) * 256 + q(c.b);
       // sešívaný dres: půlka červená, půlka bílá
-      if (k < 4) m.cA.array[i * 4 + k] = h == 'sešívaný' ? -1 : v;
+      if (k < 4) m.cA.array[i * 4 + k] = h == 'sešívaný' ? -1 : vesta ? -2 - v : v;
       else m.poz.array[i * POZ + 23] = v;
       m.cA.needsUpdate = m.poz.needsUpdate = true;
     });
