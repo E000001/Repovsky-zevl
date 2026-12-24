@@ -158,7 +158,7 @@ function hraciMluveni() {
   })());
 }
 function hraciPostav(h) {
-  h.g = avatarPostava(h.avatar);
+  h.g = avatarPostava(h.avatar, dum?.hala);
   h.gZ = h.avZ;
   h.fz = 0;
   h.g.traverse(q => {
@@ -199,7 +199,7 @@ function hraciVyberKoho() {
   const c = dum ? pan.position : cam.position,
     L = [];
   for (const h of sit.hraci.values()) {
-    if (h.stav == 'shora' || !!h.uvnitr !== !!dum || sit.skryti.has(h.id)) continue;
+    if (h.stav == 'shora' || h.uvnitr !== haKod() || sit.skryti.has(h.id)) continue;
     const d = Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) * (h.g ? 0.87 : 1);
     if (d < HRACI_D[SIT_STAV.indexOf(h.stav)]) L.push([d, h]);
   }
@@ -246,6 +246,7 @@ function hraciKresli(h, dt) {
     if (q.de_ !== h.de) promackyDo(q, (q.de_ = h.de));
   } else {
     hraciAutoPryc(h);
+    if (dum?.hala) haHost(h);
     G.position.set(h.x, h.y, h.z);
     // opilý se kymácí i vestoje
     const o = h.prom && !avDite(h.avatar?.t) && h.stav == 'pesky' && h.a >= 0 ? Math.sin(hraciT * 1.3 + G.s) * 0.035 * h.prom : 0,
@@ -483,7 +484,8 @@ function hraciPrenes(id) {
   if (h.mise) return ne('Nejdřív dokonči nebo zruš úkol');
   if (h.akt) return ne('Nejdřív dokonči, co děláš');
   if (dum) return ne('Nejdřív vyjdi ven');
-  const [X, Z] = o.uvnitr ? RADV : [o.x, o.z];
+  const Hd = HALY[HA_KODY[o.uvnitr]],
+    [X, Z] = Hd ? Hd.dv : o.uvnitr ? RADV : [o.x, o.z];
   let m = null;
   // kousek vedle, na volném místě; k letícímu dolů na zem
   for (let r = 1.6; r < 60 && !m; r += 1)
@@ -500,7 +502,10 @@ function hraciPrenes(id) {
   h.pr = h.cr = Math.atan2(-(Z - m[1]), X - m[0]);
   pan.visible = true;
   pesPostav();
-  zprava(o.uvnitr ? o.jmeno + ' je na Rku, vejdi dovnitř' : 'Přenos k hráči: ' + o.jmeno, 3);
+  zprava(
+    o.uvnitr ? o.jmeno + (Hd ? ' je uvnitř (' + Hd.jmeno + ')' : ' je na Rku') + ', vejdi dovnitř' : 'Přenos k hráči: ' + o.jmeno,
+    3,
+  );
   return true;
 }
 
@@ -546,7 +551,13 @@ function hraciSeznam() {
         t =
           q.stav == 'shora'
             ? 'kouká shora'
-            : (q.uvnitr ? 'na Rku' : { pesky: 'pěšky', auto: 'v autě', let: 've vzduchu' }[q.stav]) + ', ' + m;
+            : (HALY[HA_KODY[q.uvnitr]]
+                ? 'uvnitř: ' + HALY[HA_KODY[q.uvnitr]].jmeno
+                : q.uvnitr
+                  ? 'na Rku'
+                  : { pesky: 'pěšky', auto: 'v autě', let: 've vzduchu' }[q.stav]) +
+              ', ' +
+              m;
       return t + (q.pauza ? ', pauza' : '');
     };
   $('sitn').textContent = L.length ? 'V obci s tebou: ' + L.length : 'Zatím tu nikdo další není';

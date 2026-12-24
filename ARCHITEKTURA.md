@@ -63,6 +63,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Výrobní haly zevnitř (`src/haly.js`, `src/cihelna.js`, `src/kola.js`, `src/regaly.js`)
 - Hala je místnost v `dum` jako Radnice, jen má `dum.hala`; funkce `rd*` v `radnice.js` ji hned na začátku předají `ha*`. Scéna se staví až při prvním vstupu (`HALY[id].postav`), venku stojí jen dveře (`haDvereVen`).
 - Nová hala: záznam v `HALY` (dveře `dv`, zakázka `zak`, stanoviště `zast` pro popisy a dětskou exkurzi), stavba přes `haStavba` (sloučené sítě, ztmavení u země, stíny do podlahy) a `haPlast` (podlaha, stěny, vazníky, světlíky). Překážky `pr` jsou `[x0, z0, x1, z1, výška]`, drží chodce i kameru.
+- Více hráčů: `HA_KODY` je číslo místnosti posílané sítí (0 venku, 1 Radnice, 2 a výš haly); vidí se jen hráči ve stejné. Novou halu přidej na konec, pořadí neměň.
 - Hra je objekt pro `haHraStart`: `krok` (pevný krok), `kresli` (snímek), `kamera`, `klavesa`, `rada`, `konec`; běží jen s misí a skončí přes `hotovo`. Tlačítka kreslí `haTlac`, odezvu `haHlas`. Zakázku zapíše `haZakazka`, dítěti dá místo práce exkurzi.
 - Přilbu a vestu dělá postava sama: doplněk hlavy 5 v `avNaHlavu` a barva `'vesta#rrggbb'` v `oblec`.
 - Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 181, je odhad.
@@ -84,6 +85,15 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Dům v `STAV` nestaví `domy()`, ale `stavby()` nebo `radovky()`; půdorys pro srážky zůstává v `D.domy`. Řadovky mají souřadnice u (podél ulice) a v (do hloubky), `radB(u, v)` je převede do obce.
 - `radovkyData()` běží po načtení terénu a upravuje data okolí (ploty, obrubníky, stromy, osu vedlejší ulice). `STARI` v `domy.js` musí mít znak pro každý dům.
 - Vše se skládá do společných sítí, další dům nepřidává volání.
+
+## Podrobnosti domů a plotů (`src/detaily.js`, `src/domy4.js`)
+- Vše podle pohledů z ulice, klíčem je číslo domu v `D.domy`. `PRUC` popisuje jednu stěnu (okna, dveře, vrata, barevná pole, opadanou omítku, balkony, stříšky), `DROBNE` pilířky, schránky a střešní okna, `PLOTYJ` druh a barvy plotu. Popis domů, které v datech chybí, je ve `FASN`; `web/data.json` se nemění.
+- Dům s `PRUC` má na té stěně jen holou zeď a prvky přidá `pruceli()` jako ploché díly do společné sítě fasád. Prostorové díly jdou do sítě `ko` v `domy()`. Obojí je bez volání navíc.
+- Úsek v `D.ploty` má nepovinnou devátou položku `{ b, z, v, vb, k }`: barva výplně, zdivo, pole vrat v atlasu, barva vrat, krytka zídky. Pole atlasu plotů jsou světlá a barví je vrchol.
+- `OTOCENE` a `VYSKY` opravují hřeben a výšku tam, kde je data mají jinak než pohled.
+- Čp. 120, 126, 66 a 252 a přečerpávací stanice jsou vlastní modely v `domy4.js`: `ctyriData()` upraví ploty a keře, `ctyri()` staví na konci `radovky()` s jejími pomocníky.
+- `HMOTY` v `src/hmoty.js`: dům jako skupina částí nad stejným půdorysem (`S` štít do ulice, `P` okap do ulice, `V` valba, `U` pult, `F` rovná) s vikýři `D`, `L`, `R`; zápis je v komentáři nad tabulkou. Rozměry jsou v decimetrech nad zemí, poloha v procentech uliční strany. Srážky se neřídí hmotami, ale půdorysem z dat, proto část nesmí ven z půdorysu. `ZELEN` tamtéž odstraní nebo přidá keře, smrky a túje před domem.
+- Co kde stojí, se zapisuje do `detI`; `tests/detaily.cjs` podle toho hlídá vozovku, zem, stěny a vchody. Nový prvek tam zapiš také.
 
 ## Modely (`modely/`, `src/vozidla.js`, `src/lide.js`, `src/veci.js`)
 - Vozidla: `vozH[druh]` je síť se dvěma řidšími verzemi `d`, `a` je přípona atlasu (`VOZY_A` v nacteni.js), atribut `dl` = 2 mají vrcholy kol. Druhy: hatch, kombi, suv, van, traktor, kamion, bus, celni a vagon (vlak).

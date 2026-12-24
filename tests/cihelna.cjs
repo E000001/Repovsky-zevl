@@ -89,6 +89,13 @@ require('./pomoc.cjs')(
         sim.akce();
         st(0.5);
         ok('hra běží', sim.haPrace());
+        {
+          // první vteřiny: zadání je velké, celé na obrazovce a nekryje tlačítka, odpočet ani objednávky
+          const R = e => document.querySelector(e).getBoundingClientRect(),
+            z = R('#hzpr'),
+            kr = (a, b) => a.width && b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          ok('zadání čitelné', parseFloat(getComputedStyle(document.querySelector('#hzpr')).fontSize) >= 19 && z.width > 0 && z.left >= 0 && z.right <= innerWidth && ![...document.querySelectorAll('#tov button')].some(b => kr(z, b.getBoundingClientRect())) && !kr(z, R('#tovh')) && !kr(z, R('#tovo')) && !kr(R('#tovh'), R('#tovo')));
+        }
         return o.join('\n');
       }),
     );
@@ -193,7 +200,10 @@ require('./pomoc.cjs')(
         uvnitr(21, 23, -1.57);
         sim.akce();
         st(0.5);
-        ok('ven', !sim.dum && Math.hypot(h.px - sim.HALY.cihelna.dv[0], h.pz - sim.HALY.cihelna.dv[1]) < 2);
+        ok('ven', !sim.dum && Math.hypot(h.px - sim.HALY.cihelna.dv[0], h.pz - sim.HALY.cihelna.dv[1]) < 3.5);
+        // kamera se za zády nemačká na zeď haly
+        st(1);
+        ok('výhled venku', Math.hypot(sim.cam.position.x - h.px, sim.cam.position.z - h.pz) > 2);
         const x = h.px;
         h.cr = 1.278;
         sim.kl.KeyW = 1;

@@ -21,7 +21,7 @@ function chuzeInit() {
       x.stroke();
     };
   x.lineWidth = 0.8;
-  for (const [t, g, a, , b, e, , f] of D.ploty) if (g == 1 || (!g && 'PWLMTKCN'.includes(t))) cara(a, b, e, f);
+  for (const [t, g, a, , b, e, , f] of D.ploty) if (g == 1 || (!g && 'PWLMTKCNVAEXU'.includes(t))) cara(a, b, e, f);
   nizM = cti();
   x.lineCap = 'round';
   for (const [w, l] of D.klen) {

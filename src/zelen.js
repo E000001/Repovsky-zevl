@@ -159,6 +159,20 @@ function stromy() {
   // stříbrný smrk před Radnicí (poloha z leteckého snímku)
   const je = [[98.5, vyska(98.5, -13), -13, 2.1, 8.5, 2.1, 1, new THREE.Color().setHSL(0.4, 0.14, 0.27)]];
   D.stromy.forEach(([x, z, h, r, b, q5], i) => {
+    if (q5 == 3) {
+      // túje podle pohledů: štíhlý kužel
+      je.push([
+        x,
+        vyska(x, z) - 0.05,
+        z,
+        h * 0.11 + 0.25,
+        h,
+        h * 0.11 + 0.25,
+        i,
+        new THREE.Color().setHSL(0.27, 0.26, 0.2 + (i % 4) * 0.012),
+      ]);
+      return;
+    }
     if (q5) {
       je.push([
         x,

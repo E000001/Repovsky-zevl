@@ -39,22 +39,44 @@ function oknaInit() {
       );
   };
 }
-// domy ze stavby.js mají okna z hranolů: sklo a záclonu poznáme podle barvy
+// domy ze stavby.js mají okna z hranolů: sklo, záclonu a zimní zahradu poznáme podle barvy.
+// Každý vrchol skla dostane sílu světla a náhodu svého okna, ať se okno rozsvítí a zhasne celé.
 function oknaStaveb(G) {
-  const m = G.children.find(q => q.material?.vertexColors && !q.material.map)?.material;
+  const M = G.children.find(q => q.material?.vertexColors && !q.material.map),
+    m = M?.material;
   if (!m) return;
+  const p = M.geometry.attributes.position.array,
+    c = M.geometry.attributes.color.array,
+    a = new Uint8Array((c.length / 3) * 2),
+    S = [
+      ['#34424b', 1],
+      ['#c9cfcd', 0.7],
+      ['#9fb4bd', 0.35],
+    ].map(([b, s]) => [barva(b), s * 255]);
+  let nah = -1;
+  for (let i = 0; i < c.length; i += 3) {
+    const s = S.find(([b]) => Math.abs(b.r - c[i]) + Math.abs(b.g - c[i + 1]) + Math.abs(b.b - c[i + 2]) < 0.004);
+    if (!s) nah = -1;
+    else {
+      if (nah < 0)
+        nah =
+          (Math.abs(Math.sin(Math.floor(p[i]) * 12.99 + Math.floor(p[i + 1]) * 78.23 + Math.floor(p[i + 2]) * 37.72)) * 437.58) %
+          1;
+      a[(i / 3) * 2] = s[1];
+      a[(i / 3) * 2 + 1] = nah * 255;
+    }
+  }
+  M.geometry.setAttribute('okn', new THREE.BufferAttribute(a, 2, true));
   m.onBeforeCompile = q => {
-    Object.assign(q.uniforms, { okna: okna_, sviti, skl: { value: barva('#34424b') }, zac: { value: barva('#c9cfcd') } });
+    Object.assign(q.uniforms, { okna: okna_, sviti });
     q.vertexShader = q.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vOk;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOk=position;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 okn;varying vec2 vOk;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOk=okn;');
     q.fragmentShader = q.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vOk;uniform float okna,sviti;uniform vec3 skl,zac;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vOk;uniform float okna,sviti;')
       .replace(
         '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-if(sviti>.01){float o=max(1.-step(.004,distance(vColor.rgb,skl)),.7*(1.-step(.004,distance(vColor.rgb,zac)))),k=fract(sin(dot(floor(vOk/vec3(4.,3.,4.)),vec3(12.99,78.23,37.72)))*437.58);
-totalEmissiveRadiance+=vec3(1.,.72,.36)*o*sviti*.3*step(k,okna);}`,
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.36)*vOk.x*sviti*.3*step(vOk.y,okna);',
       );
   };
 }
