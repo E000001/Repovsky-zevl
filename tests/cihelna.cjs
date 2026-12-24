@@ -89,6 +89,13 @@ require('./pomoc.cjs')(
         sim.akce();
         st(0.5);
         ok('hra běží', sim.haPrace());
+        {
+          // první vteřiny: zadání je velké, celé na obrazovce a nekryje tlačítka, odpočet ani objednávky
+          const R = e => document.querySelector(e).getBoundingClientRect(),
+            z = R('#hzpr'),
+            kr = (a, b) => a.width && b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          ok('zadání čitelné', parseFloat(getComputedStyle(document.querySelector('#hzpr')).fontSize) >= 19 && z.width > 0 && z.left >= 0 && z.right <= innerWidth && ![...document.querySelectorAll('#tov button')].some(b => kr(z, b.getBoundingClientRect())) && !kr(z, R('#tovh')) && !kr(z, R('#tovo')) && !kr(R('#tovh'), R('#tovo')));
+        }
         return o.join('\n');
       }),
     );

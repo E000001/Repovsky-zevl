@@ -1337,6 +1337,7 @@ function kamDal(i) {
     [, , x, z] = MISTA2[i],
     zr = h.mise ? 'Úkol zrušen. ' : '';
   konecAkt();
+  if (dum?.hala) haVen();
   h.mise = null;
   h.kam = [x, z];
   h.cil = [x, z];

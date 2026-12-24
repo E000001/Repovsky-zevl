@@ -122,11 +122,12 @@ body:not(.sit) .si{display:none}#pzh{margin:10px 0 0;font-size:13px;line-height:
 #tovh{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);padding:4px 16px;font-size:26px;font-weight:800;color:#fff;background:rgba(31,125,67,.9);border-radius:8px;white-space:nowrap;animation:tovh .22s ease-out}#tovh.zle{background:rgba(179,42,34,.92)}#tovh.info{background:rgba(19,36,46,.85)}@keyframes tovh{from{transform:translate(-50%,-50%) scale(1.35)}}
 #tovo{inset:44px auto auto 50%;transform:translateX(-50%);width:min(600px,calc(100% - 24px));height:auto;touch-action:auto;pointer-events:none}
 body:not(.dotyk).vhale #tov>div:last-child{right:112px}
+#hud #tovh{z-index:1}#hud:has(#tovo:not([hidden])) #tovh{top:max(27%,205px)}#hud #tov .cekej{min-width:96px;min-height:56px}.tovarna.zadani #hud #hzpr{bottom:112px;padding:8px 16px;font-size:21px;max-width:calc(100% - 24px);background:rgba(19,36,46,.9)}
 .tovarna #hud #hzpr{bottom:26px;max-width:calc(100% - 420px)}
-@media(max-height:520px){#hud #tov button{min-width:132px;min-height:76px;font-size:17px}#hud #tov .obr{width:70px;min-height:70px;border-width:2px}#tov>div{gap:5px;bottom:10px}#tovh{font-size:21px}#tovo{width:min(430px,56vw);top:40px}.dotykbody:not(.dotyk).vhale #tov>div:last-child{right:112px}
-.tovarna #hud #hzpr{left:50%;right:auto;transform:translateX(-50%);bottom:14px;max-width:calc(100% - 330px)}}
-@media(max-width:760px) and (min-height:521px){#hud #tov button{min-width:42vw}#hud #tov .obr{min-width:0;width:15vw;min-height:15vw;padding:1px;border-width:2px}#tov>div{gap:3px;bottom:16px}#tov>div:first-child{left:6px}#tov>div:last-child{right:6px}.dotykbody:not(.dotyk).vhale #tov>div:last-child{right:112px}
-.tovarna #hud #hzpr{bottom:118px;max-width:calc(100% - 16px)}#tovo{top:80px}#tovh{font-size:21px}}
+@media(max-height:520px){#hud #tov button{min-width:132px;min-height:76px;font-size:17px}#hud #tov .obr{width:70px;min-height:70px;border-width:2px}#tov>div{gap:5px;bottom:10px}#tovh{font-size:21px}#tovo{width:min(430px,56vw);top:40px}
+.tovarna #hud #hzpr{left:50%;right:auto;transform:translateX(-50%);bottom:14px;max-width:calc(100% - 330px)}#hud:has(#tovo:not([hidden])) #tovh{top:45%}.tovarna.zadani #hud #hzpr{bottom:94px;font-size:20px;max-width:calc(100% - 24px)}#hud #tov .cekej{min-width:92px;min-height:54px}}
+@media(max-width:760px) and (min-height:521px){#hud #tov button{min-width:42vw}#hud #tov .obr{min-width:0;width:15vw;min-height:15vw;padding:1px;border-width:2px}#tov>div{gap:3px;bottom:16px}#tov>div:first-child{left:6px}#tov>div:last-child{right:6px}
+.tovarna #hud #hzpr{bottom:118px;max-width:calc(100% - 16px)}#tovo{top:80px}#tovh{font-size:21px}.tovarna.zadani #hud #hzpr{bottom:128px;font-size:20px;text-align:center}#hud #tov .cekej{min-width:30vw;min-height:60px}}
 </style></head><body>
 <canvas id="c" aria-label="3D model obce Řepov"></canvas><div id="zn"></div>
 <div class="box" id="hl"><h1><img src="logo.svg" alt="Řepovský zevl" width="799" height="399"></h1><div id="stav" role="group" aria-label="Stav obce"><button id="dnes" aria-pressed="false">Dnes</button><button id="navrh" aria-pressed="true">Návrh</button></div></div>
