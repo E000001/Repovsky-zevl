@@ -309,7 +309,7 @@ function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin,
     const V = k.y1 - k.y0,
       vo = V * (k.k == 0 ? 0.42 : 0.64),
       so = Math.min(1.1, k.k == 0 ? k.w * 0.32 : v * 0.85),
-      R_ = 1 - (rm * 2 * 256) / 1536;
+      R_ = 1 - ((rm * 2 + 1) * 256) / 1536;
     for (const a of v > 1.05 ? [-v * 0.55, v * 0.55] : [0])
       for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) {
         W.p.push(...Q(a + (i - 0.5) * so, k.y0 + V * 0.14 + j * vo, d0 - 0.04));
