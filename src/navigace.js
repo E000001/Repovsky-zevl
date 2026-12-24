@@ -215,7 +215,8 @@ function zonaKrok(X, Z) {
     }
     if (h.zona != 'drift') {
       h.zona = 'drift';
-      if (h.prom <= 0.05) driftZde();
+      // kdo jede podle mapky jinam (třeba k hale), jen projíždí
+      if (h.prom <= 0.05 && !(h.kam && !uvPoly(DRIFT, ...h.kam))) driftZde();
     }
     return;
   }
