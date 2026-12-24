@@ -772,8 +772,12 @@ function haVen() {
   h.sed = h.ge = null;
   h.zona = H.vstup;
   h.tma = 0.7;
-  h.px = H.dv[0];
-  h.pz = H.dv[1];
+  h.zt = 0; // uvítání z haly venku nepokračuje
+  // pár kroků přede dveře, ať se kamera za zády nemačká na zeď
+  const [c, n] = vpred(H.dv[2]),
+    k = [3, 2, 1, 0].find(k => volno(H.dv[0] + c * k, H.dv[1] + n * k)) || 0;
+  h.px = H.dv[0] + c * k;
+  h.pz = H.dv[1] + n * k;
   h.pr = h.cr = H.dv[2];
   h.co = h.cp = h.pv = 0;
   h.ky = undefined;
