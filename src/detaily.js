@@ -585,7 +585,9 @@ function detaily(o) {
       if (t == 'M' && dvere) {
         const M = na(E, du),
           V = Math.min(2.55, ok - zem - 0.25),
-          Q = M.clone().multiply(new THREE.Matrix4().makeRotationX(0.38).setPosition(0, V, 0.62));
+          Q = M.clone().multiply(new THREE.Matrix4().makeRotationX(0.38).setPosition(0, V, 0.62)),
+          e = [-1, 0, 1].map(x => new THREE.Vector3(x, 0, 1.4).applyMatrix4(M));
+        if (e.some(v => veVozovce(v.x, v.z))) continue; // dům u silnice, stříška by do ní trčela
         dil(o, 'k', ST[a], 0, 0, 0, 2, 0.09, 1.4, Q);
         dil(o, 'k', '#5a3a24', 0, -0.07, 0.62, 2, 0.12, 0.08, Q);
         for (const s of [-0.9, 0.9]) dil(o, 'k', '#5a3a24', s, V / 2 - 0.16, 1.18, 0.1, V - 0.34, 0.1, M);

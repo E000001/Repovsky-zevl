@@ -3,7 +3,7 @@
 console.log(await p.evaluate(async Q=>{const o=[];sim.kvNastav(Q);window.requestAnimationFrame=f=>{window.F_=f;return 0};await new Promise(r=>setTimeout(r,1200));
 sim.hraStart();document.getElementById('pan').hidden=true;let T=performance.now();const fr=(n,d=50)=>{for(let i=0;i<n;i++)F_(T+=d)};
 const R=sim.ren,rr=R.render,rb=R.renderBufferDirect;
-for(const[n,f]of[['naves',()=>{}],['most',()=>{Object.assign(sim.hra,{px:117.5,pz:-88,pr:Math.PI/2-.1,cr:Math.PI/2-.1})}]]){f();fr(3);await new Promise(r=>setTimeout(r,1500));fr(3);const S={};
+for(const[n,f]of[['naves',()=>{}],['zokraje',()=>{Object.assign(sim.hra,{px:-450,pz:-60,pr:0,cr:0})}],['radnice',()=>{Object.assign(sim.hra,{px:128,pz:22,pr:-.45,cr:-.45})}],['most',()=>{Object.assign(sim.hra,{px:117.5,pz:-88,pr:Math.PI/2-.1,cr:Math.PI/2-.1})}]]){f();fr(3);await new Promise(r=>setTimeout(r,1500));fr(3);const S={};
 R.renderBufferDirect=function(c,s,g,m,ob,gr){const t0=R.info.render.triangles,c0=R.info.render.calls;rb.call(R,c,s,g,m,ob,gr);const k=(m.type+' '+(m.isShadow||/Depth/.test(m.type)?'STIN ':'')+(ob.isInstancedMesh?'inst ':'')+(ob.lodH?'auto ':'')+(m.map?'map ':'')+(m.vertexColors?'vc ':'')+(m.transparent?'tr ':'')+(m.emissiveMap?'em ':'')+(ob.name||'')+' '+m.customProgramCacheKey().slice(0,9).replace(/\n/g,' ')+' #'+m.id);const q=S[k]??=[0,0];q[0]++;q[1]+=R.info.render.triangles-t0};
 fr(1);R.renderBufferDirect=rb;o.push('== '+n+' volání '+Object.values(S).reduce((a,b)=>a+b[0],0)+' tri '+(Object.values(S).reduce((a,b)=>a+b[1],0)/1000|0)+'k programů '+R.info.programs.length);
 for(const[k,v]of Object.entries(S).sort((a,b)=>b[1][1]-a[1][1]).slice(0,26))o.push(v[0]+'×\t'+(v[1]/1000).toFixed(1)+'k\t'+k);
