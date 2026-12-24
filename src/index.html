@@ -113,7 +113,8 @@ body:not(.sit) .si{display:none}#pzh{margin:10px 0 0;font-size:13px;line-height:
 #sitl{display:grid;gap:6px}.sith{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center}.sith b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sith b i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.sith small{color:var(--mut);font-size:12px}
 #sitp p{margin:8px 0 0;font-size:12px;line-height:1.35;color:var(--mut)}
 #parta{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}#parta[hidden]{display:none}#parta input{flex:1;min-width:120px;min-height:40px;padding:4px 10px;font:600 16px Overpass,sans-serif;color:var(--ink);background:none;border:1px solid var(--mut)}#parta button{min-height:40px;border:1px solid var(--lin)}
-/* práce v halách: velká tlačítka po stranách, odezva uprostřed */
+/* práce v halách: velká tlačítka po stranách, odezva uprostřed; přes otevřené okno nic z toho */
+#hud:has(:is(#pan,#pauza):not([hidden])) :is(#tov,#tovh,#tovo){visibility:hidden}
 .tovarna :is(#koule,#kos,#gest,#hmap,#hges,#hlet),.vhale :is(#hmap,#kos,#gest,#hges,#hlet){display:none!important}
 #tov>div{position:absolute;bottom:12px;display:flex;gap:8px}#tov>div:first-child{left:12px}#tov>div:last-child{right:12px}
 #hud #tov button{position:relative;min-width:150px;min-height:84px;padding:8px 16px;border:3px solid rgba(255,255,255,.85);border-radius:10px;font-size:20px;font-weight:800;line-height:1.1;color:#fff;background:#1f7d43;touch-action:none;user-select:none;-webkit-user-select:none}

@@ -733,7 +733,7 @@ function avatarPan() {
   avatarUvolni(p);
   stZn = Math.max(stZn, 1);
 }
-// kdo se za hry změní na dítě, odloží pivo i cigáro a pozvaní na pivko jdou po svém
+// kdo se za hry změní na dítě, odloží pivo i cigáro, pozvaní na pivko jdou po svém a směna v hale skončí
 function diteKlid() {
   const h = hra;
   if (!h || !jsemDite()) return;
@@ -744,6 +744,12 @@ function diteKlid() {
     kamJit(p);
   }
   if (dum) rdPulky();
+  // směna v hale je pro dospělé, dítě může začít exkurzi
+  const m = h.mise;
+  if (m?.z?.hala && m.uv && !m.exk) {
+    haZrus();
+    zprava('Směna skončila. Růžový kruh začne exkurzi.', 5);
+  }
 }
 function avatarUloz(a) {
   avM = avatarOver(a);

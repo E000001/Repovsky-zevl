@@ -1041,6 +1041,7 @@ function haZakazka(id, o) {
         bezCile();
         m.t = m.f = 0;
         m.uv = 1;
+        m.exk = jsemDite(); // cestou k hale se postava mohla změnit
         if (m.exk) {
           m.cas = 0;
           return zprava('Vítej na exkurzi. Dojdi do růžového kruhu, u každého stroje se dozvíš, co dělá.', 6);

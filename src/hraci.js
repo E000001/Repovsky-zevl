@@ -173,6 +173,11 @@ function hraciZahod(h) {
   h.pivo?.removeFromParent();
   h.pivo = null;
   if (h.g) {
+    // vozík ze skladu má každý svůj
+    h.g.vozik?.traverse(m => {
+      m.geometry?.dispose();
+      m.material?.dispose();
+    });
     avatarUvolni(h.g);
     h.g.removeFromParent();
     h.g = null;

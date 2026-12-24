@@ -16,9 +16,12 @@
     await p.evaluate(z => sim.ukol(z), z); await cekej(5000);
     s = await S(); const j = await bezi(); V('směna běží', s.smena && s.tl && s.trida && j > 0.1, s, j);
     s = await zpet(); V('zpět ve směně dá pauzu', s.pauza && s.smena, s);
+    const kryje = () => p.evaluate(() => ['tov', 'tovh', 'tovo'].filter(i => getComputedStyle(document.getElementById(i)).visibility != 'hidden').join());
+    let q = await kryje(); V('přes pauzu nic neleží', !q, q);
     let k = await bezi(); V('pauza zastaví čas', k == 0, k);
     s = await zpet(); k = await bezi(); V('zpět pokračuje ve směně', !s.pauza && s.smena && k > 0.1, s, k);
     s = await klik('ubtn'); k = await bezi(); V('okno Úkoly zastaví čas', s.okno && s.smena && k == 0, s, k);
+    q = await kryje(); V('přes Úkoly nic neleží', !q, q);
     s = await zpet(); V('zpět zavře okno', !s.okno && s.smena, s);
     // nová směna z okna Úkoly uprostřed té staré, dvakrát po sobě
     for (let i = 0; i < 2; i++) { await klik('ubtn'); await p.evaluate(z => document.querySelector(`#pu [data-u="${z}"]`).click(), z); await cekej(400); }
@@ -27,6 +30,12 @@
     s = await S(); V('Zrušit úkol nechá v hale', !s.smena && !s.mise && !s.tl && !s.trida && s.hala == id, s);
     await p.evaluate(z => sim.ukol(z), z); await cekej(300);
     await p.evaluate(() => sim.rdVen()); await cekej(300); s = await S(); V('odchod ze směny', !s.hala && !s.smena && !s.mise && !s.tl && !s.trida && s.hra, s);
+    // kdo se uprostřed směny změní na dítě, nepracuje dál; směna začatá venku je pro dítě uvnitř exkurze
+    await p.evaluate(([id, z]) => { sim.haVstup(id); sim.ukol(z); }, [id, z]); await cekej(300); await p.evaluate(() => sim.avatarUloz({ v: 1, t: 10 })); await cekej(300);
+    s = await S(); V('dítě nepracuje', !s.smena && !s.mise && !s.tl && !s.trida && s.hala == id, s);
+    await p.evaluate(() => { sim.rdVen(); sim.avatarUloz({ v: 1, t: 4 }); }); await p.evaluate(z => sim.ukol(z), z); await p.evaluate(id => { sim.avatarUloz({ v: 1, t: 10 }); sim.haVstup(id); }, id); await cekej(300);
+    s = await S(); V('dítě má exkurzi', !s.smena && s.mise && (await p.evaluate(() => sim.hra.mise.exk && sim.hra.mise.uv)), s);
+    await p.evaluate(() => { sim.rdVen(); sim.avatarUloz({ v: 1, t: 4 }); });
     // cesta na místo z okna Úkoly uprostřed směny vyvede ven
     await p.evaluate(([id, z]) => { sim.haVstup(id); sim.ukol(z); }, [id, z]); await cekej(300); await klik('ubtn'); await p.evaluate(() => document.querySelector('#pu [data-m]').click()); await cekej(400);
     s = await S(); V('cesta jinam vyvede ven', !s.hala && !s.smena && !s.trida && (await p.evaluate(() => !!sim.hra.cil)), s);

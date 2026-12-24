@@ -36,8 +36,10 @@
       const x0 = await v(b, id => sim.sit.hraci.get(id).x, ma); await v(a, () => (sim.kl.KeyW = 1)); await a.waitForTimeout(1500); await v(a, () => delete sim.kl.KeyW); await a.waitForTimeout(500);
       console.log('vozík druhého jede', Math.abs((await v(b, id => sim.sit.hraci.get(id).x, ma)) - x0) > 0.8);
     }
+    if (id == 'regaly') await v(b, id => { const V = sim.sit.hraci.get(id).g.vozik; window.uvol = [0, 0]; V.traverse(m => { if (m.geometry) { uvol[1]++; m.geometry.addEventListener('dispose', () => uvol[0]++); } }); }, ma);
     await v(a, () => sim.rdVen());
     const odesel = await dokud(b, neni, ma);
+    if (id == 'regaly') console.log('vozík druhého se uvolní', await v(b, () => uvol[1] > 0 && uvol[0] == uvol[1]));
     // každý v jiné místnosti
     await v(a, id => sim.haVstup(id), id == 'kola' ? 'cihelna' : 'kola'); await a.waitForTimeout(500);
     const jinde = await v(b, neni, ma);
