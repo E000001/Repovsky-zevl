@@ -49,6 +49,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Výrobní haly zevnitř (`src/haly.js`, `src/cihelna.js`, `src/kola.js`, `src/regaly.js`)
 - Hala je místnost v `dum` jako Radnice, jen má `dum.hala`; funkce `rd*` v `radnice.js` ji hned na začátku předají `ha*`. Scéna se staví až při prvním vstupu (`HALY[id].postav`), venku stojí jen dveře (`haDvereVen`).
 - Nová hala: záznam v `HALY` (dveře `dv`, zakázka `zak`, stanoviště `zast` pro popisy a dětskou exkurzi), stavba přes `haStavba` (sloučené sítě, ztmavení u země, stíny do podlahy) a `haPlast` (podlaha, stěny, vazníky, světlíky). Překážky `pr` jsou `[x0, z0, x1, z1, výška]`, drží chodce i kameru.
+- Více hráčů: `HA_KODY` je číslo místnosti posílané sítí (0 venku, 1 Radnice, 2 a výš haly); vidí se jen hráči ve stejné. Novou halu přidej na konec, pořadí neměň.
 - Hra je objekt pro `haHraStart`: `krok` (pevný krok), `kresli` (snímek), `kamera`, `klavesa`, `rada`, `konec`; běží jen s misí a skončí přes `hotovo`. Tlačítka kreslí `haTlac`, odezvu `haHlas`. Zakázku zapíše `haZakazka`, dítěti dá místo práce exkurzi.
 - Přilbu a vestu dělá postava sama: doplněk hlavy 5 v `avNaHlavu` a barva `'vesta#rrggbb'` v `oblec`.
 - Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 181, je odhad.

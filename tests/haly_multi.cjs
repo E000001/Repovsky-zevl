@@ -21,7 +21,7 @@
     await v(a, ([x, z]) => dej(x, z, 0), [x, z]); await v(b, ([x, z]) => dej(x + 2, z + 2, 0), [x, z]);
     const venku = await dokud(b, id => sim.sit.hraci.get(id)?.g?.visible, ma);
     await v(a, id => sim.haVstup(id), id);
-    const zmizel = (await dokud(b, neni, ma)) && (await v(b, id => sim.sit.hraci.get(id).uvnitr, ma)) == kod;
+    const zmizel = await dokud(b, ([id, k]) => { const h = sim.sit.hraci.get(id); return h && !h.g && h.uvnitr == k; }, [ma, kod]);
     await v(b, () => document.getElementById('hhr').click()); await a.waitForTimeout(1300);
     const seznam = await v(b, () => document.body.innerText.includes('uvnitř')); await v(b, () => document.getElementById('hhr').click());
     await v(b, id => sim.haVstup(id), id); await v(a, () => { sim.hra.pz -= 1.5; });

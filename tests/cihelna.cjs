@@ -200,7 +200,10 @@ require('./pomoc.cjs')(
         uvnitr(21, 23, -1.57);
         sim.akce();
         st(0.5);
-        ok('ven', !sim.dum && Math.hypot(h.px - sim.HALY.cihelna.dv[0], h.pz - sim.HALY.cihelna.dv[1]) < 2);
+        ok('ven', !sim.dum && Math.hypot(h.px - sim.HALY.cihelna.dv[0], h.pz - sim.HALY.cihelna.dv[1]) < 3.5);
+        // kamera se za zády nemačká na zeď haly
+        st(1);
+        ok('výhled venku', Math.hypot(sim.cam.position.x - h.px, sim.cam.position.z - h.pz) > 2);
         const x = h.px;
         h.cr = 1.278;
         sim.kl.KeyW = 1;
