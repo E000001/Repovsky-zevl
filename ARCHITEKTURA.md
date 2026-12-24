@@ -73,7 +73,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Vlastní postava (`src/avatar.js`)
 
 - Dětské oblečení je v `deti.js`: sedm střihů (`o` ve vzhledu, jen typy 10 a 11) vznikne rozříznutím sítě těla, bez dalších dat a bez kreslení navíc. `detOblec(postava(...), o)` převlékne i děti v obci. Látky 11 až 14 v materiálu postavy: holá kůže, proužky, vršek bez textury, druhá barva rukávů.
-- Došlápnutá noha drží na místě: `nohaDrz()` v `postoj.js` si pamatuje otisk ve světě a po zastavení nebo otočce srovná nohy úkrokem. Dostává ho hráč a ostatní hráči (`nohyN`), dav jde stálou rychlostí a nepotřebuje ho. Prokluz měří `node tests/run.mjs nohy`.
+- Došlápnutá noha drží na místě: `nohaDrz()` v `postoj.js` si pamatuje otisk ve světě a po zastavení nebo otočce srovná nohy úkrokem. Dostává ho hráč a ostatní hráči (`nohyN`), dav jde stálou rychlostí a nepotřebuje ho. Kdo pustí klávesy, srovná nohy krokem už pod 0,7 m/s (`N.st`), v běhu jede noha těsně před dopadem rychlostí země a náklon těla ji nezatlačí pod zem (`N.np`, `N.nk`). Prokluz měří `node tests/run.mjs nohy`.
 - `avatarMuj()` uložený vzhled (obyčejný JSON do 300 B), `avatarOver(o)` z čehokoli udělá platný a nikdy nevyhodí chybu, `avatarPostava(a)` skupina jako `postava()`, `avatarUvolni(g)` ji uklidí. Data odjinud pouštěj vždy přes `avatarOver`.
 - `pan` se za běhu vymění (`avatarPan`), proto si odkaz na něj nikde neschovávej. Kdo chce vědět o změně, přidá funkci do `avatarZmena`.
 - Čepice, brýle, vousy a batoh jsou vrcholy navíc ve stejné síti s vahami kloubů hlavy nebo trupu, takže nepřidávají volání. Tvar se změří paprsky na síti daného typu. Materiály 8 a 9 v shaderu berou barvu z uv, záporná pátá barva obarví boty.

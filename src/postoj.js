@@ -20,16 +20,18 @@ const _p = new Float32Array(POZ),
   _x = [0, 0],
   _y = [0, 0],
   _w = [0, 0],
-  _r = [0, 0];
+  _r = [0, 0],
+  _y0 = [0, 0]; // výška chodidla v cyklu kroku
 // Došlápnutá noha drží na místě: N.n[i] = poslední otisk ve světě, výsledek je odchylka [vpřed, do strany, výš] od cyklu kroku.
 // Za chůze se odchylka vrátí při přenášení nohy; kdo se zastaví nebo otočí na místě, srovná nohy krátkým úkrokem.
 const NOHA = [0, 0, 0];
-function nohaDrz(N, i, u, op, g, X, Z, m) {
+function nohaDrz(N, i, u, op, g, X, Z, m, y, y2) {
   const n = (N.n[i] ??= { k: 0, s: 0, c: 0, d: 0, x: 0, z: 0, a: 0, b: 0, q: 0 }),
     j = N.n[1 - i],
     co = Math.cos(N.r),
     si = Math.sin(N.r),
-    klid_ = g < 0.35;
+    // kdo chce stát, srovná nohy už při posledním půlmetru; noha ve vzduchu nejdřív dopadne
+    klid_ = g < 0.35 || (N.st && N.v < 0.7 && y < 0.03 * m);
   let v = 0;
   if (n.s > 0 && klid_) {
     // úkrok
@@ -47,12 +49,14 @@ function nohaDrz(N, i, u, op, g, X, Z, m) {
       n.c = dx * co - dz * si - X;
       n.d = dx * si + dz * co - Z;
       const e = Math.hypot(n.c, n.d),
-        L = (klid_ ? 0.42 : 0.3) * m;
-      if (e > L) {
-        n.c *= L / e;
-        n.d *= L / e;
+        // dál než na dosah nohy se otisk neudrží
+        w = Math.hypot(X + n.c, Z + n.d),
+        L = 0.62 * m;
+      if (w > L) {
+        n.c = ((X + n.c) * L) / w - X;
+        n.d = ((Z + n.d) * L) / w - Z;
       }
-      if (klid_ && e > 0.07 * m && !(j?.s > 0)) {
+      if (klid_ && e > 0.07 * m && !(j?.s > 0) && y2 < 0.03 * m) {
         n.s = 1;
         n.a = n.c;
         n.b = n.d;
@@ -76,7 +80,7 @@ function nohaDrz(N, i, u, op, g, X, Z, m) {
   n.z = N.z - (X + n.c) * si + (Z + n.d) * co;
   NOHA[0] = n.c;
   NOHA[1] = n.d;
-  NOHA[2] = v;
+  NOHA[2] = v + (X + n.c) * (N.np || 0) - (Z + n.d) * (N.nk || 0); // náklon celého těla by nohu zatlačil pod zem
 }
 // N: {x, z, r poloha a natočení těla, dt, n: []}; v jednotkách modelu, zvětšenou postavu přepočítá volající
 // kl: klouby typu; f fáze, a stav, r běh + hlava, d dech, s osobní číslo
@@ -127,10 +131,20 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
       w = W0 * (1 - hla(p / 0.17)) - Wt * hla((p - 0.5) / 0.62) * 1.12;
     } else {
       const q = (u - op) / (1 - op),
-        q2 = q * q,
-        q3 = q2 * q,
-        t = -Lk * (1 - op);
-      x = (xs - D) * (2 * q3 - 3 * q2 + 1) + t * 0.8 * (q3 - 2 * q2 + q) + xs * (3 * q2 - 2 * q3) + t * 0.5 * (q3 - q2);
+        // v běhu jede noha už kousek před dopadem rychlostí země, jinak by podjela
+        qe = 1 - 0.14 * bh,
+        q1 = Math.min(1, q / qe),
+        q2 = q1 * q1,
+        q3 = q2 * q1,
+        t = -Lk * (1 - op),
+        x1 = xs - t * (1 - qe);
+      x =
+        q > qe
+          ? xs - t * (1 - q)
+          : (xs - D) * (2 * q3 - 3 * q2 + 1) +
+            t * qe * 0.8 * (q3 - 2 * q2 + q1) +
+            x1 * (3 * q2 - 2 * q3) +
+            t * qe * (0.5 + 0.5 * bh) * (q3 - q2);
       w =
         -Wt * hla(0.5 / 0.62) * 1.12 * (1 - hla(q / 0.62)) +
         W0 * hla((q - 0.45) / 0.55) -
@@ -151,6 +165,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
       q = Math.sin(w),
       e = ax - px;
     _r[i] = x;
+    _y0[i] = y;
     _x[i] = x + px + c * e - q * ay;
     _y[i] = y + q * e + c * ay;
     _w[i] = w;
@@ -169,7 +184,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
   if (N && !se && !vzd)
     for (let i = 0; i < 2; i++) {
       const b = dz + (i ? kl.hz : -kl.hz);
-      nohaDrz(N, i, U[i], op, g, _r[i] + kl[4], _z[i] + b, m);
+      nohaDrz(N, i, U[i], op, g, _r[i] + kl[4], _z[i] + b, m, _y0[i], _y0[1 - i]);
       _x[i] += NOHA[0];
       _z[i] += NOHA[1];
       _y[i] += NOHA[2];

@@ -257,6 +257,7 @@ function hraciKresli(h, dt) {
     if (h.ge && (h.ge.t += dt) > h.ge.T) h.ge = null;
     h.nohy ??= { n: [], x: 0, z: 0, r: 0 };
     h.nohy.dt = dt;
+    h.nohy.st = h.vk < 0.7;
     G.hyb(
       h.fz,
       h.a,

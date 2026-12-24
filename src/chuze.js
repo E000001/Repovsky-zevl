@@ -170,7 +170,7 @@ function pesKrok(dt) {
     h.zpt = 0;
     h.ws = 0;
   }
-  if (h.vys <= 0 || cil > h.pv) h.pv += clamp(cil - h.pv, -15 * dt, (h.pv < 2 ? 12 : 8) * dt);
+  if (h.vys <= 0 || cil > h.pv) h.pv += clamp(cil - h.pv, -(cil ? 15 : 18) * dt, (h.pv < 2 ? 12 : 8) * dt);
   // výskok; před lavičkou nebo plotem se rovnou přeleze
   if (kl.Space && !h.akt && !h.mise?.z?.foto && !h.skD && h.vys <= 0) {
     const p = prelez(h.pr, 1.4);
@@ -217,6 +217,7 @@ function pesKrok(dt) {
   h.faze += dt * krokFaze(v, h.pa, h.pb, pan.m);
   h.dech = (h.dech || 0) + dt;
   nohy.dt = dt;
+  nohy.st = !f && !s;
   pesPostav();
 }
 function pesPosun(k) {
@@ -279,6 +280,9 @@ function nohyN(N, x, z, r, m, skok) {
   x /= m;
   z /= m;
   if (skok || Math.hypot(x - N.x, z - N.z) > 1) N.n.length = 0;
+  // skutečná rychlost: pod 0,7 m/s se nohy srovnají krokem, netáhnou se za tělem
+  const v = N.dt > 0 ? Math.hypot(x - N.x, z - N.z) / N.dt : 0;
+  N.v = skok ? 9 : (N.v || 0) + (v - (N.v || 0)) * 0.6;
   N.x = x;
   N.z = z;
   N.r = r;
@@ -289,6 +293,8 @@ function pesPostav(ruce) {
     vz = h.vys > 0.08,
     y = h.v < 0.3 && !h.akt ? uhel(h.cr + h.co - h.pr) : 0;
   h.oth = (h.oth || 0) + ((Math.abs(y) < 2 ? clamp(y, -1, 1) : 0) - (h.oth || 0)) * 0.12;
+  nohy.np = h.npr || 0;
+  nohy.nk = h.nkl || 0;
   pan.hyb(
     h.faze,
     ruce || (vz && !h.pel ? 5 : h.pa),
