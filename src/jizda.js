@@ -306,6 +306,7 @@ function jizdaKrok(dt) {
     // kola se nemají čeho chytit, motor se vytočí
     h.ot += ((u.g ? 1 : 0.35) - h.ot) * (1 - Math.exp(-dt * 5));
   } else fyzKrok(h, u, dt, P, T, skl);
+  popAuto(h, L, dt);
   let I = 0;
   if (volne(h.x, h.z, h.r0)) {
     I = posun(h, dt, P, volne, (x, z, r) => dotykAuta(x, z, r, L));

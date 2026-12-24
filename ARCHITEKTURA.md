@@ -15,6 +15,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `sklad.cti('klic', vychozi, prevod)` a `sklad.pis('klic', objekt)`. Zápis má verzi `SKLAD_V`; `prevod(data, stará verze)` převede starší, jinak se zahodí. Nikdy nevyhodí chybu, bez úložiště drží hodnoty v paměti. Čti vždy s kontrolou tvaru, zápis může být cizí.
 - `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita`, `zvuk`, `motor`, `parta` a `avatar`.
 ## Kvalita a kreslení (`src/kvalita.js`, `src/listi.js`)
+- Posun stínů (`bias`, `normalBias`) se počítá ve `stinKrok` z velikosti bodu stínové mapy. Větší odlepí stín od nohou a kol, větší `normalBias` dělá pod auty pruhy. Auta mají na úrovních se `stat` vlastní stín pod karoserií (`flekA`), lidé kulatý (`flek`).
 - `maleKrok`: stojící drobnosti do 3 m poloměru a auta za hranicí `auto_[2]` se na nízké a velmi nízké v dálce nekreslí. Schovávají se přes `layers`, `visible` patří hře. Prázdné skořápky z `rozdel` mají záporný poloměr, aby nestály volání.
 - Úrovně v `KV`: 0 nízká, 1 střední, 2 vysoká, 3 velmi nízká; pořadí od nejslabší je `PORADI`. „Je to nízká“ se ptej `kvL % 3 == 0`, ne `!kvL`.
 - V shaderech je na nízké `NIZKA` 1 a na velmi nízké 2, jinak není definované. Nový materiál přidaný za běhu projde `kvMat()`.
@@ -24,6 +25,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `postavy.json` a `vozy.json` balí `tools/zabal.mjs`, rozbalí je `src/balik.js`. Dlouhou práci při startu děl přes `await dech()`. `node tests/nacteni.cjs` měří dobu, `LINKA=20` je rychlost v Mb/s.
 ## Zvuk (`src/zvuk.js`, `src/radio.js`)
 - Motor tvého auta (`src/motory.js`): 4 motory v `MOTORY`, každý jeden `web/motorN.mp3` se smyčkami podle otáček; stáhne se jen zvolený, do té doby a v cizích autech hraje syntéza. Výběr je v pauze (`uloz('motor')`), smyčky vyrábí `tools/motory/motory.mjs`. Zkouška: `node tests/run.mjs motory`.
+- Ozvěna (`zvOzvena`): v halách a na Radnici jde sběrnice `svet` navíc přes ConvolverNode, doba a síla jsou v `ZV_OZV`; na velmi nízké a venku uzel neexistuje.
 - Zbytek je syntéza ve Web Audio. `zvukKrok` čte stav hry každý snímek (auto, kroky podle `h.faze`, peníze, let, míče, houpačky, vlak), takže většina dějů zní sama.
 - Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.
 - `h.blik` = 1, −1 nebo 0 ovládá blinkr; dokud není nastavené, cvaká sám při pomalém delším zatáčení.
@@ -39,6 +41,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 
 ## Co kde nesmí stát
 - `zelenData` v `mobiliar.js` hned po načtení dat uklidí stromy z ulic a keře z domů, dřív než se cokoli staví. `sloupMisto` hlídá lampy, sloupy a značky, `kPlotu` staví popelnice k plotu vedle brány, stojící auta (`body`, `vadi`) jsou celá mimo jízdní pruh. Sloupy a popelnice jsou v `kmeny`, takže neprojde člověk ani auto.
+- Popelnice (`src/popelnice.js`): auto je odkopne (`popAuto` před krokem jízdy je vyndá z `kmeny`), letí jako krabice (`popKrok`), po dolehnutí jsou zase překážkou a mimo dohled se vrátí k vratům. Po síti se neposílají. Test: `node tests/run.mjs popelnice`.
 - Nový sloup přidej do `stozary` (značku do `sloupky`). `naLavce` drží navigaci mimo lávku.
 - `node tests/run.mjs prekazky` rastruje celou nakreslenou obec po 25 cm: nic ve vozovce, ve zdi, ve vzduchu ani v sobě, každou ulicí se projde i projede, z mapy se nedá vypadnout.
 

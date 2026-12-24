@@ -110,7 +110,7 @@ function hraPriprav() {
   for (const [a, b, h] of D.stromy) if (h > 4) dej(a, b, Math.min(0.55, h * 0.02 + 0.12), 0);
   // sloupy a popelnice stojí těsně vedle vozovky, na ulici mimo ni hlídá mobiliar.js
   const pevne = (x, z, r) => (kmeny[Math.floor(x / 4) + ',' + Math.floor(z / 4)] ??= []).push([x, z, r, 0]);
-  for (const q of popel.L) pevne(q[2], q[3], 0.32);
+  popel.L.forEach(popPrekazka);
   for (const [a, b] of [...stozary, ...sloupky]) pevne(a, b, 0.1);
   for (const [t, a, , b] of D.prvky) if (!naCeste(a, b)) dej(a, b, 0.4, 1);
 }
@@ -454,6 +454,7 @@ function hraFyz(dt) {
   if (h.let) return letKrok(dt);
   if (h.au) autoKrok(dt);
   else if (!h.akt?.vl) pesKrok(dt);
+  popKrok(dt);
   zabavaKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   if (!hra) return;
   vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);

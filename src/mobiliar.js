@@ -23,7 +23,7 @@ function popelnice_() {
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
   }
-  popel = { L, dal, bliz, t: 0, klic: '' };
+  popel = { L, dal, bliz, t: 0, klic: '', N: [] };
   popelniceKrok(0, 118, 20);
 }
 // místo pro popelnici těsně u plotu vedle brány, zády k němu: před plotem, na úzkém chodníku za ním; [x, z, natočení]
@@ -93,13 +93,14 @@ function popelniceKrok(dt, x, z) {
   if (!p || (p.t -= dt) > 0) return;
   p.t = 0.4;
   for (const [m, a, b, d] of zblizka) m.visible = k2(a, b, x, z) < d;
-  const N = p.L.map((q, i) => [(q[2] - x) ** 2 + (q[3] - z) ** 2, i])
+  const N = p.L.map((q, i) => [k2(...popKde(q), x, z) ** 2, i])
       .sort((a, b) => a[0] - b[0])
       .slice(0, 6)
       .filter(q => q[0] < 1600),
     klic = N.map(q => q[1]).join() + '.';
   if (klic === p.klic) return;
   p.klic = klic;
+  p.N = N.map(q => q[1]);
   const o = new THREE.Matrix4().makeScale(0, 0, 0);
   p.L.forEach((q, i) => p.dal.setMatrixAt(i, N.some(n => n[1] === i) ? o : q[0]));
   N.forEach((n, i) => {

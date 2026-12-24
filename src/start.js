@@ -58,10 +58,8 @@ async function start() {
   slunce = new THREE.DirectionalLight(0xffffff, 1);
   slunce.castShadow = true;
   slunce.shadow.mapSize.setScalar(mobil ? 1536 : 4096);
-  slunce.shadow.camera.near = 50;
-  slunce.shadow.camera.far = 1300;
-  slunce.shadow.bias = -0.0006;
-  slunce.shadow.normalBias = 0.06;
+  slunce.shadow.camera.near = 200;
+  slunce.shadow.camera.far = 1000;
   nebe = new THREE.HemisphereLight(0xffffff, barva('#8c8465'), 1);
   scene.add(slunce, slunce.target, nebe);
   orb = new THREE.OrbitControls(cam, $('c'));
@@ -204,6 +202,10 @@ async function start() {
       return stoji;
     },
     volno,
+    popKrok,
+    get popelnice() {
+      return popel.L;
+    },
     veVozovce,
     stozary,
     sloupky,

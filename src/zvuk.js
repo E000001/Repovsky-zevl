@@ -652,6 +652,21 @@ const ZVUKY = {
       if (s > 6) zvSum(H, 0.05, 0.07, 0.28, 0.05, 'highpass', 3200, 0.5);
     },
   ],
+  // dutý plast: tupá rána a klapnutí víka
+  popel: [
+    0.7,
+    0.5,
+    3,
+    'svet',
+    60,
+    (H, s) => {
+      const v = Math.min(1, s / 14);
+      zvTon(H, 165 * zvR(0.88, 1.12), 0, 0.004, 0.2 + v * 0.45, 0.05, 'sine', 88);
+      zvTon(H, 402 * zvR(0.9, 1.1), 0, 0, 0.1 + v * 0.2, 0.03, 'triangle', 300);
+      zvSum(H, 0, 0.004, 0.14 + v * 0.3, 0.03, 'bandpass', 900 + v * 700, 1.1);
+      zvSum(H, zvR(0.07, 0.13), 0, 0.05 + v * 0.14, 0.02, 'bandpass', 1900, 1.4);
+    },
+  ],
   prsk: [
     0.35,
     0.4,
@@ -955,6 +970,7 @@ function zvukKrok() {
     if (dt < 0.012) return;
     z.t = t;
     zvCil(z.venku.gain, dum?.hala ? 0.06 : h.au ? 0.5 : 1, 0.15);
+    zvOzvena(z, t);
     zvCil(z.venF.frequency, h.au ? 1900 : 16000, 0.15);
     if (h.au && !stop) zvMotor(z, h, t, dt);
     zvAuta(z, t, stop ? 0 : dt);
@@ -966,6 +982,46 @@ function zvukKrok() {
   } catch (e) {
     zvSelhal(e);
   }
+}
+// ozvěna v halách a na Radnici: odezva místnosti je šum, který doznívá a postupně tmavne; venku a na velmi nízké neběží
+const ZV_OZV = { cihelna: [1.7, 0.34], kola: [1.3, 0.28], regaly: [2, 0.34], rad: [0.45, 0.2] };
+function zvOdezva(c, T) {
+  const s = c.sampleRate,
+    n = Math.round(s * T),
+    b = c.createBuffer(2, n, s);
+  for (const k of [0, 1]) {
+    const o = b.getChannelData(k);
+    let y = 0;
+    for (let i = Math.round(s * 0.012); i < n; i++) {
+      const u = i / n;
+      y += (Math.random() * 2 - 1 - y) * (0.55 - 0.45 * u);
+      o[i] = y * Math.exp(-6.9 * u);
+    }
+  }
+  return b;
+}
+function zvOzvena(z, t) {
+  const id = dum && kvL != 3 ? (dum.hala ? dum.id : 'rad') : '',
+    o = z.ozv;
+  if (o && o.id != id) {
+    if (!o.kon) {
+      o.kon = t + 0.5;
+      zvCil(o.g.gain, 0, 0.1);
+    }
+    if (t < o.kon) return;
+    z.svet.disconnect(o.k);
+    o.g.disconnect();
+    z.ozv = null;
+  }
+  if (z.ozv || !ZV_OZV[id]) return;
+  const [T, v] = ZV_OZV[id],
+    k = z.ctx.createConvolver(),
+    g = z.G(0, z.out);
+  k.buffer = zvOdezva(z.ctx, T);
+  z.svet.connect(k);
+  k.connect(g);
+  zvCil(g.gain, v, 0.2);
+  z.ozv = { id, k, g };
 }
 function zvPovrch(x, z) {
   if (naMostu(x, z)) return x - moX(z) < -4.9 ? 'lavka' : 'asfalt';

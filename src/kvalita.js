@@ -148,6 +148,7 @@ let drob = [],
   kvL = 1,
   lidN = [],
   flek,
+  flekA,
   trPod = 1,
   stX = 1e9,
   stZ = 1e9,
@@ -301,9 +302,38 @@ function kvInit() {
     }),
     180,
   );
-  flek.frustumCulled = false;
-  flek.renderOrder = 1;
-  scene.add(flek);
+  // pod autem tmavší pruh pod karoserií a čtyři kola; textura je široká 2,7 m a dlouhá 1,22 délky auta
+  const ta = platno(128, 64, x => {
+    // měkké okraje vrstvením, rozmazání plátna v Safari není
+    x.fillStyle = 'rgba(0,0,0,.055)';
+    for (let i = 0; i < 16; i++) {
+      const a = 3 + i * 1.25,
+        b = 4 + i * 1.05,
+        r = 20 - i * 0.6;
+      x.beginPath();
+      x.moveTo(64, b);
+      x.arcTo(128 - a, b, 128 - a, 32, r);
+      x.arcTo(128 - a, 64 - b, 64, 64 - b, r);
+      x.arcTo(a, 64 - b, a, 32, r);
+      x.arcTo(a, b, 64, b, r);
+      x.fill();
+    }
+    for (const a of [30, 98])
+      for (const b of [15, 49]) {
+        const g = x.createRadialGradient(a, b, 1, a, b, 10);
+        g.addColorStop(0, 'rgba(0,0,0,.75)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g;
+        x.fillRect(a - 10, b - 10, 20, 20);
+      }
+  });
+  flekA = new THREE.InstancedMesh(flek.geometry, flek.material.clone(), 90);
+  flekA.material.map = ta;
+  for (const m of [flek, flekA]) {
+    m.frustumCulled = false;
+    m.renderOrder = 1;
+    scene.add(m);
+  }
   $('kval').onclick = $('kvh').onclick = () => {
     kvR = kvR < 0 ? 3 : kvR == 2 ? -1 : PORADI[PORADI.indexOf(kvR) + 1];
     kvUloz(kvR);
@@ -339,7 +369,7 @@ function kvNastav(l) {
         m.map.anisotropy = K.an;
         m.map.needsUpdate = true;
       }
-  flek.visible = !!K.stat;
+  flek.visible = flekA.visible = !!K.stat;
   kvMat();
   kvPopis();
 }
@@ -422,6 +452,11 @@ function stinKrok(st, r) {
     sc.right = sc.top = r;
     sc.updateProjectionMatrix();
   }
+  // posun stínu jen o tolik, kolik chce velikost jednoho bodu stínové mapy; větší odlepí stín od nohou a kol
+  const s = slunce.shadow,
+    bod_ = (sc.right * 2) / s.mapSize.x;
+  s.bias = -(0.03 + bod_ * 0.6) / (sc.far - sc.near);
+  s.normalBias = 0.01 + bod_ * 0.6;
 }
 let stD = [],
   kvDt = 0;
@@ -454,7 +489,8 @@ function kvKrok(dt) {
     m.visible = s.center.distanceTo(c) < s.radius + K.dr;
   }
   maleKrok(c, K.mez || 0);
-  let f = 0;
+  let f = 0,
+    fa = 0;
   const F = (x, y, z, r, l, w) => {
       if (f >= 180) return;
       O3.position.set(x, y, z);
@@ -473,7 +509,15 @@ function kvKrok(dt) {
       }
       q.castShadow = !K.stat;
       if (K.stat && q.visible && d < 140)
-        F(q.position.x, q.position.y + 0.1, q.position.z, q.rotation.y, q.userData.l * 1.22 || 5.4, 2.7);
+        if (fa < 90) {
+          // leží na silnici i ve svahu; při skoku zůstane na zemi
+          const sk = q === hra?.au && hra.sk;
+          O3.position.set(q.position.x, sk ? sk.g + 0.05 : q.position.y + 0.03, q.position.z);
+          O3.quaternion.copy(q.quaternion);
+          O3.scale.set(q.userData.l * 1.22 || 5.4, 1, 2.7);
+          O3.updateMatrix();
+          flekA.setMatrixAt(fa++, O3.matrix);
+        }
     };
   auta.forEach(auto);
   (hra ? stoji : parkuje).forEach(auto);
@@ -515,9 +559,11 @@ function kvKrok(dt) {
       if (n < 40) F(hra.px, n ? vyska(hra.px, hra.pz) + 0.1 : pan.position.y + 0.05, hra.pz, 0, s, s);
     }
   }
+  flekA.count = fa;
+  flekA.instanceMatrix.needsUpdate = true;
   flek.count = f;
   flek.instanceMatrix.needsUpdate = true;
-  flek.material.opacity = 0.9 * (1 - noc_ * 0.7);
+  flekA.material.opacity = flek.material.opacity = 0.9 * (1 - noc_ * 0.7);
   if ((kvT -= dt) < 0) {
     kvT = 1;
     dlazdice(K.dl, c.x, c.z);
