@@ -87,6 +87,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Úsek v `D.ploty` má nepovinnou devátou položku `{ b, z, v, vb, k }`: barva výplně, zdivo, pole vrat v atlasu, barva vrat, krytka zídky. Pole atlasu plotů jsou světlá a barví je vrchol.
 - `OTOCENE` a `VYSKY` opravují hřeben a výšku tam, kde je data mají jinak než pohled.
 - Čp. 120, 126, 66 a 252 a přečerpávací stanice jsou vlastní modely v `domy4.js`: `ctyriData()` upraví ploty a keře, `ctyri()` staví na konci `radovky()` s jejími pomocníky.
+- `HMOTY` v `src/hmoty.js`: dům jako skupina částí nad stejným půdorysem (`S` štít do ulice, `P` okap do ulice, `V` valba, `U` pult, `F` rovná) s vikýři `D`, `L`, `R`; zápis je v komentáři nad tabulkou. Rozměry jsou v decimetrech nad zemí, poloha v procentech uliční strany. Srážky se neřídí hmotami, ale půdorysem z dat, proto část nesmí ven z půdorysu. `ZELEN` tamtéž odstraní nebo přidá keře, smrky a túje před domem.
 - Co kde stojí, se zapisuje do `detI`; `tests/detaily.cjs` podle toho hlídá vozovku, zem, stěny a vchody. Nový prvek tam zapiš také.
 
 ## Modely (`modely/`, `src/vozidla.js`, `src/lide.js`, `src/veci.js`)
