@@ -174,7 +174,7 @@ function plotAtlas() {
     });
     // lomový kámen
     bun(2, 2, () => {
-      x.fillStyle = '#6d6252';
+      x.fillStyle = '#8c8171';
       x.fillRect(0, 0, C, C);
       for (let y = 0, h; y < C; y += h) {
         h = 40 + rnd() * 46;
@@ -182,7 +182,7 @@ function plotAtlas() {
           w = 50 + rnd() * 95;
           const l = 0.72 + rnd() * 0.42,
             s = () => rnd() * 12;
-          x.fillStyle = `rgb(${[186, 164, 128].map((v, i) => Math.min(255, v * l - (i ? 0 : rnd() * 16)) | 0)})`;
+          x.fillStyle = `rgb(${[228, 208, 174].map((v, i) => Math.min(255, v * l - (i ? 0 : rnd() * 16)) | 0)})`;
           x.beginPath();
           x.moveTo(a + 4 + s(), y + 3 + s());
           x.lineTo(a + w - 4 - s(), y + 3 + s());

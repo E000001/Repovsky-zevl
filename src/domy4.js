@@ -171,8 +171,8 @@ function ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dl
           q,
         );
       }
-    svod(mat(M, 0, 0, 0.02), 5.35, 3.6, TM);
-    svod(mat(M, 0, 3.6, 0.04), 5.35, 2.7, TM);
+    svod(mat(M, 0, 0, 0.02), 3.3, 3.6, TM);
+    svod(mat(M, 0, 3.6, 0.04), 3.3, 2.7, TM);
     svod(S, HK + 0.15, yk - 0.2, TM);
     // okna: dole i nahoře dvě, úzká v koutě
     for (const [x, w] of [
@@ -369,7 +369,7 @@ function ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dl
     const q = dum_(7),
       { M, W, H, ok } = q,
       BI = '#efeeea',
-      SED = '#565b60',
+      SED = '#4f6c7a',
       ram = '#2b2f33',
       m = kolem(M, W, H, ok, q.hr),
       z1 = 2.4;
@@ -409,14 +409,14 @@ function ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dl
         const g = (a, b) => f(a / 7, b / 7);
         dlazba(
           [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)],
-          ['#6f5443', '#745846', '#6a5040', '#785d4a'][(rn() * 4) | 0],
+          ['#543f33', '#574236', '#513d31', '#564034'][(rn() * 4) | 0],
           0.06,
         );
       }
     for (let i = 0; i < 9; i++) {
       const [x, z] = f(0.12 + rn() * 0.76, 0.15 + rn() * 0.7),
         w = 0.7 + rn() * 0.9;
-      dil(o, 's', ['#6a4e3d', '#765a47'][i % 2], x, vyska(x, z), z, w, 0.22 + rn() * 0.3, w * 0.8, new THREE.Matrix4());
+      dil(o, 's', ['#4d392e', '#5a4538'][i % 2], x, vyska(x, z), z, w, 0.22 + rn() * 0.3, w * 0.8, new THREE.Matrix4());
     }
     // zídka z tvárnic se sloupky, u rohu bílé skříně měřičů
     const [a, b] = ZID252,
@@ -490,12 +490,6 @@ function ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dl
           Z = A[1] + ((B[1] - A[1]) * (i + 0.5)) / n;
         k(new THREE.Matrix4().makeRotationY(Math.atan2(A[1] - B[1], B[0] - A[0])).setPosition(X, vyska(X, Z), Z), '#8f8c85', 0, 0, 0, L / n + 0.02, 0.24, 0.09); // prettier-ignore
       }
-    }
-    // spáry dlažby
-    for (let i = 1; i < 8; i++) {
-      const v = -0.5 + i * 0.48,
-        [X, Z] = w(0.1, v);
-      k(new THREE.Matrix4().makeRotationY(r).setPosition(X, vyska(X, Z) + 0.07, Z), '#9a978f', 0, 0, 0, 3.4, 0.008, 0.02);
     }
     const [X, Z] = w(0.35, 1.9),
       K = new THREE.Matrix4().makeRotationY(r).setPosition(X, vyska(X, Z) + 0.12, Z);
