@@ -242,7 +242,7 @@ const ZAK = {
       const h = hra,
         m = h.mise;
       if (h.au && k2(h.x, h.z, ...h.cil) < (m.f < 0 ? 28 : 16))
-        return 'Zastav a vystup (' + (mysl() ? 'E' : 'Vystup') + '), předává se z ruky';
+        return 'Zastav a vystup' + (mysl() ? ' (E)' : '') + ', předává se z ruky';
       if (m.f < 0 && !h.au && k2(h.px, h.pz, ...h.cil) > 6) return 'Okénko je v růžovém kruhu u Radnice';
     },
     krok(dt, X, Z, m) {
@@ -256,7 +256,8 @@ const ZAK = {
             if (g > 3 && h.zt <= 0) zprava('Polévka šplouchá!', 0.8);
           }
         }
-        if (m.teplo <= 0) return konecUkolu(false, 'Obědy vystydly.');
+        if (m.teplo <= 0)
+          return konecUkolu(false, 'Obědy vystydly, předáno ' + m.f + ' ze 4. Jeď po šipkách rovnou k dalšímu kruhu.');
         const [x, z] = m.lid[m.f];
         stuj(m.f % 3, x, z, k2(X, Z, x, z) < 25);
         if (!h.au && k2(X, Z, x, z) < 2.2) {
@@ -651,7 +652,11 @@ const ZAK = {
         z = TAXI;
       if (m.t > m.cas) {
         const r = m.n ? zapisRekord('taxi', m.n) : '';
-        return hotovo(m, m.n > 4 ? 3 : m.n > 2 ? 2 : m.n ? 1 : 0, 'Směna skončila, jízdy: ' + m.n + '.' + r);
+        return hotovo(
+          m,
+          m.n > 4 ? 3 : m.n > 2 ? 2 : m.n ? 1 : 0,
+          'Směna skončila, jízdy: ' + m.n + '.' + (m.n ? r : ' Zákazník mává v růžovém kruhu, zastav těsně u něj.'),
+        );
       }
       const stoji_ = Math.abs(h.v) < 2.2 && h.au;
       if (!m.jede) {
@@ -791,7 +796,8 @@ const TAXI = {
     m.kde = L[(Math.random() * 3) | 0][1];
     const V = this.M.map((q, i) => [k2(q[1], q[2], this.M[m.kde][1], this.M[m.kde][2]), i]).filter(q => q[0] > 110 && q[0] < 420);
     m.kam = V[(Math.random() * V.length) | 0][1];
-    m.dr = m.n % 3;
+    // bez návrhu není co ukazovat, jezdí jen spěchající a dorty
+    m.dr = m.n % (NAVRH ? 3 : 2);
     m.k = m.n % 3;
     m.jede = 0;
     for (const q of ceka) q.visible = false;

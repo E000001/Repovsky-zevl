@@ -47,6 +47,8 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Svět, úkoly a postup
 - `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10.
 - Nová zakázka: řádek v `UKOLY`, body pro odemčení v `ODEMK` a obsluha v `ZAK` (`start`, `krok`, `stav`, `smer`, `rada`, `konec`). Rekord zapisuje `zapisRekord(jmeno, hodnota)`.
+- `rada.js`: věta „co teď dělat“ ke každému úkolu (`RADA_U[číslo]`), ukáže se 14 s na začátku části a znovu po 20 s bez přiblížení. Zakázka ji přebije vlastní `rada()`. Konec úkolu musí říct, proč to nevyšlo. Text „Klepni sem“ v ukazateli dělá na telefonu totéž co R.
+- Každé okno má viditelné tlačítko zpět, i pohled shora (`#zhry`). Hlídá to `node tests/run.mjs novacek zpet`.
 - Test zakázky stojí na `tests/pomoc.cjs` (`jdi`, `jed`, `st`, `odemkni`); očekávání patří do `tests/run.mjs`.
 ## Vlastní postava (`src/avatar.js`)
 - `avatarMuj()` uložený vzhled (obyčejný JSON do 300 B), `avatarOver(o)` z čehokoli udělá platný a nikdy nevyhodí chybu, `avatarPostava(a)` skupina jako `postava()`, `avatarUvolni(g)` ji uklidí. Data odjinud pouštěj vždy přes `avatarOver`.

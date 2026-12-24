@@ -473,6 +473,7 @@ function hraciOtevri(on = !hraciOkno) {
   if (on) {
     gestaOtevri(false);
     $('sitp').replaceChildren(
+      hraciEl('button', { className: 'zav', textContent: 'Zavřít', onclick: () => hraciOtevri(false) }),
       hraciEl('h2', { textContent: 'Řekni ostatním' }),
       hraciEl(
         'div',

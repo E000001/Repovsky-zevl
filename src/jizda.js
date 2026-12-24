@@ -171,9 +171,11 @@ function navrat() {
     zprava(h.au.rozbite ? 'Zpátky na silnici, auto je vyklepané' : 'Zpátky na silnici');
     opravAuto(h.au);
   } else {
-    naSilnici(moje, uzel(h.px, h.pz));
+    // z parkoviště na drift by nejbližší silnice byla daleko
+    if (h.mise?.i == 4) autoNaDrift();
+    else naSilnici(moje, uzel(h.px, h.pz));
     opravAuto(moje);
-    zprava('Tvoje auto stojí na silnici');
+    zprava(h.mise?.i == 4 ? 'Tvoje auto stojí na parkovišti' : 'Tvoje auto stojí na silnici');
   }
 }
 

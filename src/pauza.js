@@ -91,7 +91,7 @@ function zpetHlidej() {
 }
 function zpetInit() {
   addEventListener('popstate', () => {
-    if (!hra) return;
+    if (!hra) return document.body.classList.contains('byl') && zpetDoHry();
     zpetHlidej();
     zpetEsc();
   });
