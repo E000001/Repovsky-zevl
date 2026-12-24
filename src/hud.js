@@ -29,6 +29,7 @@ function panel(on, t) {
 }
 
 function hraHud(dt = 0, X = 0, Z = 0) {
+  haHud(dt);
   const h = hra,
     m = h.mise;
   h.zt -= dt;
@@ -54,7 +55,7 @@ function hraHud(dt = 0, X = 0, Z = 0) {
   }
   if (!p && h.au && !m && h.kam && h.kam[1] > -500 && k2(X, Z, ...h.kam) < 28)
     p = 'Zaparkuj, vystup' + (mysl() ? ' (E)' : '') + ' a vejdi do kruhu';
-  if (!p && dum && !h.akt) p = mysl() ? 'Ven se jde dveřmi nebo klávesou R' : 'Klepni sem a jsi venku';
+  if (!p && dum && !dum.hra && !h.akt) p = mysl() ? 'Ven se jde dveřmi nebo klávesou R' : 'Klepni sem a jsi venku';
   txt('hzpr', p);
   $('hzpr').hidden = !p;
   const z = m && h.nav ? h.nav.d[uzelR(X, Z)] : 0;

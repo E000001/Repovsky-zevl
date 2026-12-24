@@ -128,6 +128,7 @@ function hraciJmenovka(h) {
     s = Math.min(270, x.measureText(h.jmeno).width),
     w = s + 62 + p,
     o = (384 - w) / 2;
+  h.jmW = w / 64;
   x.fillStyle = 'rgba(19,36,46,.78)';
   x.beginPath();
   x.arc(o + w - 28, 32, 28, -Math.PI / 2, Math.PI / 2);
@@ -274,19 +275,51 @@ function hraciKresli(h, dt) {
     ml = clamp(+hlasMluvi(h.id) || 0, 0, 1),
     dl = (auto || h.stav == 'let' ? 110 : 60) * (ml > 0.03 ? 1.6 : 1),
     vid = clamp((dl - d) / 15, 0, 1),
-    m = clamp(d * 0.034, 0.13, 2.6);
+    // na telefonu na šířku by písmo mělo jen 7 bodů
+    m = clamp(d * 0.034 * clamp(540 / innerHeight, 1, 1.5), 0.13, 2.6);
   if (J.parent !== S) S.add(J);
   J.visible = vid > 0;
   J.material.opacity = vid * (h.pauza ? 0.65 : 1);
   J.scale.set(m * 6, m, 1);
-  J.position.set(h.x, h.y + vy + m * 0.5, h.z);
+  J.position.set(h.x, h.y + vy + m * 0.5 + (h.jz ||= 0), h.z);
   h.mlu = Math.max(ml, (h.mlu || 0) * Math.exp(-dt * 6));
   if (h.mlu > 0.03 && !h.ml) h.ml = hraciSprite(hraciMluveni());
   if (h.ml) {
     if (h.ml.parent !== S) S.add(h.ml);
     h.ml.visible = h.mlu > 0.03 && vid > 0;
     h.ml.scale.setScalar(m * (0.9 + h.mlu * 0.7));
-    h.ml.position.set(h.x, h.y + vy + m * 1.8, h.z);
+    h.ml.position.set(h.x, h.y + vy + m * 1.8 + h.jz, h.z);
+  }
+}
+// jména, která by se na obrazovce kryla, se srovnají nad sebe; bližší zůstane dole
+const jmV = new THREE.Vector3();
+function hraciJmenaKrok(dt) {
+  const L = hraciL.filter(h => h.jm?.visible);
+  if (!L.length) return;
+  cam.updateMatrixWorld();
+  for (const h of L) {
+    jmV.copy(h.jm.position);
+    jmV.y -= h.jz;
+    jmV.applyMatrix4(cam.matrixWorldInverse);
+    const d = (h.jd = -jmV.z);
+    h.jx = jmV.x / d;
+    h.jy = h.j0 = jmV.y / d;
+    h.jh = (h.jm.scale.y * 0.5) / d;
+  }
+  L.sort((a, b) => a.jd - b.jd);
+  for (let i = 0; i < L.length; i++) {
+    const h = L[i];
+    if (h.jd < 0.3) continue;
+    // po každém posunu znovu od začátku, výš může stát další
+    for (let j = 0, n = 0; j < i && n < 12; j++) {
+      const q = L[j],
+        v = (h.jh + q.jh) * 1.05;
+      if (q.jd < 0.3 || Math.abs(h.jx - q.jx) > h.jh * h.jmW + q.jh * q.jmW || Math.abs(h.jy - q.jy) >= v - 1e-5) continue;
+      h.jy = q.jy + v;
+      j = -1;
+      n++;
+    }
+    h.jz += ((h.jy - h.j0) * h.jd - h.jz) * (1 - Math.exp(-dt * 12));
   }
 }
 // co drží: půllitr na dosah ruky, cigareta je vidět podle obláčku kouře
@@ -336,6 +369,7 @@ function hraciKrok() {
   const p = poT;
   poT = hraciT;
   for (const h of hraciL) hraciKresli(h, dt);
+  hraciJmenaKrok(dt);
   poT = p;
   hraciBubKrok(dt);
 }

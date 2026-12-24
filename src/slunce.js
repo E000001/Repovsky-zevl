@@ -85,6 +85,7 @@ function cas(h) {
   noc_ = noc;
   sviti.value = noc * 3.2;
   okna_.value = oknaPodil(h);
+  radO_.value = h > 15 && h < 23 ? 1 : 0;
   matDum.emissiveIntensity = noc * 1.1;
   if (skup.zar) skup.zar.material.opacity = noc * 0.5;
   if (matC.vyloha) matC.vyloha.emissiveIntensity = noc * 0.3;

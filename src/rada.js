@@ -30,6 +30,9 @@ const RADA_U = {
         '. V kruhu zastav'
       : 'Jeď po šipkách a zastav u toho, kdo mává',
   10: m => (m.f ? '' : 'Dojdi pěšky do růžového kruhu a chvíli se rozhlížej'),
+  11: () => 'Jeď nebo dojdi po šipkách k cihelně a vejdi dveřmi v růžovém kruhu',
+  12: () => 'Jeď nebo dojdi po šipkách k hale a vejdi dveřmi v růžovém kruhu',
+  13: () => 'Jeď nebo dojdi po šipkách ke skladu a vejdi dveřmi v růžovém kruhu',
 };
 function radaUkolu(X, Z) {
   const h = hra,

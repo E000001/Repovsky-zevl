@@ -86,7 +86,9 @@ async function start() {
   ploty();
   plotZModelu(naves());
   plotZModelu(park());
-  plotZModelu(stavby());
+  const stavby_ = stavby();
+  oknaStaveb(stavby_);
+  plotZModelu(stavby_);
   await dech(94);
   silnice();
   ovladani();
@@ -235,6 +237,11 @@ async function start() {
     TERB,
     hospoda,
     rdVstup,
+    HALY,
+    haVstup,
+    haClovek,
+    haPrace: () => dum?.hra,
+    reMisto,
     rdVen,
     get data() {
       return D;

@@ -179,6 +179,7 @@ function naves() {
       );
     q.applyMatrix4(new THREE.Matrix4().makeRotationY(r).setPosition(x, y, z).premultiply(B));
     G_.add(q);
+    return q;
   };
   const o = { p: [], c: [] };
   // --- Potraviny
@@ -668,7 +669,7 @@ function naves() {
         mz = (a[1] + b[1]) / 2,
         ns = [Math.sin(r), Math.cos(r)],
         z = (mx + ns[0] - 83) * (mx + ns[0] - 83) + (mz + ns[1] + 30) ** 2 > (mx - 83) ** 2 + (mz + 30) ** 2 ? 1 : -1;
-      napis(
+      const q = napis(
         l,
         6.6,
         (g, W, H) => {
@@ -699,6 +700,7 @@ function naves() {
         new THREE.Matrix4(),
         0.08,
       );
+      oknaRadnice(q.material);
     };
     w([87.5, -41.4], [94.3, -33.9], 3);
     w([94.9, -21.4], [91.4, -18.2], 1);
@@ -857,9 +859,10 @@ function vratInit() {
   vrat.i = 0;
   vrat.klid = 0;
 }
-function krikni(t, s = 2.6) {
-  napisBub(vrat.bub, t);
-  vrat.t = Math.max(s, rekni(t, vrat, vrat.x, vrat.z) + 0.2);
+// kdo: vrátný v hale má vlastní postavu i bublinu, hlas je tentýž
+function krikni(t, s = 2.6, kdo = vrat) {
+  napisBub(kdo.bub, t);
+  kdo.t = Math.max(s, rekni(t, vrat, vrat.x, vrat.z) + 0.2);
 }
 function vratKrok(dt, X, Z) {
   if (!vrat) vratInit();

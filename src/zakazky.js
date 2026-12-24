@@ -8,11 +8,11 @@ UKOLY.push(
   ['Taxi Řepov', 'Směna na čas. Kdo spěchá, kdo veze dort a kdo se chce dívat.'],
   ['Noční hlídka', 'Po setmění obejdi pět míst, ať je v obci klid.'],
 );
-const ODEMK = { 5: 0, 6: 2, 7: 4, 8: 6, 9: 8, 10: 11 },
+const ODEMK = { 5: 0, 6: 2, 7: 4, 8: 6, 9: 8, 10: 11, 11: 0, 12: 2, 13: 4 },
   // v tomhle pořadí hra nabízí další krok
-  PRIBEH = [5, 0, 6, 1, 7, 8, 9, 10, 3, 2, 4],
+  PRIBEH = [5, 0, 6, 11, 1, 7, 12, 8, 9, 13, 10, 3, 2, 4],
   // pořadí v okně s úkoly; nový modul si své číslo přidá
-  SEZNAM = [5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4];
+  SEZNAM = [5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1, 2, 3, 4];
 // focení porovnává dnešek s návrhem, bez návrhu nemá smysl
 const nabizi = i => NAVRH || i != 8;
 const dalsiCil = () => PRIBEH.find(i => nabizi(i) && !(postup.hv[i] > 0) && (ODEMK[i] || 0) <= povest()),
@@ -885,6 +885,9 @@ function zakStart(i) {
         8: [112, 14],
         9: [112, 14],
         10: [100, 22],
+        11: [45, 545],
+        12: [150, -545],
+        13: [150, -480],
       }[i],
     X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
@@ -893,7 +896,7 @@ function zakStart(i) {
   // kdo je blízko, zůstane, kde je; jinak ho i s autem přesune na začátek
   if (h.au && h.au !== moje) vystup(true);
   const auto = z.auto || i == 9 || i == 5;
-  if (k2(X, Z, x, y) > 60 || auto) {
+  if (!dum && (k2(X, Z, x, y) > (i > 10 && i < 14 ? 160 : 60) || auto)) {
     if (h.au || auto) {
       if (!h.au) nastup(moje);
       const n = uzel(x, y);
@@ -909,7 +912,7 @@ function zakStart(i) {
   h.mise = { i, z, C: [], f: 0, t: 0, cas: 0, L: 0, sp: 0, vyd: 0 };
   zakA = h.mise;
   z.start(h.mise);
-  zprava(z.uvod, 7);
+  if (z.uvod) zprava(z.uvod, 7);
   for (const q of auta)
     if (h.au && Math.hypot(q.position.x - h.x, q.position.z - h.z) < 14) q.userData.s = (q.userData.s + 60) % q.userData.t.L;
 }

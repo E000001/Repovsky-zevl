@@ -361,6 +361,33 @@ function avNaHlavu(S, h) {
       2,
       true,
     );
+  } else if (h == 5) {
+    // pracovní přilba: hladká skořepina, hřeben a krátký kšilt; v nabídce vzhledu není, nosí ji lidé v halách
+    kopule((R, f) => R * (1.05 + 0.1 * Math.sin(f) ** 2) + 0.006, 0);
+    g.sit(
+      AV_NT,
+      3,
+      (i, j) => {
+        const t = (i / AV_NT) * 2 * PI,
+          p = bod(t, 0.02, r(t, 0.02) * 1.05 + 0.002),
+          L = ((0.012 + 0.04 * Math.max(0, Math.cos(t)) ** 2) * j) / 2;
+        return [p[0] + Math.cos(t) * L, p[1] - L * 0.25, p[2] + Math.sin(t) * L];
+      },
+      0,
+      true,
+    );
+    g.sit(
+      13,
+      4,
+      (i, j) => {
+        const a = 0.35 + (i / 12) * (PI - 0.7),
+          t = a < PI / 2 ? 0 : PI,
+          f = a < PI / 2 ? a : PI - a,
+          p = bod(t, f, r(t, f) * (1.05 + 0.1 * Math.sin(f) ** 2) + (j == 1 || j == 2 ? 0.014 : 0.004));
+        return [p[0], p[1], p[2] + [-0.02, -0.014, 0.014, 0.02][j]];
+      },
+      2,
+    );
   } else if (h == 4) {
     // koruna klobouku má skoro svislé stěny a rovnější dýnko
     kopule((R, f) => (R + 0.002) * Math.min(1 / Math.max(Math.cos(f) ** 0.7, 0.01), 1.24 - 0.02 * Math.sin(f)), 0);
@@ -641,9 +668,11 @@ function avSloz(m, a, lod) {
   G.setAttribute('vb', new THREE.InterleavedBufferAttribute(b, 4, 4, true));
   G.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1));
 }
-function avatarPostava(x) {
-  const a = avatarOver(x),
-    g = postava(a.t, a.s, a.k, a.l, a.p, a.b),
+// odev: hráč v hale dostane přilbu a vestu v barvě svého trička
+function avatarPostava(x, odev) {
+  const a = avatarOver(x);
+  if (odev) Object.assign(a, { h: 5, d: '#f2f2ee', z: 0, s: 'vesta' + a.s });
+  const g = postava(a.t, a.s, a.k, a.l, a.p, a.b),
     m = g.children[0],
     lod = m.geometry.index === postS[a.t * 2]?.index ? 0 : 1,
     hyb = g.hyb,
@@ -692,7 +721,7 @@ function avatarUvolni(g) {
 // vymění postavu hráče za běhu; hra na ni sahá vždy přes proměnnou pan
 function avatarPan() {
   if (!pan) return;
-  const n = avatarPostava(avatarMuj()),
+  const n = avatarPostava(avatarMuj(), dum?.hala),
     p = pan;
   n.s = p.s;
   n.position.copy(p.position);

@@ -53,13 +53,14 @@
     const P = []; let pr = 0, n = 0, vy = 1e9, V = new THREE.Vector3();
     for (let i = 0; i < 25; i++) {
       await new Promise(o => requestAnimationFrame(o));
-      const L = [...sim.sit.hraci.values()].filter(h => h.jm?.visible && h.jm.parent && h.jm.material.opacity > 0.3).map(h => { V.setFromMatrixPosition(h.jm.matrixWorld).project(sim.cam); const d = h.jm.position.distanceTo(sim.cam.position), k = innerHeight / 2 / Math.tan(sim.cam.fov * Math.PI / 360) / d; return [V.x * innerWidth / 2, V.y * innerHeight / 2, V.z, h.jm.scale.y * k * 0.5, h.jm.scale.y * k * 0.28 * h.jmeno.length] }).filter(q => q[2] < 1 && Math.abs(q[0]) < innerWidth / 2 && Math.abs(q[1]) < innerHeight / 2);
+      sim.cam.updateMatrixWorld();
+      const L = [...sim.sit.hraci.values()].filter(h => h.jm?.visible && h.jm.parent && h.jm.material.opacity > 0.3).map(h => { V.copy(h.jm.position).project(sim.cam); const d = h.jm.position.distanceTo(sim.cam.position), k = innerHeight / 2 / Math.tan(sim.cam.fov * Math.PI / 360) / d; return [V.x * innerWidth / 2, V.y * innerHeight / 2, V.z, h.jm.scale.y * k * 0.5, h.jm.scale.y * k * h.jmW] }).filter(q => q[2] < 1 && Math.abs(q[0]) < innerWidth / 2 && Math.abs(q[1]) < innerHeight / 2);
       for (const q of L) vy = Math.min(vy, q[3]);
       for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) { n++; if (Math.abs(L[i][0] - L[j][0]) < (L[i][4] + L[j][4]) / 2 && Math.abs(L[i][1] - L[j][1]) < (L[i][3] + L[j][3]) * 0.45) pr++ }
     }
     return { prekryto: +(pr / Math.max(1, n)).toFixed(3), dvojic: n, vyska: +vy.toFixed(1) };
   });
-  console.log('jména', jm.vyska >= 8 && jm.prekryto < 0.12, JSON.stringify(jm));
+  console.log('jména', jm.dvojic > 100 && jm.vyska >= 8 && jm.vyska < 40 && jm.prekryto < 0.12, JSON.stringify(jm));
   await v(b, () => new Promise(o => { window.KRESLI = 1; let n = 3; const f = () => (n-- ? requestAnimationFrame(f) : o()); f() })); await b.screenshot({ path: OUT + 'z_multi10.jpg', type: 'jpeg', quality: 85 }); await v(b, () => (window.KRESLI = 0));
   // výpadek uprostřed plné party
   const deti = await v(a, () => sim.scene.children.length);
