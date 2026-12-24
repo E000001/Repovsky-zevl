@@ -13,7 +13,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `hra.pauza` je jediný příznak pauzy, mění ho jen `pauzaDej(true/false)`. Esc, ztráta fokusu a skrytá karta hru pozastaví; po návratu se čeká na Pokračovat.
 ## Ukládání (`src/sklad.js`)
 - `sklad.cti('klic', vychozi, prevod)` a `sklad.pis('klic', objekt)`. Zápis má verzi `SKLAD_V`; `prevod(data, stará verze)` převede starší, jinak se zahodí. Nikdy nevyhodí chybu, bez úložiště drží hodnoty v paměti. Čti vždy s kontrolou tvaru, zápis může být cizí.
-- `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita`, `zvuk` a `avatar`.
+- `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita`, `zvuk`, `motor`, `parta` a `avatar`.
 ## Kvalita a kreslení (`src/kvalita.js`, `src/listi.js`)
 - `maleKrok`: stojící drobnosti do 3 m poloměru a auta za hranicí `auto_[2]` se na nízké a velmi nízké v dálce nekreslí. Schovávají se přes `layers`, `visible` patří hře. Prázdné skořápky z `rozdel` mají záporný poloměr, aby nestály volání.
 - Úrovně v `KV`: 0 nízká, 1 střední, 2 vysoká, 3 velmi nízká; pořadí od nejslabší je `PORADI`. „Je to nízká“ se ptej `kvL % 3 == 0`, ne `!kvL`.
@@ -23,7 +23,8 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Pořadí: obec s hrubými snímky (`p??.webp`), potom lidé a auta, po startu `dotahni()` ostřejší snímky (`o??.webp`) a hlasy, podle místa `dlazdice()` (`h??.webp`). Nový soubor zapiš do `SOUB` (první skupina jen to, bez čeho nejde obec) a uprav `NAC_B`; co jde, stahuj až v `dotahni()` a počítej s tím, že chybí. Objem hlídá `node tests/run.mjs stahovani`.
 - `postavy.json` a `vozy.json` balí `tools/zabal.mjs`, rozbalí je `src/balik.js`. Dlouhou práci při startu děl přes `await dech()`. `node tests/nacteni.cjs` měří dobu, `LINKA=20` je rychlost v Mb/s.
 ## Zvuk (`src/zvuk.js`, `src/radio.js`)
-- Vše je syntéza ve Web Audio. `zvukKrok` čte stav hry každý snímek (auto, kroky podle `h.faze`, peníze, let, míče, houpačky, vlak), takže většina dějů zní sama.
+- Motor tvého auta (`src/motory.js`): 4 motory v `MOTORY`, každý jeden `web/motorN.mp3` se smyčkami podle otáček; stáhne se jen zvolený, do té doby a v cizích autech hraje syntéza. Výběr je v pauze (`uloz('motor')`), smyčky vyrábí `tools/motory/motory.mjs`. Zkouška: `node tests/run.mjs motory`.
+- Zbytek je syntéza ve Web Audio. `zvukKrok` čte stav hry každý snímek (auto, kroky podle `h.faze`, peníze, let, míče, houpačky, vlak), takže většina dějů zní sama.
 - Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.
 - `h.blik` = 1, −1 nebo 0 ovládá blinkr; dokud není nastavené, cvaká sám při pomalém delším zatáčení.
 - Nejvíc 22 krátkých zvuků, 4 cizí auta a 26 not rádia naráz. Pauza ztiší svět, skrytá stránka nebo ztráta fokusu uspí celý zvuk.

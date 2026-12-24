@@ -52,8 +52,8 @@ const wav=async()=>{if(!WAV)return;const s=await p.evaluate(()=>Rad.splice(0).ma
 const mer=async(k,f,a)=>{if(k!=CAST)return;for(const l of[].concat(await p.evaluate(f,a)))console.log(l);await wav()};
 
 // motor: volnoběh, rozjezd s řazením, dojezd; zážehy se hledají ve spektru
-await mer('auto',async()=>{klid();const v=[];const auto=()=>{H.au=sim.stoji[0]||H.au;H.x=118;H.z=14};
- auto();let r=await scena(3,()=>{},null,{od:1});let f=vrchol(spek(r.x,1.2*SR).S,20,60);v.push(pis('volnobeh',r,`zazeh ${f.toFixed(1)} Hz`),'motor volnobeh '+(f>22&&f<32));
+await mer('auto',async()=>{await sim.zvukApi.mot.nacti();klid();const v=[];const auto=()=>{H.au=sim.stoji[0]||H.au;H.x=118;H.z=14};
+ auto();let r=await scena(3,()=>{},null,{od:1});let f=vrchol(spek(r.x,1.2*SR).S,20,60),ma=sim.zvukApi.z.m?.sm?.ot;/* čtyřválec zapálí dvakrát za otáčku, rozlišení je 5,4 Hz */v.push(pis('volnobeh',r,`zazeh ${f.toFixed(1)} Hz`),'motor volnobeh '+(ma>0&&Math.abs(f-ma/30)<3));
  klid();auto();const ot=[],pr=[];r=await scena(9,(t,dt)=>{sim.kl.KeyW=1;H.v=Math.min(32,Math.max(0,t-.5)*4.2);ot.push(sim.zvukApi.z.m?.ot|0);pr.push(sim.zvukApi.z.m?.pr)},null,{od:1});
  v.push(pis('rozjezd',r,`otacky max ${Math.max(...ot)} prevod ${pr.at(-1)+1}`));let pad=0;for(let i=20;i<ot.length;i++)if(pr[i]>pr[i-1])pad++;
  const l=[1,8].map(t=>db(rms(r.x,t*SR,(t+.9)*SR)));v.push('motor razeni '+pad+' '+(pad>=2&&Math.max(...ot)<6600)+', hlasitejsi v tahu '+(l[1]-l[0]).toFixed(1)+' dB '+(l[1]>l[0]));

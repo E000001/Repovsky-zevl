@@ -15,6 +15,7 @@ function pauzaDej(on) {
     $('pauza').querySelector('.zn').focus({ preventScroll: true });
   } else document.activeElement?.blur?.();
   if (on) recTicho();
+  else motTicho();
   zvukPauza();
   klidT = 1;
 }
@@ -30,6 +31,7 @@ function pauzaPopis() {
     (postup.rek.skok ? ', skok ' + metry(postup.rek.skok) : '') +
     '. Postup se ukládá sám.';
   t('zvuk').textContent = 'Zvuk: ' + (zvUr ? zvUr + ' ze 3' : 'vypnutý');
+  t('motor').textContent = 'Motor: ' + MOTORY[motId()].n;
   t('kval').textContent = $('kval').textContent;
   t('nove').textContent = pauzaNove ? 'Opravdu smazat peníze a rekordy?' : 'Začít od nuly';
 }
@@ -44,6 +46,7 @@ function pauzaInit() {
     if (p == 'cesta') return (pauzaDej(false), navrat());
     if (p == 'konec') return hraKonec();
     if (p == 'zvuk') $('hzv').click();
+    if (p == 'motor') motDalsi();
     if (p == 'kval') $('kval').click();
     if (p == 'nove' && pauzaNove++) {
       hraKonec();

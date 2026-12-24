@@ -1,4 +1,4 @@
-// ---------- zvuk: vše se skládá ve Web Audio, žádné nahrávky ----------
+// ---------- zvuk: vše se skládá ve Web Audio; jen motor tvého auta má předem spočítané smyčky (motory.js) ----------
 // Cesty: svet (motor, rádio, okolí; při pauze ztichne) a ui (mince, pivo, gong) → out (hlasitost) → omezovač.
 // venku je část světa, kterou v autě tlumí karoserie. Stav hry se jen čte, zvukKrok běží každý snímek.
 const ZV_UR = [0, 0.32, 0.62, 1],
@@ -40,6 +40,8 @@ function zvukStart(c) {
     if (!c && !A) return;
     zvuk = zvGraf(c || new A({ latencyHint: 'balanced' }));
     radStan = null;
+    // až po startu, ať nezdržuje načítání; kdo nastoupí dřív, stáhne si ho hned (zvMotor)
+    setTimeout(motNacti, 1200);
     zvukPauza();
   } catch (e) {
     zvChyba = e;
@@ -650,6 +652,17 @@ const ZVUKY = {
       if (s > 6) zvSum(H, 0.05, 0.07, 0.28, 0.05, 'highpass', 3200, 0.5);
     },
   ],
+  prsk: [
+    0.35,
+    0.4,
+    1,
+    'svet',
+    50,
+    (H, s) => {
+      zvSum(H, 0, 0.001, 0.09 * s, 0.022, 'bandpass', 620 * zvR(0.7, 1.5), 0.8);
+      zvTon(H, 120 * zvR(0.8, 1.2), 0, 0.002, 0.1 * s, 0.03, 'sine', 62);
+    },
+  ],
   blik: [0.09, 0.1, 0, 'svet', 20, (H, s) => zvSum(H, 0, 0, 1.6, 0.004, 'bandpass', s ? 2300 : 1750, 5)],
   asfalt: [
     0.22,
@@ -1031,6 +1044,7 @@ function zvMotorNovy(z, h, t) {
     lp = z.F('lowpass', 600, 0.6, vyst),
     volne = z.G(1, lp),
     tah = z.G(0, lp),
+    id = h.au === moje && motHotov(motId()) ? motId() : -1,
     a = z.smyc(kam ? z.buf.nafta || z.buf.motor : z.buf.motor),
     b = z.smyc(kam ? z.buf.nafta || z.buf.motor : z.buf.plyn || z.buf.motor),
     pis = z.G(0, z.svet),
@@ -1045,11 +1059,19 @@ function zvMotorNovy(z, h, t) {
       return o;
     }),
     ps = z.G(0.5, pf);
-  a.connect(volne);
-  b.connect(tah);
+  // zvolený motor nahradí obě základní smyčky
+  if (id < 0) {
+    a.connect(volne);
+    b.connect(tah);
+  }
   z.bily.connect(ps);
   z.m = {
     kam,
+    id,
+    sm: id < 0 ? null : motHraj(z, id, lp),
+    gp: -9,
+    pn: 0,
+    pt: 0,
     vyst,
     lp,
     volne,
@@ -1077,7 +1099,7 @@ function zvMotorPryc(z, t) {
   if (!m) return;
   z.m = null;
   for (const g of [m.vyst.gain, m.pis.gain, m.kola.g, m.dun.g]) g.setTargetAtTime(0, t, 0.06);
-  for (const s of [m.a, m.b, ...m.osc]) s.stop(t + 0.6);
+  for (const s of [m.a, m.b, ...m.osc, ...(m.sm?.L.map(l => l.s) || [])]) s.stop(t + 0.6);
   z.zrus = [
     t + 0.6,
     () => {
@@ -1087,9 +1109,34 @@ function zvMotorPryc(z, t) {
     },
   ];
 }
+// prudké ubrání plynu ve vyšších otáčkách: nespálené palivo práskne ve výfuku
+function zvPrskani(m, g, n, t) {
+  if (g > 0.6 && n > 0.5) m.gp = t;
+  else if (g < 0.15 && t - m.gp < 0.2) {
+    m.gp = -9;
+    m.pn = m.sm.M.pr && 1 + Math.floor(Math.random() * m.sm.M.pr);
+    m.pt = t + 0.08;
+  }
+  if (g > 0.3) m.pn = 0;
+  if (m.pn > 0 && t > m.pt) {
+    m.pn--;
+    m.pt = t + zvR(0.06, 0.24);
+    zv('prsk', zvR(3, 7));
+  }
+}
 function zvMotor(z, h, t, dt) {
-  const m = z.m;
+  let m = z.m;
   if (!m) return;
+  // motor se právě stáhl, nebo ho hráč v pauze vyměnil
+  if (h.au === moje && m.id != motId()) {
+    if (motHotov(motId())) {
+      const { pr, rz, ot, od } = m;
+      if (z.zrus) z.zrus[1]();
+      zvMotorPryc(z, t);
+      zvMotorNovy(z, h, t);
+      m = Object.assign(z.m, { pr, rz, ot, od });
+    } else motNacti();
+  }
   const v = Math.abs(h.v || 0),
     g = Math.min(1, +plyn() || 0),
     k = m.kam ? 0.38 : 1,
@@ -1115,12 +1162,19 @@ function zvMotor(z, h, t, dt) {
     tah = g * raz,
     r = (m.ot * (1 + Math.sin(t * 7.3) * 0.004 + Math.sin(t * 2.1) * 0.006)) / (m.kam ? 1000 : 2000),
     n = Math.min(1, m.ot / (6000 * k));
-  zvCil(m.a.playbackRate, r, 0.03);
-  zvCil(m.b.playbackRate, r, 0.03);
-  zvCil(m.volne.gain, 1 - tah * 0.7, 0.05);
-  zvCil(m.tah.gain, tah * (m.kam ? 0.6 : 0.9), 0.05);
-  zvCil(m.lp.frequency, 650 + n * 1500 + tah * 1500, 0.06);
-  zvCil(m.vyst.gain, t < m.od ? 0 : (0.1 + tah * 0.11 + n * 0.07) * (m.kam ? 1.15 : 1), 0.07);
+  if (m.sm) {
+    motNastav(z, m.sm, motOt(m.sm.M, m.ot) * (1 + Math.sin(t * 7.3) * 0.003), tah);
+    zvCil(m.lp.frequency, 2600 + n * 3000 + tah * 3500, 0.06);
+    zvCil(m.vyst.gain, t < m.od ? 0 : (0.08 + tah * 0.03 + n * 0.12) * m.sm.M.hl, 0.07);
+    zvPrskani(m, g, n, t);
+  } else {
+    zvCil(m.a.playbackRate, r, 0.03);
+    zvCil(m.b.playbackRate, r, 0.03);
+    zvCil(m.volne.gain, 1 - tah * 0.7, 0.05);
+    zvCil(m.tah.gain, tah * (m.kam ? 0.6 : 0.9), 0.05);
+    zvCil(m.lp.frequency, 650 + n * 1500 + tah * 1500, 0.06);
+    zvCil(m.vyst.gain, t < m.od ? 0 : (0.1 + tah * 0.11 + n * 0.07) * (m.kam ? 1.15 : 1), 0.07);
+  }
   // kola: na asfaltu svistí, v trávě duní a šustí
   const w = Math.min(1, v / 30);
   zvCil(m.kola.g, (tr ? 0.24 : 0.17) * w ** 1.3, 0.1);
@@ -1331,6 +1385,7 @@ const zvukApi = {
   zv,
   radio,
   dal: zvukDal,
+  mot: { MOTORY, buf: motBuf, id: motId, nacti: motNacti },
   ptak: zvPtak,
   ZVUKY,
   STAN,
