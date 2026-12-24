@@ -315,7 +315,7 @@ function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin,
         W.p.push(...Q(a + (i - 0.5) * so, k.y0 + V * 0.14 + j * vo, d0 - 0.04));
         W.u.push((i ? 188 : 68) / 1024, R_ - (j ? 47 : 196) / 1536);
         W.c.push(b.r, b.g, b.b);
-        W.v.push(i * so, k.y0 + j * vo, MT);
+        W.v.push(i * so, k.y0 + (MT ? j : 0.5) * vo, MT);
       } // prettier-ignore
     ven(od, ...S);
     if (k.k < 0) {

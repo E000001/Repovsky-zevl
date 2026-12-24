@@ -39,21 +39,27 @@ function oknaInit() {
       );
   };
 }
-// domy ze stavby.js mají okna z hranolů: sklo a záclonu poznáme podle barvy
+// domy ze stavby.js mají okna z hranolů: sklo, záclonu a zimní zahradu poznáme podle barvy
 function oknaStaveb(G) {
   const m = G.children.find(q => q.material?.vertexColors && !q.material.map)?.material;
   if (!m) return;
   m.onBeforeCompile = q => {
-    Object.assign(q.uniforms, { okna: okna_, sviti, skl: { value: barva('#34424b') }, zac: { value: barva('#c9cfcd') } });
+    Object.assign(q.uniforms, {
+      okna: okna_,
+      sviti,
+      skl: { value: barva('#34424b') },
+      zac: { value: barva('#c9cfcd') },
+      zah: { value: barva('#9fb4bd') },
+    });
     q.vertexShader = q.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vOk;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOk=position;');
     q.fragmentShader = q.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vOk;uniform float okna,sviti;uniform vec3 skl,zac;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOk;uniform float okna,sviti;uniform vec3 skl,zac,zah;')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-if(sviti>.01){float o=max(1.-step(.004,distance(vColor.rgb,skl)),.7*(1.-step(.004,distance(vColor.rgb,zac)))),k=fract(sin(dot(floor(vOk/vec3(4.,3.,4.)),vec3(12.99,78.23,37.72)))*437.58);
+if(sviti>.01){float o=max(1.-step(.004,distance(vColor.rgb,skl)),max(.7*(1.-step(.004,distance(vColor.rgb,zac))),.35*(1.-step(.004,distance(vColor.rgb,zah))))),k=fract(sin(dot(floor(vOk/vec3(4.,3.,4.)),vec3(12.99,78.23,37.72)))*437.58);
 totalEmissiveRadiance+=vec3(1.,.72,.36)*o*sviti*.3*step(k,okna);}`,
       );
   };

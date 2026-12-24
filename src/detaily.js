@@ -470,6 +470,8 @@ function pruceli(n, F, { zem, ok, hr, b, MT, rm, stit, stitB, W, ko, tvary, hm }
       T: [2, 1, [250, 134, 134, 250]],
     }[c];
     vyrez(x, y, w, h, 0.09, sl, r * 2 + rd, px, co, mt);
+    // okno přes hranici pater by v noci svítilo jen zpola, patro se bere podle výšky v síti
+    if (sl < 3 && !mt) for (let i = W.v.length - 17; i < W.v.length; i += 3) W.v[i] = y + h / 2;
     if (c == 'd') F.du = F.pr ? x : l - x;
     detI.push([n, c, ...bodD(F, x, 0.09), zem + y, w, h]);
   }
