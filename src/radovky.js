@@ -1039,4 +1039,5 @@ function radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin }) {
     k(Z, '#f0efe9', 0, 1.82, 0.05, 0.52, 0.34, 0.02);
     k(Z, '#22262a', 0, 1.82, 0.065, 0.36, 0.07, 0.01);
   }
+  ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dlazba, mat, nat, k });
 }

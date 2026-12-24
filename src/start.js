@@ -49,6 +49,8 @@ async function start() {
   T = Float32Array.from(h, v => v / 100);
   parkData();
   radovkyData();
+  detailyData();
+  ctyriData();
   zelenData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
@@ -133,6 +135,7 @@ async function start() {
       return avE;
     },
     sklad,
+    det: { detI, PRUCS, domI, PRUC, DROBNE, PLOTYJ, FASN },
     plynule,
     snimek,
     hraFyz,

@@ -1,8 +1,10 @@
 // ---------- ploty podle katastru ----------
 function plotAtlas() {
-  return platno(2048, 1024, x => {
+  // 4 x 4 pole; laťky, prkna, plech, mříže a pletivo jsou světlé, barvu jim dává vrchol
+  return platno(1536, 1536, x => {
     const C = 512;
-    x.clearRect(0, 0, 2048, 1024);
+    x.clearRect(0, 0, 1536, 1536);
+    x.scale(0.75, 0.75);
     const bun = (i, j, f) => {
       x.save();
       x.translate(i * C, j * C);
@@ -14,12 +16,11 @@ function plotAtlas() {
     };
     const latky = (b1, sp, w, top) => () => {
       for (const y of [C * 0.24, C * 0.78]) {
-        x.fillStyle = '#3b2718';
+        x.fillStyle = '#8d8781';
         x.fillRect(0, y, C, 26);
       }
       for (let a = sp / 2; a < C; a += w + sp) {
-        const l = 0.7 + rnd() * 0.4,
-          c = barva(b1);
+        const l = 0.7 + rnd() * 0.3;
         x.fillStyle = `rgb(${b1.map(v => (v * l) | 0)})`;
         const t = top ? 4 + rnd() * 10 : 4;
         x.beginPath();
@@ -39,10 +40,10 @@ function plotAtlas() {
         }
       }
     };
-    bun(0, 0, latky([112, 62, 36], 12, 42, 0));
-    bun(1, 0, latky([118, 98, 80], 20, 36, 1));
+    bun(0, 0, latky([255, 250, 245], 12, 42, 0));
+    bun(1, 0, latky([255, 250, 245], 20, 36, 1));
     bun(2, 0, () => {
-      x.strokeStyle = '#4c6b58';
+      x.strokeStyle = '#fff';
       x.lineWidth = 5;
       for (let i = -C; i < C * 2; i += 34) {
         x.beginPath();
@@ -56,14 +57,14 @@ function plotAtlas() {
       x.strokeRect(0, 4, C, C - 8);
     });
     bun(3, 0, () => {
-      x.fillStyle = '#23272a';
+      x.fillStyle = '#ddd';
       x.fillRect(0, 20, C, 20);
       x.fillRect(0, C - 56, C, 20);
       for (let a = 14; a < C; a += 46) {
         x.fillRect(a, 0, 14, C);
-        x.fillStyle = 'rgba(255,255,255,.18)';
+        x.fillStyle = '#fff';
         x.fillRect(a, 0, 3, C);
-        x.fillStyle = '#23272a';
+        x.fillStyle = '#ddd';
       }
     });
     bun(0, 1, () => {
@@ -87,7 +88,7 @@ function plotAtlas() {
       }
     });
     bun(1, 1, () => {
-      x.fillStyle = '#a8492f';
+      x.fillStyle = '#fff';
       x.fillRect(0, 0, C, C);
       x.globalCompositeOperation = 'destination-out';
       const a = C / 8;
@@ -101,7 +102,7 @@ function plotAtlas() {
           x.fill();
         }
       x.globalCompositeOperation = 'source-atop';
-      x.strokeStyle = 'rgba(70,20,10,.6)';
+      x.strokeStyle = 'rgba(40,30,25,.45)';
       x.lineWidth = 5;
       for (let i = 0; i <= 8; i++) {
         x.beginPath();
@@ -114,13 +115,13 @@ function plotAtlas() {
     });
     bun(2, 1, () => {
       for (let a = 0; a < C; a += 34) {
-        const l = 0.75 + rnd() * 0.3;
-        x.fillStyle = `rgb(${[96, 54, 32].map(v => (v * l) | 0)})`;
+        const l = 0.72 + rnd() * 0.28;
+        x.fillStyle = `rgb(${[255, 250, 245].map(v => (v * l) | 0)})`;
         x.fillRect(a, 0, 32, C);
         x.fillStyle = 'rgba(0,0,0,.4)';
         x.fillRect(a + 31, 0, 3, C);
       }
-      x.fillStyle = '#3a3f42';
+      x.fillStyle = '#7a7a7a';
       x.fillRect(0, 0, C, 14);
       x.fillRect(0, C - 16, C, 16);
       x.fillRect(0, 0, 14, C);
@@ -129,16 +130,206 @@ function plotAtlas() {
       x.fillStyle = '#c9c9c4';
       x.fillRect(C / 2 + 14, C / 2, 44, 8);
     });
+    // mřížová výplň v rámu z pásoviny
     bun(3, 1, () => {
-      for (let i = 0; i < 900; i++) {
-        const l = 0.45 + rnd() * 0.7;
-        x.fillStyle = `rgb(${[64, 88, 42].map(v => (v * l) | 0)})`;
-        x.save();
-        x.translate(rnd() * C, rnd() * C);
-        x.rotate(rnd() * 6);
-        x.fillRect(-14, -5, 28, 10);
-        x.restore();
+      x.fillStyle = '#f4f0ec';
+      for (const y of [6, C - 34]) x.fillRect(0, y, C, 24);
+      for (const a of [0, C - 14]) x.fillRect(a, 0, 14, C);
+      x.fillRect(0, 74, C, 10);
+      x.fillStyle = '#d2ccc6';
+      for (let a = 24; a < C; a += 31) x.fillRect(a, 6, 9, C);
+      for (let y = 100, r = 0; y < C - 44; y += 25, r++) for (let a = (r % 2) * 31; a < C; a += 62) x.fillRect(a, y, 40, 14);
+    });
+    // vodorovná prkna
+    bun(0, 2, () => {
+      for (let i = 0; i < 5; i++) {
+        const l = 0.78 + rnd() * 0.22,
+          y = 6 + i * 102;
+        x.fillStyle = `rgb(${[255, 248, 240].map(v => Math.min(255, v * l) | 0)})`;
+        x.fillRect(0, y, C, 80);
+        for (let q = 0; q < 14; q++) {
+          x.fillStyle = `rgba(40,18,6,${rnd() * 0.25})`;
+          x.fillRect(0, y + rnd() * 76, C, 2);
+        }
+        x.fillStyle = 'rgba(255,255,255,.12)';
+        x.fillRect(0, y, C, 5);
+        x.fillStyle = 'rgba(0,0,0,.35)';
+        x.fillRect(0, y + 74, C, 6);
       }
+      x.fillStyle = '#8a857f';
+      x.fillRect(C / 2 - 14, 0, 28, C);
+    });
+    // zelená stínicí síť s oky na drátě
+    bun(1, 2, () => {
+      x.fillStyle = '#f2f2f2';
+      x.fillRect(0, 0, C, C);
+      for (let i = 0; i < 60; i++) {
+        x.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,255,255'},${rnd() * 0.12})`;
+        x.fillRect(rnd() * C, 0, 4 + rnd() * 30, C);
+      }
+      x.fillStyle = 'rgba(0,0,0,.4)';
+      for (const y of [10, C / 2, C - 14]) x.fillRect(0, y, C, 4);
+      x.fillStyle = '#fff';
+      for (let a = 32; a < C; a += 64) x.fillRect(a, 8, 7, 7);
+    });
+    // lomový kámen
+    bun(2, 2, () => {
+      x.fillStyle = '#8c8171';
+      x.fillRect(0, 0, C, C);
+      for (let y = 0, h; y < C; y += h) {
+        h = 40 + rnd() * 46;
+        for (let a = -rnd() * 60, w; a < C; a += w) {
+          w = 50 + rnd() * 95;
+          const l = 0.72 + rnd() * 0.42,
+            s = () => rnd() * 12;
+          x.fillStyle = `rgb(${[228, 208, 174].map((v, i) => Math.min(255, v * l - (i ? 0 : rnd() * 16)) | 0)})`;
+          x.beginPath();
+          x.moveTo(a + 4 + s(), y + 3 + s());
+          x.lineTo(a + w - 4 - s(), y + 3 + s());
+          x.lineTo(a + w - 4 - s() * 0.5, y + h - 4 - s());
+          x.lineTo(a + 4 + s() * 0.5, y + h - 4 - s());
+          x.fill();
+        }
+      }
+      for (let k = 0; k < 3000; k++) {
+        x.fillStyle = `rgba(${rnd() < 0.5 ? '40,34,24' : '255,246,225'},${rnd() * 0.16})`;
+        x.fillRect(rnd() * C, rnd() * C, 3, 3);
+      }
+    });
+    // kovaná výplň s oblouky
+    bun(3, 2, () => {
+      x.strokeStyle = x.fillStyle = '#e4e4e4';
+      x.fillRect(0, C - 40, C, 16);
+      x.fillRect(0, 60, C, 14);
+      for (let a = 20; a < C; a += 64) {
+        x.fillRect(a, 24, 11, C);
+        x.beginPath();
+        x.moveTo(a - 6, 28);
+        x.lineTo(a + 5, 2);
+        x.lineTo(a + 17, 28);
+        x.fill();
+      }
+      x.lineWidth = 9;
+      for (let a = 0; a <= C; a += 128) {
+        x.beginPath();
+        x.arc(a, C * 0.52, 74, 0, 7);
+        x.stroke();
+      }
+    });
+    // betonový dílec s kresbou štípaného kamene a obloukovým vrškem
+    bun(0, 3, () => {
+      x.beginPath();
+      x.moveTo(0, C);
+      x.lineTo(0, 62);
+      x.quadraticCurveTo(C / 2, -46, C, 62);
+      x.lineTo(C, C);
+      x.fillStyle = '#7d776e';
+      x.fill();
+      x.globalCompositeOperation = 'source-atop';
+      for (let y = 0; y < C; y += 21)
+        for (let a = -rnd() * 80, w; a < C; a += w) {
+          w = 50 + rnd() * 120;
+          const l = 0.74 + rnd() * 0.26,
+            o = rnd() * 8;
+          x.fillStyle = `rgb(${[232, 226, 215].map(v => (v * l) | 0)})`;
+          x.beginPath();
+          x.moveTo(a + 2, y + 2 + o);
+          x.lineTo(a + w * 0.6, y + 1);
+          x.lineTo(a + w - 2, y + 3 + o);
+          x.lineTo(a + w - 3, y + 18);
+          x.lineTo(a + 3, y + 19);
+          x.fill();
+        }
+    });
+    // plná plechová vrata s prolisy
+    bun(1, 3, () => {
+      x.fillStyle = '#e2e2e2';
+      x.fillRect(0, 0, C, C);
+      for (const [a, y] of [
+        [16, 16],
+        [264, 16],
+        [16, 264],
+        [264, 264],
+      ]) {
+        const g = (P, c) => {
+          x.fillStyle = c;
+          x.beginPath();
+          for (const [e, f] of P) x.lineTo(a + e * 232, y + f * 232);
+          x.fill();
+        };
+        g(
+          [
+            [0, 0],
+            [1, 0],
+            [0.5, 0.5],
+          ],
+          '#fff',
+        );
+        g(
+          [
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+          ],
+          '#b4b4b4',
+        );
+        g(
+          [
+            [0, 0],
+            [0, 1],
+            [0.5, 0.5],
+          ],
+          '#dcdcdc',
+        );
+        g(
+          [
+            [1, 0],
+            [1, 1],
+            [0.5, 0.5],
+          ],
+          '#c8c8c8',
+        );
+      }
+      x.fillStyle = '#8b8b8b';
+      for (const a of [0, C / 2 - 7, C - 14]) x.fillRect(a, 0, 14, C);
+      for (const y of [0, C - 14]) x.fillRect(0, y, C, 14);
+      x.fillStyle = '#444';
+      x.fillRect(C / 2 + 14, C / 2 - 6, 40, 9);
+      for (let i = 0; i < 260; i++) {
+        x.fillStyle = `rgba(90,60,40,${rnd() * 0.2})`;
+        x.fillRect(rnd() * C, rnd() * C, 2 + rnd() * 8, 2 + rnd() * 5);
+      }
+    });
+    // laťky do oblouku: vrata a pole u novějších plotů
+    bun(2, 3, () => {
+      for (const y of [C * 0.36, C * 0.8]) {
+        x.fillStyle = '#8d8781';
+        x.fillRect(0, y, C, 24);
+      }
+      for (let a = 4; a < C; a += 46) {
+        const l = 0.72 + rnd() * 0.28,
+          t = 8 + 120 * ((a + 20) / (C / 2) - 1) ** 2;
+        x.fillStyle = `rgb(${[255, 250, 245].map(v => (v * l) | 0)})`;
+        x.fillRect(a, t, 40, C);
+        x.fillStyle = 'rgba(0,0,0,.28)';
+        x.fillRect(a + 35, t, 5, C);
+      }
+    });
+    // plotovky našikmo v rámu
+    bun(3, 3, () => {
+      x.save();
+      x.rotate(-0.6);
+      for (let y = -40; y < C * 2; y += 46) {
+        const l = 0.72 + rnd() * 0.28;
+        x.fillStyle = `rgb(${[255, 250, 245].map(v => (v * l) | 0)})`;
+        x.fillRect(-C, y, C * 3, 34);
+        x.fillStyle = 'rgba(0,0,0,.3)';
+        x.fillRect(-C, y + 30, C * 3, 4);
+      }
+      x.restore();
+      x.fillStyle = '#a49e98';
+      for (const y of [0, C - 22]) x.fillRect(0, y, C, 22);
+      for (const a of [0, C - 22]) x.fillRect(a, 0, 22, C);
     });
   });
 }
@@ -146,6 +337,7 @@ function ploty() {
   const p = [],
     u = [],
     n = [],
+    pc = [],
     zp = [],
     zu = [],
     zc = [],
@@ -153,31 +345,49 @@ function ploty() {
     kr = [],
     tx = plotAtlas();
   tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+  // druh: [pole atlasu, výška zídky, vršek, barva zdiva, zděné sloupky, barva výplně, pole vrat]
   const TY = {
-    P: [0, 0.42, 1.3, '#c2aa80', 1],
-    W: [0, 0.42, 1.3, '#e6e3da', 1],
-    L: [1, 0.14, 1.2, '#9c978c', 0],
-    M: [2, 0.22, 1.3, '#9c978c', 0],
-    T: [2, 0.22, 1.3, '#9c978c', 0],
-    K: [3, 0.42, 1.35, '#c2a878', 1],
-    C: [5, 0.3, 1.25, '#e2ded4', 1],
-    N: [2, 0, 1.25, 0, 0],
-    Z: [4, 1.65, 0, '#cbb591', 0],
-    G: [4, 1.75, 0, '#a9a296', 0],
-    Y: [4, 1.6, 0, '#e6e2d8', 0],
-    R: [4, 1.5, 0, '#b06a4e', 0],
-    B: [4, 2, 0, '#b4b3ae', 0],
+    P: [0, 0.42, 1.3, '#c2aa80', 1, '#6a3d26', 6],
+    W: [0, 0.42, 1.3, '#e6e3da', 1, '#6a3d26', 6],
+    L: [1, 0.14, 1.2, '#9c978c', 0, '#6c584a', 1],
+    M: [2, 0.22, 1.3, '#9c978c', 0, '#4c6b58', 2],
+    T: [2, 0.22, 1.3, '#9c978c', 0, '#4c6b58', 2],
+    K: [3, 0.42, 1.35, '#c2a878', 1, '#282c2f', 3],
+    C: [5, 0.3, 1.25, '#e2ded4', 1, '#a8492f', 6],
+    N: [2, 0, 1.25, 0, 0, '#4c6b58', 6],
+    Z: [4, 1.65, 0, '#cbb591', 0, '#603620', 6],
+    G: [4, 1.75, 0, '#a9a296', 0, '#603620', 6],
+    Y: [4, 1.6, 0, '#e6e2d8', 0, '#4a3024', 6],
+    R: [4, 1.5, 0, '#b06a4e', 0, '#603620', 6],
+    B: [4, 2, 0, '#b4b3ae', 0, '#603620', 6],
+    V: [8, 0.42, 1.35, '#b7b2a8', 1, '#8e4e2c', 8],
+    O: [9, 0.04, 1.65, '#8a8478', 0, '#2c5a4e', 6],
+    A: [11, 0.42, 1.4, '#e2ded4', 1, '#2b2f31', 11],
+    S: [4, 1.45, 0, '#a8967a', 0, '#603620', 6],
+    E: [7, 0.36, 1.25, '#a39d92', 0, '#6b4030', 7],
+    I: [12, 0.02, 1.95, '#b3ada2', 0, '#b3ada2', 6],
+    Q: [13, 0.02, 1.7, '#8a8478', 0, '#3a2b26', 13],
+    X: [15, 0.42, 1.3, '#e6e3da', 1, '#452c22', 15],
+    U: [14, 0.42, 1.5, '#b9a684', 1, '#6a3420', 14],
+    H: [0, 0, 1.45, '#8a8478', 0, '#603620', 6],
+    J: [0, 0, 1.45, '#8a8478', 0, '#603620', 6],
   };
-  const lst = (X0, Y0, Z0, X1, Y1, Z1, h0, h1, c, u0 = 0.004, u1 = 0.246) => {
+  const lst = (X0, Y0, Z0, X1, Y1, Z1, h0, h1, c, bv, u0 = 0.004, u1 = 0.246) => {
     const l = [X0, Y0 + h0, Z0, X1, Y1 + h0, Z1, X1, Y1 + h1, Z1, X0, Y0 + h0, Z0, X1, Y1 + h1, Z1, X0, Y0 + h1, Z0],
       a = (c % 4) / 4,
-      b = c > 3 ? 0 : 0.5,
+      b = (3 - Math.floor(c / 4)) / 4,
+      B = barva(bv),
       L = Math.hypot(X1 - X0, Z1 - Z0) || 1,
       nx = -(Z1 - Z0) / L,
       nz = (X1 - X0) / L;
     p.push(...l);
-    u.push(a + u0, b + 0.004, a + u1, b + 0.004, a + u1, b + 0.496, a + u0, b + 0.004, a + u1, b + 0.496, a + u0, b + 0.496);
-    for (let i = 0; i < 6; i++) n.push(nx * 0.8, 0.6, nz * 0.8);
+    const v0 = b + 0.003,
+      v1 = b + 0.247;
+    u.push(a + u0, v0, a + u1, v0, a + u1, v1, a + u0, v0, a + u1, v1, a + u0, v1);
+    for (let i = 0; i < 6; i++) {
+      n.push(nx * 0.8, 0.6, nz * 0.8);
+      pc.push(B.r, B.g, B.b);
+    }
   };
   // kvádr podél plotu s kresbou tvárnic v metrech
   const zed = (X0, Y0, Z0, X1, Y1, Z1, h0, h1, w, c) => {
@@ -225,11 +435,12 @@ function ploty() {
     ct(b, d, up(d), up(b), [tx, 0, tz], w / 1.2, H / 1.2);
   };
   const sloup = (x, y, z, h, w, c) => zed(x - w / 2, y, z, x + w / 2, y, z, -0.2, h, w, c);
-  for (const [t, g, X0, Y0, Z0, X1, Y1, Z1] of D.ploty) {
+  // devátá položka úseku (nepovinná): { b výplň, z zdivo, v pole vrat, vb barva vrat, k krytka zídky }
+  for (const [t, g, X0, Y0, Z0, X1, Y1, Z1, U = {}] of D.ploty) {
     const dx = X1 - X0,
       dz = Z1 - Z0;
     // živé ploty a zdi se nepřelézají; otevřená brána má jen sloupky a křídla
-    if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYRB'.includes(t) && !g ? 9 : 1.35);
+    if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYRBSIQO'.includes(t) && !g ? 9 : 1.35);
     if ((t == 'H' || t == 'J') && !g) {
       const n_ = t == 'J' ? 0.52 : 1;
       const L = Math.hypot(dx, dz);
@@ -252,13 +463,17 @@ function ploty() {
       continue;
     }
     const T = TY[t] || TY.P,
-      z = T[0] == 4;
+      z = T[0] == 4,
+      BZ = U.z || T[3] || '#8a8478',
+      BV = U.b || T[5];
     if (g) {
       const w = z ? 0.4 : 0.32;
-      sloup(X0, Y0, Z0, z ? T[1] : 1.45, w, T[3] || '#8a8478');
-      sloup(X1, Y1, Z1, z ? T[1] : 1.45, w, T[3] || '#8a8478');
-      const c = t == 'K' ? 3 : t == 'M' || t == 'T' ? 2 : t == 'L' ? 1 : 6;
-      if (g == 1) lst(X0, Y0, Z0, X1, Y1, Z1, 0.08, 1.35, c);
+      sloup(X0, Y0, Z0, z ? T[1] : 1.45, w, BZ);
+      sloup(X1, Y1, Z1, z ? T[1] : 1.45, w, BZ);
+      const c = U.v ?? T[6],
+        bv = U.vb || BV,
+        vy = c == 14 ? 1.75 : z ? 1.5 : 1.35;
+      if (g == 1) lst(X0, Y0, Z0, X1, Y1, Z1, 0.08, vy, c, bv);
       else {
         const L = Math.hypot(dx, dz),
           nx = (-dz / L) * 1.7,
@@ -268,31 +483,64 @@ function ploty() {
           [X1, Y1, Z1],
         ]) {
           const s = volnaStrana(x, q, nx, nz);
-          lst(x, y, q, x + nx * s, y, q + nz * s, 0.08, 1.35, c, 0.004, 0.125);
+          lst(x, y, q, x + nx * s, y, q + nz * s, 0.08, vy, c, bv, 0.004, 0.125);
           plotPridej(x, q, x + nx * s, q + nz * s, 1.35);
         }
       }
       continue;
     }
     if (z) {
-      zed(X0, Y0, Z0, X1, Y1, Z1, -0.3, T[1], 0.24, T[3]);
-      zed(X0, Y0, Z0, X1, Y1, Z1, T[1], T[1] + 0.06, 0.32, t == 'R' ? '#8f4a34' : '#8d877c');
+      zed(X0, Y0, Z0, X1, Y1, Z1, -0.3, T[1], 0.24, BZ);
+      zed(X0, Y0, Z0, X1, Y1, Z1, T[1], T[1] + (U.k ? 0.12 : 0.06), U.k ? 0.42 : 0.32, U.k || (t == 'R' ? '#8f4a34' : '#8d877c'));
+      if (t == 'S') {
+        const L = Math.hypot(dx, dz) || 1;
+        for (const s of [-0.135, 0.135]) {
+          const a = (-dz / L) * s,
+            b = (dx / L) * s,
+            k = Math.max(1, Math.round(L / 1.9));
+          for (let i = 0; i < k; i++) {
+            const [e, f] = [i / k, (i + 1) / k];
+            lst(
+              X0 + dx * e + a,
+              Y0 + (Y1 - Y0) * e,
+              Z0 + dz * e + b,
+              X0 + dx * f + a,
+              Y0 + (Y1 - Y0) * f,
+              Z0 + dz * f + b,
+              -0.1,
+              T[1],
+              10,
+              '#ffffff',
+            );
+          }
+        }
+      }
       continue;
     }
-    if (T[1]) zed(X0, Y0, Z0, X1, Y1, Z1, -0.3, T[1], T[4] ? 0.24 : 0.16, T[3]);
-    if (T[4]) sloup(X0, Y0, Z0, T[2] + 0.12, 0.32, T[3]);
-    else sloup(X0, Y0, Z0, T[2] + 0.03, 0.06, t == 'L' ? '#5b4a3a' : '#5a6a60');
-    lst(X0, Y0, Z0, X1, Y1, Z1, T[1] + (T[4] ? 0.03 : -0.02), T[2], T[0]);
+    if (T[1]) zed(X0, Y0, Z0, X1, Y1, Z1, -0.3, T[1], T[4] ? 0.24 : 0.16, BZ);
+    if (T[4]) {
+      sloup(X0, Y0, Z0, T[2] + 0.12, 0.32, BZ);
+      if (U.k) sloup(X0, Y0 + T[2] + 0.32, Z0, 0.07, 0.4, U.k);
+    } else if (t == 'I') sloup(X0, Y0, Z0, 1.75, 0.15, BZ);
+    else sloup(X0, Y0, Z0, T[2] + 0.03, 0.06, BV);
+    lst(X0, Y0, Z0, X1, Y1, Z1, T[1] + (T[4] ? 0.03 : -0.02), T[2], T[0], BV);
   }
-  const g = geo(p, { uv: u });
+  const g = geo(p, { uv: u, col: pc });
   g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
   const m = new THREE.Mesh(
     g,
-    new THREE.MeshStandardMaterial({ map: tx, side: 2, alphaTest: 0.45, roughness: 0.9, envMapIntensity: 0.6 }),
+    new THREE.MeshStandardMaterial({
+      map: tx,
+      vertexColors: true,
+      side: 2,
+      alphaTest: 0.45,
+      roughness: 0.9,
+      envMapIntensity: 0.6,
+    }),
   );
   m.castShadow = m.receiveShadow = true;
   scene.add(m);
-  const blo = platno(512, 512, x => x.drawImage(tx.image, 0, 512, 512, 512, 0, 0, 512, 512)),
+  const blo = platno(512, 512, x => x.drawImage(tx.image, 0, 384, 384, 384, 0, 0, 512, 512)),
     z = geo(zp, { uv: zu, col: zc, no: zn }),
     w = new THREE.Mesh(
       z,
