@@ -206,7 +206,6 @@ function mobiliar() {
   // okraj návsi: poloha je odhad, na nejbližším místě mimo vozovku
   for (const [x, z] of [
     [104, -3],
-    [128, 14],
     [106, 36],
   ]) {
     const n = vedle(x, z, (a, b) => veVozovce(a, b, 0.4) || !volno(a, b) || !sloupMisto(a, b));
