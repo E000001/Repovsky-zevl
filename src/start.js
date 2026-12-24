@@ -233,6 +233,11 @@ async function start() {
     TERB,
     hospoda,
     rdVstup,
+    HALY,
+    haVstup,
+    haClovek,
+    haPrace: () => dum?.hra,
+    reMisto,
     rdVen,
     get data() {
       return D;

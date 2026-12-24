@@ -26,6 +26,9 @@ const MISTA2 = [
   ['Basket na Leťáku', 'červený kurt u Klenice', 76, -172],
   ['Fotbálek na Leťáku', 'umělka u Klenice', 60, -176],
   ['Drift', 'parkoviště u Preymesseru', 206, -545],
+  ['Cihelna', 'výrobní hala nad hřištěm', 51.55, 564.75],
+  ['Montáž kol', 'Schedl, hala vedle parkoviště', 227.73, -521.66],
+  ['Sklad', 'Preymesser, regály a rampy', 291.33, -527.42],
 ];
 const uvPoly = (P, x, z) => {
   let k = false;
@@ -96,6 +99,7 @@ function cedule(t, x, z, r, v = 2.6, b = '#c30f71') {
 function zabavaInit() {
   zab = new THREE.Group();
   scene.add(zab);
+  haDvereVen();
   const o = { p: [], c: [] },
     M = new THREE.Matrix4(),
     na = (x, z, r) => M.makeRotationY(r).setPosition(x, vyska(x, z), z).clone(),
@@ -593,6 +597,7 @@ function hospoda() {
 function vypij() {
   const h = hra;
   if (jsemDite()) return zprava('Tohle dětem nepatří');
+  if (dum?.hala) return zprava('V práci se nepije');
   if (h.au) return zprava('Za volantem ne');
   if (uDeti() || h.akt) return zprava('Tady a teď ne');
   if (!h.inv.v) return zprava('Vodku mají v krámu');
@@ -604,7 +609,7 @@ function vypij() {
 function zapal() {
   const h = hra;
   if (jsemDite()) return zprava('Tohle dětem nepatří');
-  if (dum) return zprava('Uvnitř se nekouří, vyjdi na terasu');
+  if (dum) return zprava(dum.hala ? 'V hale se nekouří' : 'Uvnitř se nekouří, vyjdi na terasu');
   if (h.au) return zprava('V autě se nekouří');
   if (uDeti() || h.akt) return zprava('Tady a teď ne');
   if (h.kouri > 0) {
@@ -1265,6 +1270,7 @@ function bodBlizko() {
     [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
     h.mise ? [...HOSP, 3, 'na pivko na Radnici', hospoda, 1] : [...RADV, 1.4, 'vejít do Radnice', rdVstup, 1],
   ];
+  if (!h.mise) for (const id in HALY) B.push([HALY[id].dv[0], HALY[id].dv[1], 1.4, HALY[id].vstup, () => haVstup(id), 1]);
   if (!h.mise)
     B.push(
       ...HOUPZ.map((q, i) => [

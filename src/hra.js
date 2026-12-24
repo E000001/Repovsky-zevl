@@ -578,6 +578,7 @@ function hraOvladani() {
     zprava(navrh ? 'Obec po úpravách' : 'Obec dnes');
   };
   gestaInit();
+  haInit();
   $('hzv').onclick = () => zvukDal();
   document.querySelectorAll('#hud button').forEach(b =>
     b.addEventListener('click', e => {

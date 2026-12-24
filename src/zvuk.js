@@ -179,6 +179,9 @@ function zvGraf(c) {
   z.svist = z.vet(z.bily, 'bandpass', 900, 1.2, z.svet);
   z.voda = z.vet(z.bily, 'bandpass', 900, 0.5, z.venku);
   z.sil = z.vet(z.hnedy, 'lowpass', 400, 0.3, z.venku);
+  z.halaS = z.vet(z.hnedy, 'lowpass', 210, 0.8, z.svet);
+  z.halaV = z.vet(z.bily, 'bandpass', 620, 1.4, z.svet);
+  z.halaM = z.vet(z.bily, 'bandpass', 400, 9, z.svet);
   z.vlakS = z.vet(z.hnedy, 'lowpass', 700, 0.4, z.venku);
   // delší smyčky se dopočítají po jedné za snímek, aby start necukl
   z.buf.motor = zvMotorBuf(c, 0);
@@ -482,6 +485,48 @@ function zvFraze(H, noty, typ = 'sine') {
 const zvR = (a, b) => a + Math.random() * (b - a);
 // jméno: [délka, hlasitost, priorita, sběrnice, dosah v metrech, jak zní(H, s)]
 const ZVUKY = {
+  // --- výrobní haly
+  pas: [0.3, 0.09, 0, 'svet', 26, H => (zvTon(H, 190 * zvR(0.9, 1.1), 0, 0, 0.3, 0.016, 'triangle', 120), zvSum(H, 0, 0, 0.3, 0.01, 'bandpass', 1250, 1.2))],
+  cihla: [
+    0.6,
+    0.34,
+    4,
+    'svet',
+    30,
+    H => {
+      for (const f of [640, 1010, 1490]) zvTon(H, f * zvR(0.95, 1.05), 0, 0, 0.32, 0.026, 'triangle');
+      zvTon(H, 150, 0, 0, 0.6, 0.03, 'sine', 80);
+      zvSum(H, 0, 0, 0.35, 0.014, 'bandpass', 2100, 0.9);
+    },
+  ],
+  strepy: [
+    0.9,
+    0.36,
+    4,
+    'svet',
+    30,
+    H => {
+      zvSum(H, 0, 0.01, 0.5, 0.04, 'bandpass', 1500, 0.7);
+      for (let i = 0; i < 7; i++) zvTon(H, zvR(900, 2700), i * zvR(0.02, 0.055), 0, 0.24, 0.022, 'triangle');
+    },
+  ],
+  bzuk: [0.5, 0.2, 5, 'ui', 0, H => [0, 0.16].forEach(a => zvTon(H, 150, a, 0.09, 0.42, 0.02, 'square', 0, 0.006))],
+  strih: [0.7, 0.2, 1, 'svet', 26, H => (zvSum(H, 0, 0.12, 0.3, 0.03, 'highpass', 3600, 0.6, 0, 0.04), zvTon(H, 110, 0.13, 0, 0.6, 0.03, 'sine', 66))],
+  pneu: [
+    1,
+    0.32,
+    4,
+    'svet',
+    30,
+    H => {
+      zvSum(H, 0, 0.26, 0.34, 0.05, 'highpass', 2600, 0.6, 5200, 0.02);
+      zvTon(H, 96, 0.24, 0.01, 0.8, 0.05, 'sine', 46);
+      zvSum(H, 0.25, 0, 0.3, 0.02, 'lowpass', 800);
+    },
+  ],
+  klik: [0.2, 0.22, 3, 'ui', 0, H => (zvTon(H, 720, 0, 0, 0.4, 0.014, 'triangle'), zvSum(H, 0, 0, 0.25, 0.006, 'bandpass', 2400, 1))],
+  hydr: [1.6, 0.2, 3, 'svet', 30, H => (zvTon(H, 210, 0, 1.1, 0.24, 0.06, 'sawtooth', 330, 0.1), zvSum(H, 0, 1.1, 0.1, 0.06, 'bandpass', 900, 1.6, 0, 0.1))],
+  pip: [0.4, 0.09, 1, 'svet', 30, H => zvTon(H, 1250, 0, 0.17, 0.5, 0.02, 'square', 0, 0.01)],
   tut: [
     0.9,
     0.16,
@@ -853,7 +898,7 @@ function zvukKrok() {
     zvUdalosti(z, h, t, stop);
     if (dt < 0.012) return;
     z.t = t;
-    zvCil(z.venku.gain, h.au ? 0.5 : 1, 0.15);
+    zvCil(z.venku.gain, dum?.hala ? 0.06 : h.au ? 0.5 : 1, 0.15);
     zvCil(z.venF.frequency, h.au ? 1900 : 16000, 0.15);
     if (h.au && !stop) zvMotor(z, h, t, dt);
     zvAuta(z, t, stop ? 0 : dt);
@@ -1117,7 +1162,11 @@ function zvOkoli(z, h, t, stop) {
     por = 0.75 + 0.25 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 1) + 0.12 * Math.sin(t * 1.1),
     // zem jen vánek, ve výšce a v rychlosti sílí
     vi = 0.05 + (h.let ? Math.min(0.2, nad * 0.0016) + Math.min(0.26, let_v * 0.008) : 0);
-  zvCil(z.vitr.g, vi * por * (h.au ? 0.3 : 1), 0.4);
+  zvCil(z.vitr.g, dum?.hala ? 0 : vi * por * (h.au ? 0.3 : 1), 0.4);
+  // strojovna: hluboký hukot a ventilátory
+  const ha = dum?.hala && !stop ? dum.hluk || 0 : 0;
+  zvCil(z.halaS.g, ha * 0.3 * (0.9 + 0.1 * Math.sin(t * 2.3)), 0.3);
+  zvCil(z.halaV.g, ha * 0.05, 0.3);
   zvCil(z.vitr.f, 260 + por * 160 + let_v * 14, 0.4);
   zvCil(z.svist.g, h.let ? Math.min(0.11, (let_v / 45) ** 1.5 * 0.11) : 0, 0.3);
   zvCil(z.svist.f, 700 + let_v * 22, 0.3);
@@ -1148,7 +1197,7 @@ function zvOkoli(z, h, t, stop) {
   if (z.hosp) {
     // hospoda žije od desíti do jedenácti, večer nejvíc; u stolu ji slyšíš i v nabídce
     const k = zvKde(...HOSP, 65),
-      uv = dum || (h.nab && k.d < 8),
+      uv = (dum && !dum.hala) || (h.nab && k.d < 8),
       ot = hod >= 10 && hod < 23 ? (hod > 17 ? 1 : 0.6) : uv ? 0.35 : 0;
     z.hv = ot * (uv ? 1.1 : stop ? 0 : k.v ** 0.8 * (h.au ? 0.4 : 1));
     zvCil(z.hosp.g, z.hv * 0.2, stop && !uv ? 0.05 : 0.3);
