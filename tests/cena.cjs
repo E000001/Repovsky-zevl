@@ -1,7 +1,7 @@
 // node tests/cena.cjs [0,1,2,3] [naves,most,let,prehled]  Cena snímku: čas procesoru (nezávislý na zátěži stroje), trojúhelníky, volání. WEB=… změří jiné sestavení, SN=přípona uloží snímky.
 (async()=>{const S=require('./_stranka.cjs'),cpu=require('./_cpu.cjs'),Q=(process.argv[2]||'0').split(','),V=(process.argv[3]||'naves,most').split(',');const{p,konec}=await S();
 await p.evaluate(()=>{window.requestAnimationFrame=f=>{window.F_=f;return 0};window.T_=performance.now();window.fr=n=>{for(let i=0;i<n;i++)F_(T_+=50)}});await p.waitForTimeout(800);
-const bod={naves:[118,14,.4],most:[117.5,-88,Math.PI/2-.1],let:[130,40,1.7],zapad:[-200,-40,2]};
+const bod={naves:[118,14,.4],most:[117.5,-88,Math.PI/2-.1],let:[130,40,1.7],zapad:[-200,-40,2],ulice:[69,-402,-.6],zahrady:[309,-228,1.4]};
 for(const q of Q){await p.evaluate(q=>sim.kvNastav(+q),q);for(const v of V){
 await p.evaluate(([v,b])=>{if(v=='prehled'){if(sim.hra)sim.hraKonec();return fr(3)}if(!sim.hra)sim.hraStart();document.getElementById('pan').hidden=true;const h=sim.hra;if(h.let)h.let=null,document.body.classList.remove('leti');Object.assign(h,{px:b[0],pz:b[1],pr:b[2],cr:b[2],cp:0});fr(1);if(v=='let'){dispatchEvent(new KeyboardEvent('keydown',{code:'KeyL'}));h.let.y+=50;h.let.cil=0}fr(3)},[v,bod[v]]);
 await p.waitForTimeout(1500);const N=5;await p.evaluate(()=>fr(3));const mer=n=>p.evaluate(n=>{const R=sim.ren,g=R.getContext(),x=new Uint8Array(4);R.info.autoReset=false;R.info.reset();for(let i=0;i<n;i++){fr(1);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,x)}R.info.autoReset=true;return[R.info.render.triangles/n/1000|0,R.info.render.calls/n|0]},n);

@@ -14,6 +14,8 @@ Stáří domů: RÚIAN, ČÚZK (`STARI` v `src/domy.js`).
 
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.
 
+Průčelí a ploty ostatních domů (`src/detaily.js`) a domy čp. 120, 126, 66 a 252 (`src/domy4.js`) jsou podle pohledů z ulice v Mapy.com. Snímky byly jen předloha, neukládají se ani nezobrazují.
+
 Řadovky čp. 239–245, domy čp. 176, 180, 183 a křižovatka u severní zastávky (`src/radovky.js`): půdorysy RÚIAN, poloha z ortofota ČÚZK, vzhled podle pohledu z ulice v Mapy.com. Snímky se neukládají ani nezobrazují.
 
 Postavy vycházejí z MakeHuman. Co je o licenci ověřené:

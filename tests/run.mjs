@@ -6,6 +6,7 @@ const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync
 const T={
  multi:[/vidi se true/,/stani posila \d+ true/,/chuze true/,/\/s true poloha/,/gesto true/,/zprava true/,/zprava bez prava true/,/auto true/,/prenest true true/,/teleport true/,/let true/,/pauza true true/,/hospoda true true/,/vypadek true true zpet true true/,/zlomyslni true \[204,true,true,12,true,0\]/,/seznam true/,/skryt true/,/esc zavre true/,/uklid true/,/odchod true/,/odpojeno true/,/hra bezi dal true/,/bez claude true .*zadej kód party/,/null true .*zadej kód party/,/mlci true/,/odmitne true/],
  multi_mobil:[390,360,844,667].flatMap(w=>[new RegExp(w+' ukol prekryv zadny'),new RegExp(w+' chuze prekryv zadny'),new RegExp(w+' seznam true'),new RegExp(w+' poslano true')]),
+ detaily:[/značky na stěně true/,/ve vozovce 0 /,/ve vzduchu 0 /,/mimo stěnu 0 /,/před vchodem 0 /,/okna přes sebe 0 /,/domy s pohledem true .* ploty true/,/popis chybějících true/,/čtyři domy true/],
  stavby:[/ve zdech 0 true/,/čekárna průchozí true/,/zadní stěna drží true/,/stáří domů true/,/volání .* true/],
  avatar:[/zlomyslná data true/,/výchozí postava true/,/hra stojí true/,/jméno nehýbe hrou true/,/klávesnice true/,/tažení otáčí true/,/Esc zahodí true/,/vymění postavu true/,/auto, let, Radnice true/,/paměť drží true/,/po načtení zůstane true/,/nechá postavu true/,/vadný zápis true/,/z nabídky true/,/náhodně true/,/^okno true/m,/zrušit true/],
  bourani:[/ťuknutí nic true/,/čelo true druhé auto bok true vlastní materiál true/,/víc true nejvíc 0,5 m true/,/R opraví true/],
