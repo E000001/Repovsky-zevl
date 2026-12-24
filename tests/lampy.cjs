@@ -32,4 +32,16 @@ require('./pomoc.cjs')(async p => {
     }
     return o.join('\n');
   }));
+  // tatáž deska pod lampou je stejně osvětlená, ať má materiál Lambert (záplaty, čáry), nebo Standard
+  console.log(await p.evaluate(() => {
+    const T = sim.THREE || THREE, R = sim.ren, S = new T.Scene(), c = new T.PerspectiveCamera(50, 1, 0.1, 100), g = new T.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), t = new T.WebGLRenderTarget(4, 4), b = new Uint8Array(4);
+    sim.stav(true); sim.cas(22.3); sim.snimek(performance.now());
+    let q = [0, 0, 0];
+    for (let x = 95; x < 142; x++) for (let z = 0; z < 40; z++) { const v = sim.lampyApi.v(x, z); if (v > q[0]) q = [v, x, z]; }
+    const y = sim.vyska(q[1], q[2]) + 0.05;
+    c.position.set(q[1] + 3, y + 6, q[2] + 3); c.lookAt(q[1], y, q[2]); c.updateMatrixWorld();
+    const jas = M => { const m = new T.Mesh(g, new M({ color: 0x808080 })); m.position.set(q[1], y, q[2]); S.add(m); R.setRenderTarget(t); R.render(S, c); R.readRenderTargetPixels(t, 2, 2, 1, 1, b); R.setRenderTarget(null); S.remove(m); return b[0]; },
+      l = jas(T.MeshLambertMaterial), s = jas(T.MeshStandardMaterial);
+    return 'Lambert pod lampou svítí ' + (l > 20 && Math.abs(l - s) < 12) + ' ' + l + ' ' + s;
+  }));
 });

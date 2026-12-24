@@ -13,7 +13,7 @@ const T={
  zpet:[/okno zavřeno true/,/z okna pauza true/,/z pauzy hra true/,/tlačítko true/,/postava true/,/stránka zůstala true/],
  prekazky:[/^stromy ve vozovce 0$/m,/^stromy v domě 0$/m,/^stromy v sobě 0$/m,/^keře ve vozovce 0$/m,/^keře v domě 0$/m,/^popelnice ve vozovce nebo ve zdi 0$/m,/^popelnice v plotu 0$/m,/^sloupy ve vozovce nebo ve zdi 0$/m,/^sloupy ve stromu nebo v popelnici 0$/m,/^sloupy v sobě 0$/m,/^auta v pruhu 0$/m,/^auta v něčem 0$/m,/^nakreslené ve vozovce 0$/m,/^ve vzduchu 0$/m,/^sloup se dá projít 0$/m,/^dveře hal zastavěné 0$/m,/^ulicí neprojde člověk 0$/m,/^ulicí neprojede auto 0$/m,/věcí dost true/,/auto na lávku 0/,/mimo mapu 0 z [5-9]\d/],
  stahovani:[/obraz za .* MB true,/,/start za .* MB true/,/až po startu true každý soubor jednou true/,/ukazatel sedí true/,/bez odložených hra běží true/],
- lampy:[/svítí podle hodiny true/, /Dnes náves osvětlená true/, /Návrh náves osvětlená true/, /ve vozovce 0 /,/sloupy s dráty ve vozovce 0/,/návrh ve vozovce 0/,/lamp dost true/],
+ lampy:[/Lambert pod lampou svítí true/,/svítí podle hodiny true/, /Dnes náves osvětlená true/, /Návrh náves osvětlená true/, /ve vozovce 0 /,/sloupy s dráty ve vozovce 0/,/návrh ve vozovce 0/,/lamp dost true/],
  skok:[/(pomalu true[^]*){2}/,/(rychle true[^]*){2}/,/hrb true/,/návrat true/],
  dite:[/editor true/,/vzrůst true/,/odloží true/,/nic pro dospělé true/,/Radnice true/,/sedí true/,/cizí data true/],
  obrazovka:[/výzva na výšku true/,/zapne a otočí true/,/výzva zmizí true/,/klávesa ukončí true/,/nevnucuje true/,/na výšku jde hrát true/],

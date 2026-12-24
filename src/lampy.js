@@ -13,8 +13,9 @@ const LM = 2, // metrů na bod mapy
     Object.assign(THREE.ShaderLib[k].uniforms, { lmp: { value: lmp }, lmv: { value: lmv }, lmT: { value: lmT } });
   C.lights_pars_begin += '\nuniform vec4 lmp;uniform vec2 lmv;uniform sampler2D lmT;\n';
   // r síla, g výška země, ba vodorovný směr k lampě; strana odvrácená od lampy dostane jen odraz od země
+  // poloha kamery je z viewMatrix: cameraPosition three.js materiálům Lambert neposílá
   C.lights_fragment_end += `
-if(lmp.x>.01){vec3 lW=cameraPosition-vViewPosition*mat3(viewMatrix);vec4 lM=texture2D(lmT,lW.xz*lmp.yz+.5);
+if(lmp.x>.01){vec3 lW=-(viewMatrix[3].xyz+vViewPosition)*mat3(viewMatrix);vec4 lM=texture2D(lmT,lW.xz*lmp.yz+.5);
 if(lM.r>.006){float lH=lW.y-lM.g*lmv.y-lmv.x;vec2 lD=(lM.ba*255.-128.)/127.;vec3 lN=geometry.normal*mat3(viewMatrix);
 float lI=lM.r*lM.r*lmp.x*(1.-smoothstep(4.8,8.5,lH))*smoothstep(-4.,-1.5,lH)*(.22+.78*max(0.,dot(lN,vec3(lD.x,sqrt(max(0.,1.-dot(lD,lD))),lD.y))));
 reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.,.66,.34)*lI;}}
