@@ -969,7 +969,7 @@ function zvukKrok() {
     zvUdalosti(z, h, t, stop);
     if (dt < 0.012) return;
     z.t = t;
-    zvCil(z.venku.gain, dum?.hala ? 0.06 : h.au ? 0.5 : 1, 0.15);
+    zvCil(z.venku.gain, dum?.hala ? 0.06 : dum ? 0.25 : h.au ? 0.5 : 1, 0.15);
     zvOzvena(z, t);
     zvCil(z.venF.frequency, h.au ? 1900 : 16000, 0.15);
     if (h.au && !stop) zvMotor(z, h, t, dt);
@@ -984,7 +984,7 @@ function zvukKrok() {
   }
 }
 // ozvěna v halách a na Radnici: odezva místnosti je šum, který doznívá a postupně tmavne; venku a na velmi nízké neběží
-const ZV_OZV = { cihelna: [1.7, 0.34], kola: [1.3, 0.28], regaly: [2, 0.34], rad: [0.45, 0.2] };
+const ZV_OZV = { cihelna: [1.7, 0.34], kola: [1.3, 0.28], regaly: [2, 0.34], rad: [0.6, 0.24] };
 function zvOdezva(c, T) {
   const s = c.sampleRate,
     n = Math.round(s * T),
