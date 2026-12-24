@@ -71,7 +71,9 @@ function mistnostWS() {
     naSpojeni = new Set(),
     enc = new TextEncoder(),
     dec = new TextDecoder(),
-    moje = {};
+    moje = {},
+    // tajná značka karty: server podle ní po výpadku zavře staré spojení, ostatním se neposílá
+    znacka = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join('');
   let w,
     ja = '',
     je = false,
@@ -149,7 +151,7 @@ function mistnostWS() {
   }
   function spoj() {
     slysel = Date.now();
-    const s = (w = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws', ['repov', kod]));
+    const s = (w = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws', ['repov', kod, znacka]));
     s.binaryType = 'arraybuffer';
     s.onmessage = e => {
       if (s !== w) return;

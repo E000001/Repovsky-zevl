@@ -14,6 +14,10 @@ function panel(on, t) {
       : hra?.posl && t
         ? `<button data-u="${hra.posl[1]}" class="zn"><b>${hra.posl[0] ? 'Ještě jednou' : 'Zkusit znovu'}</b></button>`
         : '') +
+    // po úkolu daleko od obce se dá vrátit i s autem
+    (hra && !hra.mise && k2(hra.au ? hra.x : hra.px, hra.au ? hra.z : hra.pz, 118, 14) > 250
+      ? '<button data-u="n"><b>Zpátky na náves</b><span>I s autem.</span></button>'
+      : '') +
     '<button data-u="v"><b>Volně po obci</b><span>Bez úkolu, kam chceš.</span></button>' +
     ukolySeznam() +
     (hra
@@ -42,6 +46,7 @@ function hraHud(dt = 0, X = 0, Z = 0) {
   }
   if (!p && h.akt?.rada) p = typeof h.akt.rada == 'function' ? h.akt.rada() : h.akt.rada;
   if (!p && m?.z?.rada) p = m.z.rada() || '';
+  if (!p && m) p = radaUkolu(X, Z);
   if (!p && !h.au && !h.akt && !h.let) {
     const q = h.prom > 0.05 ? null : nejblizsi(),
       b = bodBlizko();
@@ -49,7 +54,8 @@ function hraHud(dt = 0, X = 0, Z = 0) {
     else if (q) p = (mysl() ? 'E' : 'Akce') + ': nastoupit';
   }
   if (!p && h.au && !m && h.kam && h.kam[1] > -500 && k2(X, Z, ...h.kam) < 28)
-    p = 'Zaparkuj, vystup (' + (mysl() ? 'E' : 'Vystup') + ') a vejdi do kruhu';
+    p = 'Zaparkuj, vystup' + (mysl() ? ' (E)' : '') + ' a vejdi do kruhu';
+  if (!p && dum && !dum.hra && !h.akt) p = mysl() ? 'Ven se jde dveřmi nebo klávesou R' : 'Klepni sem a jsi venku';
   txt('hzpr', p);
   $('hzpr').hidden = !p;
   const z = m && h.nav ? h.nav.d[uzelR(X, Z)] : 0;

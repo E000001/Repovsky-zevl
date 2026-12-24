@@ -43,6 +43,8 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 
 ## Hup na mostě
 - `MOHUP` v `most.js` zvedá most i lávku o metr (ve skutečnosti je rovný). `skokKrok` v `jizda.js` auto odlepí jen na mostě, když vozovka klesá rychleji než volný pád; let je `hra.sk`, ve vzduchu se neřídí. Test: `node tests/run.mjs skok`.
+- Úkol „Skok přes Klenici“ je celý v `src/skok.js` (číslo 20, mimo řadu). Po dobu úkolu drží `uzavirka()` provoz mimo úsek silnice; R vrací na start (`ZAK[i].navrat`). Rekord `postup.rek.skok` v metrech platí i pro volný skok. Test: `node tests/run.mjs ukol_skok`.
+- Nový úkol v samostatném modulu: `UKOLY[číslo]`, `ODEMK[číslo]`, `SEZNAM.push(číslo)`, `ZAK[číslo]` s `od: [x, z]` (začátek) a `auto: 1`, když se začíná v autě; `rek()` vrátí text rekordu do okna.
 
 ## Hlas (`src/hlas.js`)
 - Mikrofon se zapíná jen kliknutím, mluví se držením Q nebo tlačítka, případně volně s bránou. V tichu a bez hráče v doslechu se neposílá nic.
@@ -50,9 +52,14 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Hlasy mají vlastní větev `zvuk.hlasy` mimo `out`, proto je pauza ani ztráta fokusu neztiší; skrytá karta a „Ticho“ ano. Slyšet je do 40 m a jen 6 nejbližších.
 - `sim.hlasApi` je rozhraní pro testy (`posli` se dá podvrhnout). `node tests/run.mjs hlas hlas_mobil hlas_sit`; `hlas` měří i zpoždění, útlum a objem dat.
 ## Svět, úkoly a postup
-- `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10, úkoly 11 až 13 jsou v halách.
+- `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `rezim.js` kdo kde je během dne: svítící okna podle hodiny, směny v halách, větší děti ráno na zastávce, dopoledne ve škole a večer domů (nikoho nepřidává, jen přesouvá a skrývá; test `rezim`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10, úkoly 11 až 13 jsou v halách, 20 je skok (`skok.js`).
 - Nová zakázka: řádek v `UKOLY`, body pro odemčení v `ODEMK` a obsluha v `ZAK` (`start`, `krok`, `stav`, `smer`, `rada`, `konec`). Rekord zapisuje `zapisRekord(jmeno, hodnota)`.
+- `rada.js`: věta „co teď dělat“ ke každému úkolu (`RADA_U[číslo]`), ukáže se 14 s na začátku části a znovu po 20 s bez přiblížení. Zakázka ji přebije vlastní `rada()`. Konec úkolu musí říct, proč to nevyšlo. Text „Klepni sem“ v ukazateli dělá na telefonu totéž co R.
+- Každé okno má viditelné tlačítko zpět, i pohled shora (`#zhry`). Hlídá to `node tests/run.mjs novacek zpet`.
 - Test zakázky stojí na `tests/pomoc.cjs` (`jdi`, `jed`, `st`, `odemkni`); očekávání patří do `tests/run.mjs`.
+## Návrat po výpadku a plná parta
+- Stránka má při každém načtení náhodnou značku karty (`znacka` v `ws.js`, jde jako třetí podprotokol, ostatním se neposílá). Server podle ní při návratu zavře staré spojení (4009), takže nikdo nestojí v obci dvakrát a vejde se i do plné party. `uklid()` ve `worker.js` hlídá mrtvá spojení i za provozu.
+- Jména ostatních se na obrazovce srovnají nad sebe (`hraciJmenaKrok`), na nízkém displeji jsou větší. Deset hráčů, data, jména a výpadek hlídá `node tests/run.mjs multi10`.
 ## Výrobní haly zevnitř (`src/haly.js`, `src/cihelna.js`, `src/kola.js`, `src/regaly.js`)
 - Hala je místnost v `dum` jako Radnice, jen má `dum.hala`; funkce `rd*` v `radnice.js` ji hned na začátku předají `ha*`. Scéna se staví až při prvním vstupu (`HALY[id].postav`), venku stojí jen dveře (`haDvereVen`).
 - Nová hala: záznam v `HALY` (dveře `dv`, zakázka `zak`, stanoviště `zast` pro popisy a dětskou exkurzi), stavba přes `haStavba` (sloučené sítě, ztmavení u země, stíny do podlahy) a `haPlast` (podlaha, stěny, vazníky, světlíky). Překážky `pr` jsou `[x0, z0, x1, z1, výška]`, drží chodce i kameru.
@@ -60,6 +67,9 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Přilbu a vestu dělá postava sama: doplněk hlavy 5 v `avNaHlavu` a barva `'vesta#rrggbb'` v `oblec`.
 - Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 181, je odhad.
 ## Vlastní postava (`src/avatar.js`)
+
+- Dětské oblečení je v `deti.js`: sedm střihů (`o` ve vzhledu, jen typy 10 a 11) vznikne rozříznutím sítě těla, bez dalších dat a bez kreslení navíc. `detOblec(postava(...), o)` převlékne i děti v obci. Látky 11 až 14 v materiálu postavy: holá kůže, proužky, vršek bez textury, druhá barva rukávů.
+- Došlápnutá noha drží na místě: `nohaDrz()` v `postoj.js` si pamatuje otisk ve světě a po zastavení nebo otočce srovná nohy úkrokem. Dostává ho hráč a ostatní hráči (`nohyN`), dav jde stálou rychlostí a nepotřebuje ho. Prokluz měří `node tests/run.mjs nohy`.
 - `avatarMuj()` uložený vzhled (obyčejný JSON do 300 B), `avatarOver(o)` z čehokoli udělá platný a nikdy nevyhodí chybu, `avatarPostava(a)` skupina jako `postava()`, `avatarUvolni(g)` ji uklidí. Data odjinud pouštěj vždy přes `avatarOver`.
 - `pan` se za běhu vymění (`avatarPan`), proto si odkaz na něj nikde neschovávej. Kdo chce vědět o změně, přidá funkci do `avatarZmena`.
 - Čepice, brýle, vousy a batoh jsou vrcholy navíc ve stejné síti s vahami kloubů hlavy nebo trupu, takže nepřidávají volání. Tvar se změří paprsky na síti daného typu. Materiály 8 a 9 v shaderu berou barvu z uv, záporná pátá barva obarví boty.

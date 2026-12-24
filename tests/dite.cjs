@@ -37,6 +37,16 @@ require('./pomoc.cjs')(async (p, sn) => {
     o.push(V.join() == 'Dneska je krásně, co?');
     return o.every(Boolean) || o.join();
   })));
+  // střihy: každý má platnou síť, žádné kreslení navíc, dospělý je nedostane
+  console.log('oblečení ' + (await e(() => {
+    const o = [];
+    for (const t of [10, 11]) for (let k = 0; k < 7; k++) {
+      const g = sim.avatarPostava({ t, o: k }), G = g.children[0].geometry, n = G.attributes.position.count, I = G.index.array;
+      o.push(g.children.length == 1 && g.avatar.o == (t == 10 && k == 4 ? 0 : k) && I.every(i => i < n) && G.attributes.position.array.every(Number.isFinite) && I.length / 3 < 6000);
+      sim.avatarUvolni(g);
+    }
+    return o.every(Boolean) && sim.avatarOver({ t: 4, o: 3 }).o === 0 && sim.avatarOver({ t: 11, o: 9 }).o === 0;
+  })));
   await e(() => { const h = sim.hra; h.co = 0; h.cr = h.pr; st(0.5) });
   await sn('dite_venku');
   console.log('Radnice ' + (await e(() => { sim.rdVstup(); st(1); const t = $_('pan').hidden; return !!sim.dum && t && !sim.hra.pul })));

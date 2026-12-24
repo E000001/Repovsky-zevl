@@ -163,6 +163,7 @@ function navrat() {
   if (!h || h.akt) return;
   if (dum?.hra) return (haZrus(), zprava('Směna zrušena'));
   if (dum) return rdVen();
+  if (h.mise?.z?.navrat) return h.mise.z.navrat();
   if (h.au) {
     {
       const n = uzel(h.x, h.z);
@@ -171,9 +172,11 @@ function navrat() {
     zprava(h.au.rozbite ? 'Zpátky na silnici, auto je vyklepané' : 'Zpátky na silnici');
     opravAuto(h.au);
   } else {
-    naSilnici(moje, uzel(h.px, h.pz));
+    // z parkoviště na drift by nejbližší silnice byla daleko
+    if (h.mise?.i == 4) autoNaDrift();
+    else naSilnici(moje, uzel(h.px, h.pz));
     opravAuto(moje);
-    zprava('Tvoje auto stojí na silnici');
+    zprava(h.mise?.i == 4 ? 'Tvoje auto stojí na parkovišti' : 'Tvoje auto stojí na silnici');
   }
 }
 
@@ -300,6 +303,8 @@ function jizdaKrok(dt) {
     h.r0 = h.r;
     h.r += (h.w || 0) * dt;
     h.ax = h.bok = h.smy = 0;
+    // kola se nemají čeho chytit, motor se vytočí
+    h.ot += ((u.g ? 1 : 0.35) - h.ot) * (1 - Math.exp(-dt * 5));
   } else fyzKrok(h, u, dt, P, T, skl);
   let I = 0;
   if (volne(h.x, h.z, h.r0)) {
@@ -481,28 +486,41 @@ function skokKrok(h, dt, L) {
     if (d > 3) return (h.sk = h.gz = null);
     const v = (G - s.g) / dt;
     s.d += d;
+    s.t += dt;
     s.v -= TIHA * dt;
     s.y += s.v * dt;
     [s.x, s.z, s.g] = [h.x, h.z, G];
     if (s.y > G) return;
     h.sk = h.gz = null;
-    dopadAuta(h, Math.max(0, v - s.v), s.d);
+    dopadAuta(h, Math.max(0, v - s.v), s.d, s.t);
     return;
   }
   const o = h.gz,
     v = o ? (G - o.g) / dt : 0;
   if (o?.v > 0.5 && h.z > MOHUP[0] + 1.5 && h.z < MOHUP[1] - 1.5 && Math.abs(h.v) > 12 && v < o.v - TIHA * dt)
-    h.sk = { y: o.g + (o.v - TIHA * dt) * dt, v: o.v - TIHA * dt, g: G, d: 0, x: h.x, z: h.z };
+    h.sk = { y: o.g + (o.v - TIHA * dt) * dt, v: o.v - TIHA * dt, g: G, d: 0, t: 0, x: h.x, z: h.z };
   // první krok na mostě ještě nezná svislou rychlost
   h.gz = { g: G, v: o ? v : 0 };
 }
-function dopadAuta(h, s, d) {
+// s je rychlost dopadu proti vozovce, d délka a t doba letu: nárazníky a kamera se zhoupnou, od kol se zapráší
+function dopadAuta(h, s, d, t) {
   h.apv = (h.apv || 0) - Math.min(0.9, s * 0.16);
-  h.tres = Math.max(h.tres || 0, Math.min(0.35, s * 0.05));
-  zv('dopad', 3 + s);
+  h.tres = Math.max(h.tres || 0, Math.min(0.3, s * 0.045));
+  h.kdv = -Math.min(2.6, s * 0.5);
+  h.dos = Math.min(0.3, s * 0.06);
+  zv('dopadAuta', s);
   if (!prach) prachInit();
-  for (let i = 0; i < 6; i++) prasi(h.x, h.z, h.vx * 0.3, h.vz * 0.3, PRACH_S, 0.6);
-  if (d > 3 && !h.mise) zprava('Skok ' + Math.round(d) + ' m!', 2.5);
+  const [c, n] = vpred(h.r),
+    a = h.au.userData.l * 0.3,
+    k = Math.min(1, 0.35 + s * 0.1);
+  for (let i = 0; i < 12; i++) {
+    const e = i & 1 ? 0.85 : -0.85,
+      f = i & 2 ? a : -a;
+    // do stran od kol
+    prasi(h.x + c * f + n * e, h.z + n * f - c * e, h.vx * 0.25 + n * e * 2.4, h.vz * 0.25 - c * e * 2.4, PRACH_S, 0.8 * k);
+  }
+  if (h.mise?.z?.dopad) h.mise.z.dopad(d, t);
+  else if (d > 3 && !h.mise) skokVolny(d, t);
 }
 // karoserie na pérování: kola sledují terén, nástavba se kolébá podle přetížení
 function karoserie(dt) {

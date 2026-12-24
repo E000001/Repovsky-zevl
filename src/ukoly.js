@@ -86,18 +86,21 @@ function ukol(i) {
     4,
   );
   if (i == 4) {
-    const x = 205,
-      z = -545,
-      r = 1.4;
     h.mise.bo = 0;
     h.mise.ko = 0;
     h.zona = 'drift';
-    moje.position.set(x, vyska(x, z) + 0.05, z);
+    const [x, z, r] = autoNaDrift();
     Object.assign(h, { x, z, r, cr: r, vx: 0, vz: 0, st: 0 });
     h.nav = h.cil = null;
   }
 }
 
+function autoNaDrift() {
+  const [x, z, r] = [205, -545, 1.4];
+  moje.position.set(x, vyska(x, z) + 0.05, z);
+  moje.rotation.set(0, r, 0);
+  return [x, z, r];
+}
 function dalsi() {
   const h = hra,
     m = h.mise,
@@ -176,12 +179,21 @@ function ukolKrok(dt, X, Z) {
     } else m.vn = 0;
     if (m.t > m.cas) {
       m.bo = Math.round(m.bo);
+      // kdo parkovištěm jen projel, tomu do cesty žádné okno nevyskočí
+      if (m.zde && m.bo < 100 && ven) {
+        h.mise = h.cil = h.nav = null;
+        return zprava('Drift skončil bez hvězdy, na tu je potřeba 500 bodů', 3);
+      }
       const r = uloz('drift');
       if (m.bo > r) uloz('drift', m.bo);
       m.vyd = Math.min(400, Math.round(m.bo / 250) * 10);
       konecUkolu(
-        true,
-        'Drift za ' + m.bo.toLocaleString('cs') + ' bodů' + (m.bo > r ? ', rekord.' : '. Rekord ' + r.toLocaleString('cs') + '.'),
+        m.bo >= 500,
+        'Drift za ' +
+          m.bo.toLocaleString('cs') +
+          ' bodů' +
+          (m.bo >= 500 ? '' : ', na hvězdu jich je potřeba 500. Rozjeď se, zatoč a podrž ruční brzdu') +
+          (m.bo > r ? ', rekord.' : r ? '. Rekord ' + r.toLocaleString('cs') + '.' : '.'),
       );
     }
     return;
@@ -196,8 +208,17 @@ function ukolKrok(dt, X, Z) {
   maj.position.set(x, vyska(x, z) - 0.5, z);
   const d = Math.hypot(X - x, Z - z),
     stat = m.i < 2;
-  if (m.i == 2 && vlakZ) return konecUkolu(false, 'Výstraha běží. Stůj a počkej, vlak má přednost.');
-  if (m.cas && m.t > m.cas) return konecUkolu(false, 'Čas vypršel.');
+  if (m.i == 2 && vlakZ)
+    return konecUkolu(false, 'Výstraha už běží a vlak má přednost. Příště jeď svižněji, šipky vedou nejkratší cestou.');
+  if (m.cas && m.t > m.cas)
+    return konecUkolu(
+      false,
+      [
+        'Čas vypršel, doručeno ' + m.f + ' z 5. V kruhu stačí na chvilku zastavit.',
+        'Čas vypršel, zápas začal bez nich. Zkus to svižněji.',
+        'Čas vypršel, vlak byl rychlejší. Příště jeď od začátku naplno.',
+      ][m.i],
+    );
   if (d < (stat ? 6.5 : 10)) {
     if (stat && Math.abs(h.v) > 3) {
       if (h.zt <= 0) zprava('Zastav v kruhu', 0.5);

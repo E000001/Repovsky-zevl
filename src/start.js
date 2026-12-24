@@ -74,6 +74,7 @@ async function start() {
   teren(tex);
   await dech(0);
   domy(tex);
+  oknaInit();
   await dech(0);
   okoli();
   stromy();
@@ -90,7 +91,9 @@ async function start() {
   ploty();
   plotZModelu(naves());
   plotZModelu(park());
-  plotZModelu(stavby());
+  const stavby_ = stavby();
+  oknaStaveb(stavby_);
+  plotZModelu(stavby_);
   await dech(94);
   silnice();
   ovladani();
@@ -215,6 +218,7 @@ async function start() {
     kos,
     kouleKrok,
     poza,
+    oknaPodil,
     krokFaze,
     kloubyT: t => postH[t].k,
     set poT(v) {

@@ -216,6 +216,7 @@ function pesKrok(dt) {
   h.pb = (h.pb || 0) + (be - (h.pb || 0)) * Math.min(1, dt * 7);
   h.faze += dt * krokFaze(v, h.pa, h.pb, pan.m);
   h.dech = (h.dech || 0) + dt;
+  nohy.dt = dt;
   pesPostav();
 }
 function pesPosun(k) {
@@ -272,12 +273,30 @@ function prelezKrok(dt) {
     zv('dopad', 2.5);
   }
 }
+// poloha těla pro došlápnuté nohy v měřítku postavy; po přenesení jinam (skok, vstup do domu) se otisky zapomenou
+const nohy = { n: [], dt: 1 / 60, x: 0, z: 0, r: 0 };
+function nohyN(N, x, z, r, m, skok) {
+  x /= m;
+  z /= m;
+  if (skok || Math.hypot(x - N.x, z - N.z) > 1) N.n.length = 0;
+  N.x = x;
+  N.z = z;
+  N.r = r;
+  return N;
+}
 function pesPostav(ruce) {
   const h = hra,
     vz = h.vys > 0.08,
     y = h.v < 0.3 && !h.akt ? uhel(h.cr + h.co - h.pr) : 0;
   h.oth = (h.oth || 0) + ((Math.abs(y) < 2 ? clamp(y, -1, 1) : 0) - (h.oth || 0)) * 0.12;
-  pan.hyb(h.faze, ruce || (vz && !h.pel ? 5 : h.pa), hlava(h.pb, h.oth), Math.sin(h.dech * 1.7), h.ge);
+  pan.hyb(
+    h.faze,
+    ruce || (vz && !h.pel ? 5 : h.pa),
+    hlava(h.pb, h.oth),
+    Math.sin(h.dech * 1.7),
+    h.ge,
+    nohyN(nohy, h.px, h.pz, h.pr, pan.scale.x, h.vys > 0.02 || h.pel),
+  );
   pan.position.set(
     h.px,
     (dum ? dum.y : vyska(h.px, h.pz)) +

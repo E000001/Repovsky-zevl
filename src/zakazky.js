@@ -10,7 +10,9 @@ UKOLY.push(
 );
 const ODEMK = { 5: 0, 6: 2, 7: 4, 8: 6, 9: 8, 10: 11, 11: 0, 12: 2, 13: 4 },
   // v tomhle pořadí hra nabízí další krok
-  PRIBEH = [5, 0, 6, 11, 1, 7, 12, 8, 9, 13, 10, 3, 2, 4];
+  PRIBEH = [5, 0, 6, 11, 1, 7, 12, 8, 9, 13, 10, 3, 2, 4],
+  // pořadí v okně s úkoly; nový modul si své číslo přidá
+  SEZNAM = [5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1, 2, 3, 4];
 // focení porovnává dnešek s návrhem, bez návrhu nemá smysl
 const nabizi = i => NAVRH || i != 8;
 const dalsiCil = () => PRIBEH.find(i => nabizi(i) && !(postup.hv[i] > 0) && (ODEMK[i] || 0) <= povest()),
@@ -240,7 +242,7 @@ const ZAK = {
       const h = hra,
         m = h.mise;
       if (h.au && k2(h.x, h.z, ...h.cil) < (m.f < 0 ? 28 : 16))
-        return 'Zastav a vystup (' + (mysl() ? 'E' : 'Vystup') + '), předává se z ruky';
+        return 'Zastav a vystup' + (mysl() ? ' (E)' : '') + ', předává se z ruky';
       if (m.f < 0 && !h.au && k2(h.px, h.pz, ...h.cil) > 6) return 'Okénko je v růžovém kruhu u Radnice';
     },
     krok(dt, X, Z, m) {
@@ -254,7 +256,8 @@ const ZAK = {
             if (g > 3 && h.zt <= 0) zprava('Polévka šplouchá!', 0.8);
           }
         }
-        if (m.teplo <= 0) return konecUkolu(false, 'Obědy vystydly.');
+        if (m.teplo <= 0)
+          return konecUkolu(false, 'Obědy vystydly, předáno ' + m.f + ' ze 4. Jeď po šipkách rovnou k dalšímu kruhu.');
         const [x, z] = m.lid[m.f];
         stuj(m.f % 3, x, z, k2(X, Z, x, z) < 25);
         if (!h.au && k2(X, Z, x, z) < 2.2) {
@@ -649,7 +652,11 @@ const ZAK = {
         z = TAXI;
       if (m.t > m.cas) {
         const r = m.n ? zapisRekord('taxi', m.n) : '';
-        return hotovo(m, m.n > 4 ? 3 : m.n > 2 ? 2 : m.n ? 1 : 0, 'Směna skončila, jízdy: ' + m.n + '.' + r);
+        return hotovo(
+          m,
+          m.n > 4 ? 3 : m.n > 2 ? 2 : m.n ? 1 : 0,
+          'Směna skončila, jízdy: ' + m.n + '.' + (m.n ? r : ' Zákazník mává v růžovém kruhu, zastav těsně u něj.'),
+        );
       }
       const stoji_ = Math.abs(h.v) < 2.2 && h.au;
       if (!m.jede) {
@@ -789,7 +796,8 @@ const TAXI = {
     m.kde = L[(Math.random() * 3) | 0][1];
     const V = this.M.map((q, i) => [k2(q[1], q[2], this.M[m.kde][1], this.M[m.kde][2]), i]).filter(q => q[0] > 110 && q[0] < 420);
     m.kam = V[(Math.random() * V.length) | 0][1];
-    m.dr = m.n % 3;
+    // bez návrhu není co ukazovat, jezdí jen spěchající a dorty
+    m.dr = m.n % (NAVRH ? 3 : 2);
     m.k = m.n % 3;
     m.jede = 0;
     for (const q of ceka) q.visible = false;
@@ -868,25 +876,28 @@ function pesKresli(p, dt) {
 function zakStart(i) {
   const h = hra,
     z = ZAK[i],
-    [x, y] = {
-      5: [109, -25],
-      6: [112, 14],
-      7: [126, -122],
-      8: [112, 14],
-      9: [112, 14],
-      10: [100, 22],
-      11: [45, 545],
-      12: [150, -545],
-      13: [150, -480],
-    }[i],
+    [x, y] =
+      z.od ||
+      {
+        5: [109, -25],
+        6: [112, 14],
+        7: [126, -122],
+        8: [112, 14],
+        9: [112, 14],
+        10: [100, 22],
+        11: [45, 545],
+        12: [150, -545],
+        13: [150, -480],
+      }[i],
     X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
   rekvInit();
   rekvSkryj();
   // kdo je blízko, zůstane, kde je; jinak ho i s autem přesune na začátek
   if (h.au && h.au !== moje) vystup(true);
-  if (!dum && (k2(X, Z, x, y) > (i > 10 ? 160 : 60) || i == 9 || i == 5)) {
-    if (h.au || i == 9 || i == 5) {
+  const auto = z.auto || i == 9 || i == 5;
+  if (!dum && (k2(X, Z, x, y) > (i > 10 && i < 14 ? 160 : 60) || auto)) {
+    if (h.au || auto) {
       if (!h.au) nastup(moje);
       const n = uzel(x, y);
       naSilnici(moje, n);
@@ -962,9 +973,9 @@ function ukolySeznam() {
         zam = zamceno(i);
       return `<button data-u="${i}"${tr}${zam ? ' disabled style="opacity:.55"' : ''}><b>${pred}${UKOLY[i][0]}${n ? ' ' + hvezdicky(n) : ''}</b><span>${
         zam ? `Odemkne se při pověsti ${ODEMK[i]}, máš ${b}.` : UKOLY[i][1]
-      }${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}${i == 9 && postup.rek.taxi ? ' Rekord: ' + postup.rek.taxi + ' jízd.' : ''}</span></button>`;
+      }${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}${i == 9 && postup.rek.taxi ? ' Rekord: ' + postup.rek.taxi + ' jízd.' : ''}${ZAK[i]?.rek?.() || ''}</span></button>`;
     };
-  const P = [5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1, 2, 3, 4].filter(nabizi);
+  const P = SEZNAM.filter(nabizi);
   return (
     `<p class="nt">${postupRadek()}${NAVRH ? `. Razítka míst ${razitka()} z 9` : ''}.</p>` +
     (d !== undefined ? radek(d, ' class="zn dl"', hotovoUkolu() ? 'Další krok: ' : 'Začni tady: ') : '') +

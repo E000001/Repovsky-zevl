@@ -75,6 +75,7 @@ const AV_TYPY = [
     g: ['Žádné', 'Čiré', 'Sluneční'],
     u: ['Žádné', 'Knír', 'Bradka', 'Plnovous'],
     z: ['Bez batohu', 'S batohem'],
+    o: ['Triko', 'Proužky', 'Triko a kraťasy', 'Mikina s kapucí', 'Šaty', 'Proužky a kraťasy', 'Dvoubarevné'], // jen děti
   },
   AV_VYSKA = [0.92, 1.08],
   AV_DITE = 0.72, // model dítěte je velký jako dospělý
@@ -93,6 +94,7 @@ const AV_TYPY = [
     g: 0,
     u: 0,
     z: 0,
+    o: 0,
   },
   avatarZmena = [];
 // pohlaví a věk určuje typ těla, zvlášť se neukládají
@@ -133,6 +135,8 @@ function avatarOver(o) {
   cti('m', v => (Number.isFinite(v) ? Math.round(clamp(v, ...AV_VYSKA) * 100) / 100 : undefined));
   for (const k in AV_VOLBY) cti(k, v => (Number.isInteger(v) && v >= 0 && v < AV_VOLBY[k].length ? v : undefined));
   if (avDite(a.t)) a.u = 0;
+  else a.o = 0;
+  if (a.o == 4 && !avZena(a.t)) a.o = 0;
   return a;
 }
 let avM = null;
@@ -177,9 +181,9 @@ function avPaprsek(S, T, o, d) {
 }
 // rozbor těla: trojúhelníky pleti na hlavě, vlasů a trupu, poloha očí a střed lebky
 const avTela = {};
-function avTelo(typ, lod) {
-  return (avTela[typ * 2 + lod] ??= (() => {
-    const z = (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
+function avTelo(typ, lod, o = 0) {
+  return (avTela[24 * o + typ * 2 + lod] ??= (() => {
+    const z = o ? detStrih(typ, lod, o) : (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
       P = z.attributes.position.array,
       W = z.attributes.va.data.array,
       I = z.index.array,
@@ -193,7 +197,7 @@ function avTelo(typ, lod) {
             ? S.kuze
             : t == 4
               ? S.vlasy
-              : (t == 1 || t == 2 || t == 7) && W[a + 3] < 128 && W[a + 4] < 100
+              : (t == 1 || t == 2 || t == 7 || t > 11) && W[a + 3] < 128 && W[a + 4] < 100
                 ? S.trup
                 : 0;
       if (L) L.push(I[i], I[i + 1], I[i + 2]);
@@ -565,24 +569,28 @@ function avBatoh(S, typ) {
   }
   return g;
 }
-const avDoplnek = (typ, lod, k, v) => {
-  const S = avTelo(typ, lod);
+// normály z trojúhelníků
+function avNormaly(g) {
+  const n = new Float32Array(g.p.length),
+    p = g.p;
+  for (let i = 0; i < g.i.length; i += 3) {
+    const [a, b, c] = [g.i[i] * 3, g.i[i + 1] * 3, g.i[i + 2] * 3],
+      u = [0, 1, 2].map(q => p[b + q] - p[a + q]),
+      w = [0, 1, 2].map(q => p[c + q] - p[a + q]),
+      m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    for (const e of [a, b, c]) for (let q = 0; q < 3; q++) n[e + q] += m[q];
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
+    for (let q = 0; q < 3; q++) n[i + q] /= l;
+  }
+  return n;
+}
+const avDoplnek = (typ, lod, k, v, o) => {
+  const S = avTelo(typ, lod, o);
   return (S.dopl[k + v] ??= (() => {
-    const g = k == 'h' ? avNaHlavu(S, v) : k == 'g' ? avBryle(S, v) : k == 'u' ? avVousy(S, v) : avBatoh(S, typ),
-      n = new Float32Array(g.p.length),
-      p = g.p;
-    for (let i = 0; i < g.i.length; i += 3) {
-      const [a, b, c] = [g.i[i] * 3, g.i[i + 1] * 3, g.i[i + 2] * 3],
-        u = [0, 1, 2].map(q => p[b + q] - p[a + q]),
-        w = [0, 1, 2].map(q => p[c + q] - p[a + q]),
-        m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-      for (const e of [a, b, c]) for (let q = 0; q < 3; q++) n[e + q] += m[q];
-    }
-    for (let i = 0; i < n.length; i += 3) {
-      const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
-      for (let q = 0; q < 3; q++) n[i + q] /= l;
-    }
-    g.n = n;
+    const g = k == 'h' ? avNaHlavu(S, v) : k == 'g' ? avBryle(S, v) : k == 'u' ? avVousy(S, v) : avBatoh(S, typ);
+    g.n = avNormaly(g);
     return g;
   })());
 };
@@ -590,9 +598,9 @@ const avDoplnek = (typ, lod, k, v) => {
 const avSvuj = (typ, w, i) =>
   w[i * 8 + 6] == 6 || ((typ == 2 || typ == 6) && w[i * 8 + 6] < 3 && w[i * 8 + 6] > 0 && w[i * 8 + 3] > 200);
 function avSloz(m, a, lod) {
-  const D_ = ['h', 'g', 'u', 'z'].filter(k => a[k]).map(k => avDoplnek(a.t, lod, k, a[k]));
-  if (!D_.length && ![2, 3, 6].includes(a.t)) return;
-  const S = avTelo(a.t, lod),
+  const D_ = ['h', 'g', 'u', 'z'].filter(k => a[k]).map(k => avDoplnek(a.t, lod, k, a[k], a.o));
+  if (!D_.length && !a.o && ![2, 3, 6].includes(a.t)) return;
+  const S = avTelo(a.t, lod, a.o),
     A = S.z.attributes,
     n0 = A.position.count,
     n = D_.reduce((s, g) => s + g.c.length, n0),
@@ -757,6 +765,7 @@ const AV_SKUP = [
   ['x', 'Pohlaví', 0],
   ['e', 'Věk', 0],
   ['t', 'Oblečení a účes', 0],
+  ['o', 'Oblečení', 0],
   ['m', 'Výška', 0],
   ['s', 'Vršek', 0],
   ['k', 'Kalhoty nebo sukně', 0],
@@ -784,6 +793,7 @@ function avatarNahodne(a) {
   o.g = R([0, 0, 1, 2]);
   o.u = avZena(o.t) ? 0 : R([0, 0, 1, 2, 3]);
   o.z = R([0, 0, 1]);
+  o.o = R(avZena(o.t) ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 5, 6]);
   return avatarOver(o);
 }
 function avStranka() {
@@ -881,8 +891,10 @@ function avPopis() {
       i.nextSibling.style.background = vl ? a[k] : '';
     }
   }
-  // dítě má jedno oblečení a žádné vousy
+  // dítě má vlastní oblečení a žádné vousy
   for (const k of 'tu') e.querySelector(`[data-s=${k}]`).hidden = avDite(a.t);
+  e.querySelector('[data-s=o]').hidden = !avDite(a.t);
+  e.querySelector('[name=av_o][value="4"]').parentNode.hidden = !avZena(a.t);
   $('avm').textContent = Math.round((avDite(a.t) ? 172 : postH[a.t].kl[9] > 1.35 ? 178 : 168) * avMer(a)) + ' cm';
   $('avs').setAttribute('aria-valuenow', Math.round((((cil * 57.2958) % 360) + 360) % 360) % 360);
   e.querySelector('[data-av=jdi]').setAttribute('aria-pressed', !!jde);

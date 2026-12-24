@@ -57,6 +57,11 @@ const T={
  hlas_mobil:[/390x844 .*true/,/844x390 .*true/,/568x320 .*true/,/1000x640 .*true/,/drzeni prstem true/],hlasky:[/rejstrik sedi true/,/kontrola hlasek true/,/vykani jen obsluha true/,/muz neslysela true/,/vadnych 0 /,/slysitelne true slabne true daleko ticho true brble true vypnuto true pauza utne true delka true/],hlas_sit:[/skutecny mikrofon true/,/slyset true/,/daleko ticho true/,/vypadek true/],
  lide_dnes:[/8 h .*true/,/12 h .*true/,/15 h .*true/,/20 h .*true/,/pozvani true/,/startu videt \d+ true/],
  gesta:[/pozvan true/,/cestou .* true/,/s hostem 1 true/,/runda Runda pro oba.*true/,/host zustal true/,/jde se mnou true/,/rozlouceni true/,/zahrat true dojde sam true hriste na hristi true/,/tanec true/,/ukonci true/,/deti nejdou true/,/rano odmitne true/,/nabidka true 7/,/klik true zavre true/],postoj:[/nohy neklouzou/],
+ rezim:[/směny true/,/děti true/,/okna true/,/postav nepřibylo true/],
+ multi10:[/deset hráčů true/,/snímek true/,/data true/,/pohyb plynulý true/,/jména true/,/výpadek a návrat true/,/odchod true/],
+ nohy:[/nohy drží true/],
+ novacek:[/haly true/,/zadání jasné true/,/rada znovu true/,/proč neúspěch true/,/na náves true/,/okna mají zpět true/],
+ ukol_skok:[/nabídka true/,/zadání true/,/R na start true/,/první true/,/pomalu true/,/konec true/,/provoz nevadí true/,/provoz jede true/,/neúspěch true/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};
 const chce=process.argv.slice(2),F=(chce.length?chce:Object.keys(T)).slice();const CS=D+'/out/casy.json';let casy={};try{casy=JSON.parse(fs.readFileSync(CS))}catch{}F.sort((a,b)=>(casy[b]??1e9)-(casy[a]??1e9)); // nejdelší první, ať na konci nečeká jedno vlákno
 {const X=F.filter(n=>!fs.existsSync(`${D}/${n}.cjs`));if(X.length){console.log('takový test není: '+X.join(' '));process.exit(1)}}

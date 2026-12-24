@@ -234,24 +234,7 @@ function volnyKrok(p, i, dt) {
     } else {
       v = p.v0 ??= 1.15 + ((i * 7) % 5) * 0.09;
       if (p.jdes) v = 3;
-      const P = pole(p.kam),
-        q = poBunka(p.x, p.z);
-      if (d < 7 || q < 0) smer_ = Math.atan2(-(p.tz - p.z), p.tx - p.x);
-      else {
-        let m = P[q],
-          o = 0;
-        for (const e of [1, -1, PO.n, -PO.n, PO.n + 1, PO.n - 1, 1 - PO.n, -1 - PO.n])
-          if (P[q + e] < m) {
-            m = P[q + e];
-            o = e;
-          }
-        if (o) {
-          const w = q + o,
-            x = PO.x + ((w % PO.n) + 0.5) * PO.s,
-            z = PO.z + (Math.floor(w / PO.n) + 0.5) * PO.s;
-          smer_ = Math.atan2(-(z - p.z), x - p.x);
-        } else smer_ = Math.atan2(-(p.tz - p.z), p.tx - p.x);
-      }
+      smer_ = d < 7 ? Math.atan2(-(p.tz - p.z), p.tx - p.x) : smerPole(p.kam, p.x, p.z, p.tx, p.tz);
       v = Math.min(v, 0.5 + d * 1.2);
     }
   }
@@ -476,6 +459,7 @@ function lideKrok(dt, ted) {
       be = 0,
       rych = p.v;
     if (p.volny) {
+      if (doma(p, i)) ok = false;
       geKrok(p, dt);
       volnyKrok(p, i, dt);
       ({ x, z } = p);
@@ -506,7 +490,7 @@ function lideKrok(dt, ted) {
     } else {
       const n = navrh ? p.n : p.d,
         t = cesty[n || p.n];
-      if (!n) ok = false;
+      if (!n || !smenaKrok(p, i, t)) ok = false;
       if (!(p.stuj > 0)) p.s += p.v * p.k * dt;
       p.stuj = Math.max(0, (p.stuj || 0) - dt);
       if (p.s > t.L || p.s < 0) {

@@ -597,7 +597,7 @@ const HL_CSS = `#hlas{position:absolute;right:8px;top:78px;display:flex;align-it
 #hud #hlt{flex:none;min-height:28px;padding:2px 9px;font-size:13px;background:rgba(19,36,46,.62);color:#fff;max-width:170px;text-align:right;line-height:1.2}
 #hud #hlas.on #hlt{background:#c30f71}#hlas.ceka #hlz{animation:hlc 1s infinite alternate}@keyframes hlc{to{background:#c30f71}}
 #hlp{pointer-events:auto;z-index:5;right:8px;top:134px;width:min(270px,calc(100% - 16px));max-height:calc(100% - 142px);overflow:auto;padding:10px 12px;font-size:14px;line-height:1.35}
-#hlp h2{margin:0 0 4px;font-size:16px;line-height:1.2}#hlp p{margin:0 0 8px;font-size:13px;color:var(--mut)}#hlp>button,#hlr button{width:100%;min-height:40px;font-size:14px;border:1px solid var(--lin);margin-bottom:6px}
+#hlp h2{margin:0 0 4px;font-size:16px;line-height:1.2}#hlp p{margin:0 0 8px;font-size:13px;color:var(--mut)}#hlp>button:not(.zav),#hlr button{width:100%;min-height:40px;font-size:14px;border:1px solid var(--lin);margin-bottom:6px}
 #hlr{display:grid;grid-template-columns:1fr 1fr}#hlr button{padding:4px 6px}#hll div{display:flex;align-items:center;gap:8px;margin-top:4px}#hll span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hll button{min-height:36px;padding:2px 10px;font-size:13px;border:1px solid var(--lin)}
 @media(max-width:760px) and (min-height:521px){#hlas{top:112px}#hlp{top:168px;max-height:calc(100% - 176px)}}
 @media(max-height:520px){#hlp{top:8px;right:66px;max-height:calc(100% - 16px)}}`;
@@ -610,7 +610,7 @@ function hlInit() {
   $('hud').insertAdjacentHTML(
     'beforeend',
     `<div id="hlas" hidden><button id="hlt" aria-expanded="false" aria-controls="hlp">Hlas</button><button id="hlz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/><path class="x" d="M4 3l16 18"/></svg></button></div>
-<div class="box" id="hlp" role="dialog" aria-label="Hlasový chat" hidden><h2>Hlas</h2><p id="hlx" role="status"></p><button id="hlv"></button><div id="hlr" role="group" aria-label="Kdy mluvit"><button data-o="0">${mysl() ? 'Držet Q' : 'Držet tlačítko'}</button><button data-o="1">Mluvit volně</button></div><label>Hlasitost ostatních<input id="hlh" type="range" min="0" max="100" step="5"></label><div id="hll"></div></div>`,
+<div class="box" id="hlp" role="dialog" aria-label="Hlasový chat" hidden><button class="zav" id="hlk">Zavřít</button><h2>Hlas</h2><p id="hlx" role="status"></p><button id="hlv"></button><div id="hlr" role="group" aria-label="Kdy mluvit"><button data-o="0">${mysl() ? 'Držet Q' : 'Držet tlačítko'}</button><button data-o="1">Mluvit volně</button></div><label>Hlasitost ostatních<input id="hlh" type="range" min="0" max="100" step="5"></label><div id="hll"></div></div>`,
   );
   const z = $('hlz');
   $('hlh').value = Math.round(hlNast.hl * 100);
@@ -672,6 +672,7 @@ function hlInit() {
     if (r) hlOdpoj(r);
     hlUi();
   };
+  $('hlk').onclick = () => otevri(false);
   addEventListener('pointerdown', e => $('hlp').hidden || e.target.closest?.('#hlp,#hlas') || otevri(false), true);
   addEventListener(
     'keydown',

@@ -112,7 +112,14 @@ function zabavaInit() {
     [0, '#55703f'],
     [1, '#6b4a78'],
   ].map(([t, b], i) => {
-    const p = postava(10 + t, b, KALH[i % 5], VLAS[(i * 2 + 1) % 4], PLET[i % 4]);
+    const p = detOblec(postava(10 + t, b, KALH[i % 5], VLAS[(i * 2 + 1) % 4], PLET[i % 4]), [4, 1, 3, 2, 6][i]);
+    // školáci mají batoh
+    if (i > 1)
+      avSloz(
+        p.children[0],
+        { t: TYPY(p.typ), o: [0, 0, 3, 2, 6][i], z: 1, d: ['#2f5f96', '#c79a3a', '#a8483a'][i - 2], l: VLAS[0] },
+        mobil || kvL % 3 == 0 ? 1 : 0,
+      );
     p.scale.setScalar(0.64 + i * 0.025);
     p.x = 88 + i * 1.6;
     p.z = -57 + (i % 2) * 2;
@@ -366,7 +373,10 @@ function zabavaInit() {
   });
   hraci = [0, 1, 2, 3, 4, 5, 6].map(i => {
     const a = i < 3,
-      p = postava(i % 2 ? 10 : 8, i == 2 || i == 6 ? '#e0b03a' : a ? '#c30f71' : '#2f5f96', '#22262c', VLAS[i % 5], PLET[i % 4]);
+      p = detOblec(
+        postava(i % 2 ? 10 : 8, i == 2 || i == 6 ? '#e0b03a' : a ? '#c30f71' : '#2f5f96', '#22262c', VLAS[i % 5], PLET[i % 4]),
+        i % 2 ? 2 : 0,
+      );
     p.visible = false;
     p.tym = a ? 1 : -1;
     p.gol = i == 2 || i == 6;
@@ -802,7 +812,11 @@ function kolotoc() {
 function baba() {
   if (hodina() > 20.4 || hodina() < 7.5) return zprava('Děti už spí, přijď ve dne', 3);
   let t = 50;
-  deti.forEach(p => (p.chyt = 0));
+  deti.forEach((p, i) => {
+    p.chyt = 0;
+    // kdo byl ještě ve škole, na babu přiběhne
+    if (k2(p.x, p.z, 90, -56) > 14) [p.x, p.z] = DET_HRA(i);
+  });
   zacni({
     nazev: 'Na babu',
     znovu: () => dt_(baba),
@@ -1356,7 +1370,8 @@ function zabavaKrok(dt, X, Z) {
     const spi = hodina() > 20.4 || hodina() < 7.5;
     parkKrok(dt, h, spi);
     deti.forEach((p, i) => {
-      p.visible = !spi || !!a?.baba;
+      const rez = a?.baba ? null : diteRezim(p, i, dt);
+      p.visible = rez !== false;
       if (!p.visible) return;
       for (const q of deti)
         if (q !== p) {
@@ -1407,6 +1422,7 @@ function zabavaKrok(dt, X, Z) {
         [tx, tz] = [p.tx, p.tz];
         s = i % 2 ? 3.2 : 1.7;
       }
+      if (rez) [tx, tz, s] = rez;
       if (p.chyt) s = 0;
       const dx = tx - p.x,
         dz = tz - p.z,
@@ -1420,7 +1436,7 @@ function zabavaKrok(dt, X, Z) {
           p.z = z;
         } else p.t = Math.min(p.t, 0.2);
         p.r += uhel(Math.atan2(-dz, dx) - p.r) * Math.min(1, dt * 8);
-      }
+      } else if (rez && rez[3] !== null) p.r += uhel(rez[3] - p.r) * Math.min(1, dt * 3);
       p.am += ((v ? 1 : 0) - p.am) * Math.min(1, dt * 8);
       p.f += dt * krokFaze(v, p.am, v > 3 ? 1 : 0, p.m * p.scale.x);
       p.position.set(p.x, vyska(p.x, p.z) + (p.chyt ? Math.abs(Math.sin(h.dech * 5 + i)) * 0.18 : 0), p.z);

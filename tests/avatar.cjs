@@ -21,7 +21,8 @@ const zlo = p =>
     L.forEach((o, i) => {
       try {
         const a = sim.avatarOver(o), j = JSON.stringify(a), hex = /^#[0-9a-f]{6}$/;
-        if (Object.keys(a).join() != 'v,n,t,s,k,l,p,b,d,m,h,g,u,z') chyby.push(i + ' klíče');
+        if (Object.keys(a).join() != 'v,n,t,s,k,l,p,b,d,m,h,g,u,z,o') chyby.push(i + ' klíče');
+        if (!Number.isInteger(a.o) || a.o < 0 || a.o > 6 || (a.t < 10 && a.o)) chyby.push(i + ' střih');
         if (a.v !== 1 || !tela.includes(a.t) || !(a.m >= 0.92 && a.m <= 1.08)) chyby.push(i + ' rozsah');
         if (!['s', 'k', 'l', 'p', 'b', 'd'].every(k => hex.test(a[k]))) chyby.push(i + ' barva');
         if (![['h', 5], ['g', 3], ['u', 4], ['z', 2]].every(([k, n]) => Number.isInteger(a[k]) && a[k] >= 0 && a[k] < n)) chyby.push(i + ' volba');

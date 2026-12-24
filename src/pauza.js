@@ -27,6 +27,7 @@ function pauzaPopis() {
     kc(hra.pen) +
     (o ? ', okruh ' + mmss(o) : '') +
     (d ? ', drift ' + d.toLocaleString('cs') + ' bodů' : '') +
+    (postup.rek.skok ? ', skok ' + metry(postup.rek.skok) : '') +
     '. Postup se ukládá sám.';
   t('zvuk').textContent = 'Zvuk: ' + (zvUr ? zvUr + ' ze 3' : 'vypnutý');
   t('kval').textContent = $('kval').textContent;
@@ -90,7 +91,7 @@ function zpetHlidej() {
 }
 function zpetInit() {
   addEventListener('popstate', () => {
-    if (!hra) return;
+    if (!hra) return document.body.classList.contains('byl') && zpetDoHry();
     zpetHlidej();
     zpetEsc();
   });

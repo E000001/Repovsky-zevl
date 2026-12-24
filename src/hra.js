@@ -328,6 +328,22 @@ function hraStart() {
   panel(true);
   hraHud(1, x, z);
 }
+// na náves i s vlastním autem, hráč stojí vedle něj
+function naNaves() {
+  const h = hra;
+  konecAkt();
+  letKonec();
+  rdVen();
+  h.kam = h.cil = h.nav = h.posl = null;
+  h.doj = 0;
+  panel(false);
+  if (h.au) vystup(true);
+  naSilnici(moje, uzel(118, 14));
+  opravAuto(moje);
+  const b = kraj(118, 14);
+  Object.assign(h, { px: b[0], pz: b[1], pr: b[2], cr: b[2], v: 0, tma: 0.7 });
+  zprava('Zpátky na návsi, auto stojí vedle', 3);
+}
 function hraKonec() {
   if (!hra) return;
   mistoUloz();
@@ -365,6 +381,7 @@ function hraKonec() {
   hra = null;
   stoji = [];
   document.body.classList.remove('hra');
+  document.body.classList.add('byl');
   for (const k in kl) delete kl[k];
   cam.fov = 50;
   velikost();
@@ -372,6 +389,12 @@ function hraKonec() {
   trX = 1e9;
   zvukPauza();
   pohled(misto, true);
+}
+// z pohledu shora rovnou zpátky, bez nabídky
+function zpetDoHry() {
+  $('ov').classList.remove('on');
+  hraStart();
+  panel(false);
 }
 function akce() {
   if (!hra) return;
@@ -385,7 +408,7 @@ function akce() {
   if (q) {
     if (hra.prom > 0.05) return zprava('Pil jsi. Auto nech stát, vyspi se na Rku.', 4);
     nastup(q);
-  } else zprava(mysl() ? 'Poblíž není auto. R přivolá tvoje.' : 'Poblíž není auto. Zpět přivolá tvoje.');
+  } else zprava(mysl() ? 'Poblíž není auto. R přivolá tvoje.' : 'Poblíž není auto. Klepni sem a přijede.');
 }
 const zprava = (t, s = 3) => {
   if (hra) {
@@ -526,6 +549,7 @@ function hraOvladani() {
     $('ov').classList.remove('on');
     hraStart();
   };
+  $('zhry').onclick = zpetDoHry;
   $('hkon').onclick = hraKonec;
   $('hmen').onclick = () => {
     if (!$('pan').hidden) panel(false);
@@ -544,7 +568,9 @@ function hraOvladani() {
     prochazka();
   };
   $('hzpr').onclick = () => {
-    if (hra && /E:|Akce:/.test($('hzpr').textContent)) akce();
+    const t = $('hzpr').textContent;
+    if (hra && !hra.au && /Klepni sem/.test(t)) navrat();
+    else if (hra && /E:|Akce:/.test(t)) akce();
   };
   $('ubtn').onclick = () => {
     hra.nab = null;
@@ -577,7 +603,8 @@ function hraOvladani() {
       hra.zt = 0;
       hra.kam = null;
       panel(false);
-    } else ukol(+u);
+    } else if (u == 'n') naNaves();
+    else ukol(+u);
   };
   $('hst').onclick = () => {
     if (!NAVRH) return;

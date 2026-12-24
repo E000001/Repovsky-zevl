@@ -99,10 +99,11 @@ function efektyJizdy(dt, c, n, L) {
     P = parAuta(h.au),
     bok = Math.abs(h.bok || 0),
     ru = kl.Space && v > 3,
-    zad = !tr && v > 1.5 && (bok > 2 || ru),
+    zad = !tr && v > 1.5 && (bok > 2 || ru || h.dos > 0),
     pred = !tr && v > 6 && (h.smy || 0) > 0.55 && brzda() > 0.5;
   if (!prach) prachInit();
   kourMotoru(dt, c, n, L);
+  if (h.dos > 0) h.dos -= dt;
   if (h.sk) return (h.sm_ = []);
   for (const s of [0, 1]) {
     const o = s ? 0.74 : -0.74,
