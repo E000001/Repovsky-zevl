@@ -161,6 +161,7 @@ function nejblizsi() {
 function navrat() {
   const h = hra;
   if (!h || h.akt) return;
+  if (dum?.hra) return (haZrus(), zprava('Směna zrušena'));
   if (dum) return rdVen();
   if (h.au) {
     {

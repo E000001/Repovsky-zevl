@@ -43,9 +43,15 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Hlasy mají vlastní větev `zvuk.hlasy` mimo `out`, proto je pauza ani ztráta fokusu neztiší; skrytá karta a „Ticho“ ano. Slyšet je do 40 m a jen 6 nejbližších.
 - `sim.hlasApi` je rozhraní pro testy (`posli` se dá podvrhnout). `node tests/run.mjs hlas hlas_mobil hlas_sit`; `hlas` měří i zpoždění, útlum a objem dat.
 ## Svět, úkoly a postup
-- `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10.
+- `chuze.js` chůze, výskok, přelezení, klouzání podél zdí; `obyvatele.js` denní režim podle hodiny, uhýbání, hlášky (`hlaska(p)`); `postup.js` hvězdy, pověst, rekordy, razítka a nápovědy, ukládá se jediný objekt `postup`; `zakazky.js` úkoly 5 až 10, úkoly 11 až 13 jsou v halách.
 - Nová zakázka: řádek v `UKOLY`, body pro odemčení v `ODEMK` a obsluha v `ZAK` (`start`, `krok`, `stav`, `smer`, `rada`, `konec`). Rekord zapisuje `zapisRekord(jmeno, hodnota)`.
 - Test zakázky stojí na `tests/pomoc.cjs` (`jdi`, `jed`, `st`, `odemkni`); očekávání patří do `tests/run.mjs`.
+## Výrobní haly zevnitř (`src/haly.js`, `src/cihelna.js`, `src/kola.js`, `src/regaly.js`)
+- Hala je místnost v `dum` jako Radnice, jen má `dum.hala`; funkce `rd*` v `radnice.js` ji hned na začátku předají `ha*`. Scéna se staví až při prvním vstupu (`HALY[id].postav`), venku stojí jen dveře (`haDvereVen`).
+- Nová hala: záznam v `HALY` (dveře `dv`, zakázka `zak`, stanoviště `zast` pro popisy a dětskou exkurzi), stavba přes `haStavba` (sloučené sítě, ztmavení u země, stíny do podlahy) a `haPlast` (podlaha, stěny, vazníky, světlíky). Překážky `pr` jsou `[x0, z0, x1, z1, výška]`, drží chodce i kameru.
+- Hra je objekt pro `haHraStart`: `krok` (pevný krok), `kresli` (snímek), `kamera`, `klavesa`, `rada`, `konec`; běží jen s misí a skončí přes `hotovo`. Tlačítka kreslí `haTlac`, odezvu `haHlas`. Zakázku zapíše `haZakazka`, dítěti dá místo práce exkurzi.
+- Přilbu a vestu dělá postava sama: doplněk hlavy 5 v `avNaHlavu` a barva `'vesta#rrggbb'` v `oblec`.
+- Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 181, je odhad.
 ## Vlastní postava (`src/avatar.js`)
 - `avatarMuj()` uložený vzhled (obyčejný JSON do 300 B), `avatarOver(o)` z čehokoli udělá platný a nikdy nevyhodí chybu, `avatarPostava(a)` skupina jako `postava()`, `avatarUvolni(g)` ji uklidí. Data odjinud pouštěj vždy přes `avatarOver`.
 - `pan` se za běhu vymění (`avatarPan`), proto si odkaz na něj nikde neschovávej. Kdo chce vědět o změně, přidá funkci do `avatarZmena`.

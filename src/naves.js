@@ -857,9 +857,10 @@ function vratInit() {
   vrat.i = 0;
   vrat.klid = 0;
 }
-function krikni(t, s = 2.6) {
-  napisBub(vrat.bub, t);
-  vrat.t = Math.max(s, rekni(t, vrat, vrat.x, vrat.z) + 0.2);
+// kdo: vrátný v hale má vlastní postavu i bublinu, hlas je tentýž
+function krikni(t, s = 2.6, kdo = vrat) {
+  napisBub(kdo.bub, t);
+  kdo.t = Math.max(s, rekni(t, vrat, vrat.x, vrat.z) + 0.2);
 }
 function vratKrok(dt, X, Z) {
   if (!vrat) vratInit();

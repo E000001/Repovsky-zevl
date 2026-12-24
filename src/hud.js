@@ -25,6 +25,7 @@ function panel(on, t) {
 }
 
 function hraHud(dt = 0, X = 0, Z = 0) {
+  haHud(dt);
   const h = hra,
     m = h.mise;
   h.zt -= dt;

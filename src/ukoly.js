@@ -7,7 +7,8 @@ function ukol(i) {
     return zprava('Pil jsi, řídit nemůžeš. Vyspi se na Rku.', 5);
   }
   if (!UKOLY[i] || zamceno(i)) return;
-  rdVen();
+  // práce v hale začíná rovnou tam, kde hráč stojí
+  if (!(dum?.hala && dum.zak == i)) rdVen();
   letKonec();
   konecAkt();
   zakUklid();
@@ -249,7 +250,7 @@ function konecUkolu(ok, t) {
   }
   zakUklid();
   h.posl = [ok, m.i];
-  panel(true, (ok ? 'Hotovo. ' : 'Nevyšlo to. ') + t + (ok ? ' +' + kc(m.vyd) : ''));
+  panel(true, (ok ? 'Hotovo. ' : 'Nevyšlo to. ') + t + (ok && m.vyd ? ' +' + kc(m.vyd) : ''));
   if (t2) $('pu').insertAdjacentHTML('afterbegin', t2);
   if (m.al) doplnAlbum();
 }
