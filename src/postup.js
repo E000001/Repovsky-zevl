@@ -8,7 +8,17 @@ const postup = Object.assign(POSTUP0(), {
   },
   nastav(o) {
     const z = POSTUP0();
-    for (const k in z) this[k] = o && o.v === 1 && typeof o[k] === typeof z[k] ? o[k] : z[k];
+    this.v = z.v;
+    delete z.v;
+    // ve všech oddílech jsou jen čísla, hvězdy nejvýš tři; s poškozeným zápisem by se hra nerozběhla
+    for (const k in z) {
+      const q = (this[k] = z[k]);
+      if (o?.v !== 1 || !o[k] || typeof o[k] != 'object') continue;
+      for (const i in o[k]) {
+        const n = +o[k][i];
+        if (n > 0 && n < Infinity) q[i] = k == 'hv' ? Math.min(3, Math.round(n)) : n;
+      }
+    }
   },
   uloz() {
     sklad.pis('postup', this.dej());
