@@ -6,7 +6,8 @@ const blz = { value: new THREE.Vector4(0, 0, 80, 0) },
       pr: 1,
       min: 0.6,
       R: 32,
-      auto_: [10, 32],
+      auto_: [10, 32, 450],
+      mez: 0.0025,
       lid: 14,
       stin: 1024,
       sr: 60,
@@ -61,7 +62,8 @@ const blz = { value: new THREE.Vector4(0, 0, 80, 0) },
       pr: 0.8,
       min: 0.5,
       R: 12,
-      auto_: [5, 20],
+      auto_: [5, 20, 320],
+      mez: 0.0035,
       lid: 8,
       stin: 1024,
       sr: 45,
@@ -136,6 +138,12 @@ function kvMat() {
   for (const m of vid) if (!m.userData.uo) for (const k of ['map', 'emissiveMap', 'normalMap']) tx(m[k]);
 }
 let drob = [],
+  male = [], // stojící drobnosti: na nízkých stupních se v dálce, kde mají pod dva body, nekreslí
+  maleX = 1e9,
+  maleY = 0,
+  maleZ = 0,
+  maleN = 0,
+  maleM = 0,
   kvR = -1,
   kvL = 1,
   lidN = [],
@@ -215,7 +223,7 @@ function rozdel(q) {
   g.dispose();
   const e = new THREE.BufferGeometry();
   e.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
-  e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0);
+  e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), -1e9); // prázdná skořápka nikdy není v záběru, děti se posuzují samy
   q.geometry = e;
 }
 function kvInit() {
@@ -247,6 +255,14 @@ function kvInit() {
       if (!g.boundingSphere) g.computeBoundingSphere();
       if (n > 1500 && g.boundingSphere.radius > 200) L.push(q);
     }
+  });
+  const pohyb = new Set([...auta, ...parkuje, pan].filter(Boolean));
+  scene.traverse(q => {
+    if (!q.isMesh || q.isInstancedMesh || !q.frustumCulled || !q.geometry.attributes.position) return;
+    for (let r = q; r; r = r.parent) if (pohyb.has(r)) return;
+    const g = q.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    if (g.boundingSphere.radius < 3) male.push(q);
   });
   L.forEach(rozdel);
   listiInit(Z);
@@ -409,6 +425,20 @@ function stinKrok(st, r) {
 }
 let stD = [],
   kvDt = 0;
+// vrstvy, ne visible: to si přepínají hry a úkoly samy. Poloha se čte znovu, kdyby se věc pohnula.
+function maleKrok(c, mez) {
+  if (maleM === mez && ++maleN < 20 && Math.hypot(c.x - maleX, c.y - maleY, c.z - maleZ) < 8) return;
+  maleN = 0;
+  maleY = c.y;
+  maleX = c.x;
+  maleZ = c.z;
+  maleM = mez;
+  for (const m of male) {
+    const s = kvS.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+    m.layers.mask = mez && s.radius < mez * s.center.distanceTo(c) ? 0 : 1;
+  }
+}
+const kvS = new THREE.Sphere();
 function kvKrok(dt) {
   kvDt = dt;
   const K = KV[kvL],
@@ -423,6 +453,7 @@ function kvKrok(dt) {
     const s = m.geometry.boundingSphere;
     m.visible = s.center.distanceTo(c) < s.radius + K.dr;
   }
+  maleKrok(c, K.mez || 0);
   let f = 0;
   const F = (x, y, z, r, l, w) => {
       if (f >= 180) return;
@@ -438,6 +469,7 @@ function kvKrok(dt) {
       if (h) {
         const g = d < K.auto_[0] * (q === moje ? 1.3 : 1) ? h.g : d < K.auto_[1] ? h.gd[0] : h.gd[1];
         if (q.geometry !== g) q.geometry = g;
+        q.layers.mask = d < (K.auto_[2] || 1e9) ? 1 : 0;
       }
       q.castShadow = !K.stat;
       if (K.stat && q.visible && d < 140)

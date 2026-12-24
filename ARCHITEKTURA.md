@@ -15,6 +15,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `sklad.cti('klic', vychozi, prevod)` a `sklad.pis('klic', objekt)`. Zápis má verzi `SKLAD_V`; `prevod(data, stará verze)` převede starší, jinak se zahodí. Nikdy nevyhodí chybu, bez úložiště drží hodnoty v paměti. Čti vždy s kontrolou tvaru, zápis může být cizí.
 - `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita`, `zvuk` a `avatar`.
 ## Kvalita a kreslení (`src/kvalita.js`, `src/listi.js`)
+- `maleKrok`: stojící drobnosti do 3 m poloměru a auta za hranicí `auto_[2]` se na nízké a velmi nízké v dálce nekreslí. Schovávají se přes `layers`, `visible` patří hře. Prázdné skořápky z `rozdel` mají záporný poloměr, aby nestály volání.
 - Úrovně v `KV`: 0 nízká, 1 střední, 2 vysoká, 3 velmi nízká; pořadí od nejslabší je `PORADI`. „Je to nízká“ se ptej `kvL % 3 == 0`, ne `!kvL`.
 - V shaderech je na nízké `NIZKA` 1 a na velmi nízké 2, jinak není definované. Nový materiál přidaný za běhu projde `kvMat()`.
 - Stromy a keře mají tři stupně: celé, řidší, obrázek z atlasu pečeného při startu.
