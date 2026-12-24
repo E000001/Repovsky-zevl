@@ -134,59 +134,69 @@ function fasada(sv) {
         }
       }
     // třetí sloupec, sudé řádky: kulaté okno, okno s obloukem, luxfery a trojúhelník pod šikmou střechou
-    if (!sv)
-      for (let rm = 0; rm < 3; rm++) {
-        const X = 2 * C,
-          Y = (rm * 2 + 1) * C,
-          tvar = (cesta, c, g) => {
-            x.save();
-            x.beginPath();
-            cesta();
-            x.clip();
-            x.clearRect(X, Y, C, C);
-            x.globalAlpha = 0.52;
-            x.fillStyle = c;
+    for (let rm = 0; rm < 3; rm++) {
+      const X = 2 * C,
+        Y = (rm * 2 + 1) * C,
+        tvar = (cesta, c, g) => {
+          x.save();
+          x.beginPath();
+          cesta();
+          x.clip();
+          if (sv) {
+            // v noci svítí jen sklo
+            const q = x.createLinearGradient(0, Y, 0, Y + C / 2);
+            q.addColorStop(0, '#ffdf9e');
+            q.addColorStop(1, '#d98a35');
+            x.fillStyle = g ? q : '#000';
             x.fillRect(X, Y, C, C);
-            x.globalAlpha = 1;
-            if (g) {
-              x.globalCompositeOperation = 'source-atop';
-              const q = x.createLinearGradient(X, Y, X + 90, Y + C);
-              q.addColorStop(0, '#8fa8b8');
-              q.addColorStop(0.3, '#4a5f6d');
-              q.addColorStop(1, '#1b262d');
-              x.fillStyle = q;
-              x.fillRect(X, Y, C, C);
-            }
             x.restore();
-          },
-          R0 = RAM[rm][0],
-          kruh = r => () => x.arc(X + 64, Y + 64, r, 0, 7),
-          obl = o => () => {
-            x.moveTo(X + 134 + o, Y + 122 - o);
-            x.lineTo(X + 134 + o, Y + 44);
-            x.quadraticCurveTo(X + 134 + o, Y + 8 + o, X + 192, Y + 8 + o);
-            x.quadraticCurveTo(X + 250 - o, Y + 8 + o, X + 250 - o, Y + 44);
-            x.lineTo(X + 250 - o, Y + 122 - o);
-          },
-          troj = o => () => {
-            x.moveTo(X + 136 + o * 2.4, Y + 249 - o);
-            x.lineTo(X + 249 - o, Y + 249 - o);
-            x.lineTo(X + 249 - o, Y + 136 + o * 2.4);
-          };
-        for (const f of [kruh, obl, troj]) {
-          tvar(f(f == kruh ? 57 : 0), R0);
-          tvar(f(f == kruh ? 48 : 8), '#26333c', 1);
-        }
-        tvar(() => x.rect(X + 188, Y + 8, 8, 114), R0);
-        tvar(() => x.rect(X + 6, Y + 134, 116, 116), '#8fa39f');
-        x.globalCompositeOperation = 'source-atop';
-        for (let i = 0; i < 6; i++)
-          for (let j = 0; j < 6; j++) {
-            x.fillStyle = `rgba(${(i + j) % 2 ? '225,238,235' : '120,142,140'},.22)`;
-            x.fillRect(X + 9 + i * 19, Y + 137 + j * 19, 15, 15);
+            return;
           }
-        x.globalCompositeOperation = 'source-over';
+          x.clearRect(X, Y, C, C);
+          x.globalAlpha = 0.52;
+          x.fillStyle = c;
+          x.fillRect(X, Y, C, C);
+          x.globalAlpha = 1;
+          if (g) {
+            x.globalCompositeOperation = 'source-atop';
+            const q = x.createLinearGradient(X, Y, X + 90, Y + C);
+            q.addColorStop(0, '#8fa8b8');
+            q.addColorStop(0.3, '#4a5f6d');
+            q.addColorStop(1, '#1b262d');
+            x.fillStyle = q;
+            x.fillRect(X, Y, C, C);
+          }
+          x.restore();
+        },
+        R0 = RAM[rm][0],
+        kruh = r => () => x.arc(X + 64, Y + 64, r, 0, 7),
+        obl = o => () => {
+          x.moveTo(X + 134 + o, Y + 122 - o);
+          x.lineTo(X + 134 + o, Y + 44);
+          x.quadraticCurveTo(X + 134 + o, Y + 8 + o, X + 192, Y + 8 + o);
+          x.quadraticCurveTo(X + 250 - o, Y + 8 + o, X + 250 - o, Y + 44);
+          x.lineTo(X + 250 - o, Y + 122 - o);
+        },
+        troj = o => () => {
+          x.moveTo(X + 136 + o * 2.4, Y + 249 - o);
+          x.lineTo(X + 249 - o, Y + 249 - o);
+          x.lineTo(X + 249 - o, Y + 136 + o * 2.4);
+        };
+      for (const f of [kruh, obl, troj]) {
+        tvar(f(f == kruh ? 57 : 0), R0);
+        tvar(f(f == kruh ? 48 : 8), '#26333c', 1);
       }
+      tvar(() => x.rect(X + 188, Y + 8, 8, 114), R0);
+      tvar(() => x.rect(X + 6, Y + 134, 116, 116), '#8fa39f');
+      if (sv) continue;
+      x.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 6; i++)
+        for (let j = 0; j < 6; j++) {
+          x.fillStyle = `rgba(${(i + j) % 2 ? '225,238,235' : '120,142,140'},.22)`;
+          x.fillRect(X + 9 + i * 19, Y + 137 + j * 19, 15, 15);
+        }
+      x.globalCompositeOperation = 'source-over';
+    }
   });
 }
 function matFasada() {
@@ -287,10 +297,11 @@ function domy(tex) {
     const S = Math.abs(THREE.ShapeUtils.area(P)),
       vel = S > 650,
       W = vel ? ve : st,
-      od = W.p.length,
       y0 = zem - 0.6,
       L = P.length,
       vy = ok - zem;
+    const hm = vel ? null : HM[n];
+    let od = W.p.length;
     let fs = D.fas[n] || [0];
     const fr = fs[0],
       zn = fs.length > 1;
@@ -318,7 +329,7 @@ function domy(tex) {
       bezo = fs[4] == 'x',
       rovna = pr.includes('F');
     const stit = fs[3] != '-' ? [fb(fs[3].slice(0, 7)), { c: 1, d: 2, k: 4 }[fs[3][7]]] : [b, MT];
-    if (rovna) {
+    if (rovna || hm) {
       gab = 0;
       ex = [];
     }
@@ -400,8 +411,9 @@ function domy(tex) {
         ])
           W.v.push(l, y - zem, mt);
     };
-    const fl = Math.max(1, patra && vy / patra < 4.3 && vy / patra > 2.2 ? patra : Math.round(vy / 3.2)),
-      fh = vy / fl,
+    const ok_ = ok,
+      fl_ = Math.max(1, patra && vy / patra < 4.3 && vy / patra > 2.2 ? patra : Math.round(vy / 3.2)),
+      fh = vy / fl_,
       cih = fb('#8a4634'),
       sok = fb('#8b867c');
     let mw = 0,
@@ -422,8 +434,13 @@ function domy(tex) {
       kva(A, Q, l, h0, m, bu, bv);
       kva(A, Q, l, m, h1, 2, 0);
     };
-    const wall = (a, q, i) => {
-      const l = a.distanceTo(q);
+    const wall = (a, q, i, vz, x0 = 0) => {
+      // vz: výška zdi části domu z HMOTY, x0 její začátek podél stěny
+      const l = a.distanceTo(q),
+        vy = vz ?? ok_ - zem,
+        ok = zem + vy,
+        fl = vz ? Math.max(1, Math.round(vy / 3.2)) : fl_,
+        fh = vy / fl;
       if (vel) {
         W.p.push(a.x, y0, a.y, q.x, y0, q.y, q.x, ok, q.y, a.x, y0, a.y, q.x, ok, q.y, a.x, ok, a.y);
         W.u.push(0, 0, l / 8, 0, l / 8, 1, 0, 0, l / 8, 1, 0, 1);
@@ -439,7 +456,7 @@ function domy(tex) {
       kva(
         a.clone().add(nn),
         q.clone().add(nn),
-        0,
+        x0,
         y0,
         zem + s0,
         2,
@@ -448,7 +465,7 @@ function domy(tex) {
         pr.includes('S') ? 1 : MT == 1 ? 1 : 0,
       );
       // stěna podle pohledu: jen holá omítka, prvky přidá pruceli()
-      if (pc?.i == i) return kva(a, q, 0, zem, ok, 2, 0);
+      if (pc?.i == i) return kva(a, q, x0, zem, ok, 2, 0);
       const k = Math.max(1, Math.round(l / 3.9)),
         garaz = S < 60 && vy < 4,
         w = l / k;
@@ -486,12 +503,7 @@ function domy(tex) {
           } else kvo(A, Q, e * w, zem + f * fh, zem + (f + 1) * fh, bu, bv);
         }
     };
-    for (let i = 0; i < L; i++) wall(P[i], P[(i + 1) % L], i);
-    if (pc) {
-      const stit_ = gab && pc.i % 2 == (gab != 2 && P[0].distanceTo(P[1]) < P[1].distanceTo(P[2]) ? 0 : 1);
-      pruceli(n, pc, { zem, ok, hr, b, MT, rm, stit: stit_, stitB: stit, W, ko });
-      domI[n].dvu = pc.dvere ? pc.du : pc.i == dv ? null : undefined;
-    }
+    if (!hm || hm.jenS) for (let i = 0; i < L; i++) wall(P[i], P[(i + 1) % L], i);
     const tyc = (A, ya, B, yb, w, h, cb) => {
       const p = new THREE.Vector3(A.x, ya, A.y),
         t = new THREE.Vector3(B.x, yb, B.y),
@@ -518,6 +530,28 @@ function domy(tex) {
           dil(ko, 'k', '#8d9294', x + 0.3, y + h, z, 0.03, 0.03, l, I4);
       }
     };
+    // přehodí pořadí vrcholů jednoho trojúhelníku stěny
+    const preved = i => {
+      const sw = (A, a, b, n) => {
+          for (let e = 0; e < n; e++) [A[a + e], A[b + e]] = [A[b + e], A[a + e]];
+        },
+        t = i / 3;
+      sw(W.p, i + 3, i + 6, 3);
+      sw(W.u, (t + 1) * 2, (t + 2) * 2, 2);
+      if (W.v) sw(W.v, (t + 1) * 3, (t + 2) * 3, 3);
+    };
+    let tvary = null;
+    if (hm) {
+      const rbt = '#' + rc.clone().multiplyScalar(0.8).getHexString();
+      tvary = hmDum({ H: hm, R: hmRam(P, fr), fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, rbt });
+      if (hm.jenS) tvary = null;
+      else od = W.p.length;
+    }
+    if (pc) {
+      const stit_ = gab && pc.i % 2 == (gab != 2 && P[0].distanceTo(P[1]) < P[1].distanceTo(P[2]) ? 0 : 1);
+      pruceli(n, pc, { zem, ok, hr, b, MT, rm, stit: stit_, tvary, hm, stitB: stit, W, ko });
+      domI[n].dvu = pc.dvere ? pc.du : pc.i == dv ? null : undefined;
+    }
     // balkon na uliční straně
     if (pr.includes('B') && !vel && !/ b/.test(PRUC[n])) {
       let bi = fr;
@@ -689,6 +723,8 @@ function domy(tex) {
           };
         roof(r(F2, -1, y2), r(F2, 1, y2), r(Bk, 1, y2 + 0.35), r(F2, -1, y2), r(Bk, 1, y2 + 0.35), r(Bk, -1, y2 + 0.35));
       }
+    } else if (hm) {
+      // střechu už postavil hmDum
     } else if (ex.length) {
       const v = [];
       for (let i = 0; i < ex.length; i += 3) v.push([ex[i], ex[i + 1], ex[i + 2]]);
@@ -766,17 +802,7 @@ function domy(tex) {
         u1 = uv(X + nx * 0.2, Z + nz * 0.2),
         u2 = uv(X - nx * 0.2, Z - nz * 0.2);
       if (u1 != u2 ? u1 : (X - mx) * nx + (Z - mz) * nz < 0) {
-        const sw = (A, a, b, n) => {
-            for (let e = 0; e < n; e++) {
-              const t = A[a + e];
-              A[a + e] = A[b + e];
-              A[b + e] = t;
-            }
-          },
-          t = i / 3;
-        sw(p, i + 3, i + 6, 3);
-        sw(W.u, (t + 1) * 2, (t + 2) * 2, 2);
-        if (W.v) sw(W.v, (t + 1) * 3, (t + 2) * 3, 3);
+        preved(i);
       }
     }
   });
@@ -811,6 +837,8 @@ function domy(tex) {
   blok = bx.getImageData(0, 0, D.W, D.H).data;
   for (let i = 3; i < blok.length; i += 4) if (blok[i] > 50) blok[i] = 255;
   matDum = matFasada();
+  plotyDruhy();
+  detaily(ko, st);
   const add = (g, m) => {
       const q = new THREE.Mesh(g, m);
       q.castShadow = q.receiveShadow = true;
@@ -843,8 +871,6 @@ function domy(tex) {
     geo(ve.p, { col: ve.c, uv: ve.u }),
     new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, map: pl, roughness: 0.65 }),
   );
-  plotyDruhy();
-  detaily(ko);
   add(geo(ko.p, { col: ko.c, no: ko.no }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
   for (const k in ro) {
     const r = ro[k],

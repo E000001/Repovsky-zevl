@@ -71,6 +71,7 @@ function ctyriData() {
       !(x > 225 && x < 238 && z > -342 && z < -337),
   );
 }
+const CIHLA = '#98482f';
 function ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dlazba, mat, nat, k }) {
   // plocha s lícem ven: n je směr ven v souřadnicích matice
   const po = (M, P, n, b, m) => {
@@ -92,7 +93,13 @@ function ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dl
       const M = new THREE.Matrix4().makeRotationY(Math.atan2(-tz, tx)).setPosition(x, vyska(x, z), z);
       k(M, b, 0, v / 2 - 0.15, 0, w, v + 0.3, 0.42);
       k(M, vr, 0, v + 0.03, 0, w + 0.12, 0.07, 0.54);
-      for (let y = 0.18; y < v; y += 0.17) k(M, '#a59d92', 0, y, 0, w + 0.008, 0.014, 0.428);
+      const ci = b == CIHLA, // cihly mají spáry hustší a na líci i svislé
+        kr = ci ? 0.1 : 0.17;
+      for (let y = ci ? 0.08 : 0.18, r = 0; y < v; y += kr, r++) {
+        k(M, '#a59d92', 0, y, 0, w + 0.008, 0.012, 0.428);
+        if (ci)
+          for (let s = 0.14 + (r % 2) * 0.14 - w / 2; s < w / 2; s += 0.28) k(M, '#a59d92', s, y + kr / 2, 0, 0.012, kr, 0.427);
+      }
       for (const [s, a, c, y, q] of dv) {
         k(M, q, s, y, 0.215, a, c, 0.03);
         k(M, '#3a3a38', s + a * 0.36, y, 0.234, 0.03, 0.07, 0.015);
@@ -242,7 +249,7 @@ function ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dl
     // cihlový pilířek: bílá a hnědá skříň
     const z = -371.85,
       x = 70.88 + ((-382 - z) * 1.63) / 15.75;
-    pilir(x, z, 1.63 / 15.83, 15.75 / 15.83, 1.5, '#a5502f', '#8d857b', [[-0.45, 0.42, 0.62, 0.95, '#efeee9'], [0.28, 0.72, 0.85, 0.78, '#4f2f22']], 1.5); // prettier-ignore
+    pilir(x, z, 1.63 / 15.83, 15.75 / 15.83, 1.5, CIHLA, '#8d857b', [[-0.45, 0.42, 0.62, 0.95, '#efeee9'], [0.28, 0.72, 0.85, 0.78, '#4f2f22']], 1.5); // prettier-ignore
   }
 
   // ---------- čp. 66: broskvový dům se zimní zahradou v patře ----------
