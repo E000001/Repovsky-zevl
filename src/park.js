@@ -481,7 +481,7 @@ function park() {
     const tv = P => {
         const s = new THREE.Shape();
         P.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
-        return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }).translate(0, 0, -0.025).toNonIndexed();
+        return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }).translate(0, 0, -0.025);
       },
       HL = [
         [
