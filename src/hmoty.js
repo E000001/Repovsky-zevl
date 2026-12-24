@@ -343,12 +343,11 @@ function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin,
     }
   }
   // okapové svody v rozích průčelí a komín na hlavní části
-  const zk = O => Math.max(0.5, O);
   if (!H.jenS)
     for (const x of [0.12, l - 0.12]) {
       const a = v2(x, -0.09),
         y = Math.min(...H.C.filter(c => !c.z0 && c.x0 * l <= x && c.x1 * l >= x).map(c => (x < 1 ? c.l : c.q)));
-      tyc(a, zem, new THREE.Vector2(a.x + 0.001, a.y), zem + zk(y) - 0.1, 0.08, 0.08, OKAP);
+      if (isFinite(y)) tyc(a, zem, new THREE.Vector2(a.x + 0.001, a.y), zem + y - 0.1, 0.08, 0.08, OKAP);
     }
   const c = H.C[0],
     S = c.t == 'S',
