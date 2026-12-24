@@ -5,8 +5,8 @@ const [url, kod] = process.argv.slice(2),
   origin = url.replace(/^ws/, 'http').replace(/\/ws$/, ''),
   spi = t => new Promise(r => setTimeout(r, t)),
   jo = (t, x) => (console.log(t, x), x || (process.exitCode = 1));
-function hrac(k = kod, o = origin) {
-  const w = new WebSocket(url, ['repov', k], { origin: o }),
+function hrac(k = kod, o = origin, znacka) {
+  const w = new WebSocket(url, ['repov', k, ...(znacka ? [znacka] : [])], { origin: o }),
     h = { w, z: [], b: [], kod: null };
   w.on('message', (d, bin) => (bin ? h.b.push(d) : h.z.push(String(d) == 'q' ? 'q' : JSON.parse(d))));
   w.on('close', c => (h.kod = c));
@@ -19,7 +19,7 @@ await spi(800);
 jo('špatný kód 4003', zly.kod == 4003);
 jo('cizí stránka odmítnuta', /403/.test(cizi.chyba));
 const H = [];
-for (let i = 0; i < 10; i++) H.push(hrac());
+for (let i = 0; i < 10; i++) H.push(hrac(kod, origin, 'karta-hrace-cislo-' + i));
 await spi(1500);
 jo(
   'deset hráčů uvnitř',
@@ -28,6 +28,25 @@ jo(
 const plny = hrac();
 await spi(500);
 jo('jedenáctý odmítnut 4001', plny.kod == 4001);
+// plná parta: karta se po výpadku vrací dřív, než server zjistí, že staré spojení je mrtvé
+{
+  const stary = H[8].z[0].ja;
+  for (const h of H) h.z.length = 0;
+  const zpet = hrac(kod, origin, 'karta-hrace-cislo-8');
+  await spi(700);
+  const novyId = zpet.z[0]?.ja;
+  jo(
+    'návrat po výpadku do plné party, nikdo nestojí dvakrát',
+    zpet.w.readyState == 1 &&
+      H[8].w.readyState > 1 &&
+      zpet.z[0].h.length == 9 &&
+      !zpet.z[0].h.some(q => q[0] == stary) &&
+      H[0].z.some(q => q.o == stary) &&
+      H[0].z.some(q => q.p?.[0] == novyId),
+  );
+  jo('značka karty se neposílá', !JSON.stringify([zpet.z, H[0].z]).includes('karta-hrace'));
+  H[8] = zpet;
+}
 const [a, b] = H;
 for (const h of H) h.z.length = 0;
 a.w.send(JSON.stringify({ p: { p: [1, 0, 200], a: { n: 'Áďa' } } }));
