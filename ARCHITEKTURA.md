@@ -51,7 +51,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Nová hala: záznam v `HALY` (dveře `dv`, zakázka `zak`, stanoviště `zast` pro popisy a dětskou exkurzi), stavba přes `haStavba` (sloučené sítě, ztmavení u země, stíny do podlahy) a `haPlast` (podlaha, stěny, vazníky, světlíky). Překážky `pr` jsou `[x0, z0, x1, z1, výška]`, drží chodce i kameru.
 - Hra je objekt pro `haHraStart`: `krok` (pevný krok), `kresli` (snímek), `kamera`, `klavesa`, `rada`, `konec`; běží jen s misí a skončí přes `hotovo`. Tlačítka kreslí `haTlac`, odezvu `haHlas`. Zakázku zapíše `haZakazka`, dítěti dá místo práce exkurzi.
 - Přilbu a vestu dělá postava sama: doplněk hlavy 5 v `avNaHlavu` a barva `'vesta#rrggbb'` v `oblec`.
-- Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 281, je odhad.
+- Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 181, je odhad.
 ## Vlastní postava (`src/avatar.js`)
 - `avatarMuj()` uložený vzhled (obyčejný JSON do 300 B), `avatarOver(o)` z čehokoli udělá platný a nikdy nevyhodí chybu, `avatarPostava(a)` skupina jako `postava()`, `avatarUvolni(g)` ji uklidí. Data odjinud pouštěj vždy přes `avatarOver`.
 - `pan` se za běhu vymění (`avatarPan`), proto si odkaz na něj nikde neschovávej. Kdo chce vědět o změně, přidá funkci do `avatarZmena`.

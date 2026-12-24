@@ -28,7 +28,7 @@ const MISTA2 = [
   ['Drift', 'parkoviště u Preymesseru', 206, -545],
   ['Cihelna', 'výrobní hala nad hřištěm', 51.55, 564.75],
   ['Montáž kol', 'Schedl, hala vedle parkoviště', 227.73, -521.66],
-  ['Sklad', 'Preymesser, regály a rampy', 291.33, -527.42],
+  ['Sklad', 'Preymesser, regály a rampy', 196.56, -480.13],
 ];
 const uvPoly = (P, x, z) => {
   let k = false;

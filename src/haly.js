@@ -743,6 +743,7 @@ function haHraStart(o) {
   o.m = h.mise;
   h.v = h.pv = h.vys = h.vy = 0;
   h.ge = h.zam = null;
+  h.zt = 0;
   for (const k in kl) delete kl[k];
   kou.pust?.();
   gestaOtevri(false);
@@ -884,8 +885,13 @@ function haZaber(oko, na, sirka, fov = 46) {
     b = new THREE.Vector3(...na),
     l = a.distanceTo(b),
     p = innerWidth / innerHeight,
-    nej = Math.tan((fov * Math.PI) / 360) * l * 2 * p;
-  haFov(nej < sirka ? Math.min(82, (Math.atan(sirka / (2 * l * p)) * 360) / Math.PI) : fov);
+    potreba = (f, k = 1) => sirka / (2 * l * k * p * Math.tan((f * Math.PI) / 360));
+  // nejdřív se rozšíří zorné pole, pak kamera couvne, nejdál ke stěně
+  const f = potreba(fov) > 1 ? Math.min(70, (Math.atan(sirka / (2 * l * p)) * 360) / Math.PI) : fov,
+    k = Math.max(1, potreba(f));
+  a.sub(b).multiplyScalar(k).add(b);
+  a.z = Math.min(a.z, d.D - 0.5);
+  haFov(f);
   cam.up.set(0, 1, 0);
   cam.position.set(d.ox + a.x, d.y + a.y, d.oz + a.z);
   cam.lookAt(d.ox + b.x, d.y + b.y, d.oz + b.z);

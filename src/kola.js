@@ -686,6 +686,7 @@ function koHra(m) {
       pan.rotation.set(0, h.pr, 0);
     },
     kamera() {
+      d.ob.visible = innerWidth < innerHeight; // na šířku ji zakrývá stejné pořadí na displeji
       haZaber([KOL.st, 3.1, LZ + 4.7], [KOL.st, 1.12, LZ - 1.2], 8.4, 44);
     },
     konec() {
@@ -698,7 +699,6 @@ function koHra(m) {
   d.jede.length = 0;
   haHraStart(o);
   $('tovo').hidden = false;
-  d.ob.visible = false; // při hře je pořadí na displeji
   koMonitor(d, F, o);
   o.tlac();
 }

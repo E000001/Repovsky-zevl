@@ -13,7 +13,7 @@ const RE_R = [
   reJmeno = q => RE_R[q[0]][0] + q[1] + (q[2] ? ' v patře' : ' dole');
 HALY.regaly = {
   jmeno: 'Sklad u rampy',
-  dv: [291.33, -527.42, 2.8277],
+  dv: [196.56, -480.13, 2.821],
   od: 1.2,
   zak: 13,
   vstup: 'vejít do skladu',
