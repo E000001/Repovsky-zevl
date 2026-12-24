@@ -101,6 +101,13 @@ await mer('mista',async()=>{const v=[],poc=l=>Object.entries(l.reduce((a,k)=>(a[
  r=await hr(6,()=>{const q=sim.stoji.find(q=>q.userData.moje);H.px=q.position.x+1.6;H.pz=q.position.z+.5;H.prom=0},t=>{if(t==.5)sim.akce();if(t>1.2)sim.kl.KeyW=1;vm=Math.max(vm,H.v||0)});v.push(pis('jizda_hra',r,poc(r.log)+' rychlost '+vm.toFixed(1)),'nastup a jizda '+(!!H.au&&r.log.includes('dvere')&&r.log.includes('startér')&&vm>5));
  klid();H.au=sim.stoji[0]||sim.stoji[1];H.x=118;H.z=14;r=await scena(4,()=>{H.v=5;H.st=.4;H.blik=1},null,{od:1});v.push('blinkr '+r.log.filter(k=>k=='blik').length+' '+(r.log.filter(k=>k=='blik').length>=6));
  klid();H.pen=500;r=await scena(4,t=>{if(t==1){H.px=sim.HOSP[0];H.pz=sim.HOSP[1];H.nab=()=>{};document.getElementById('pan').hidden=false;H.pen-=55;sim.napij(.25)}});H.prom=0;v.push(pis('pivo_nabidka',r,poc(r.log)),'pivo a mince v pauze '+(r.log.includes('pivo')&&r.log.includes('mince')&&rms(r.x,1.3*SR,2.3*SR)>.003));v.push('chyba zvuku '+(sim.zvukApi.chyba||'zadna'));return v});
+// výrobní haly: hukot provozu v každé hale, celá směna v cihelně, u linky i s vozíkem; hukot nesmí překrýt odezvu hry
+await mer('mista',async()=>{const v=[],R={};
+ for(const id of['cihelna','kola','regaly']){klid();if(sim.dum)sim.rdVen();sim.haVstup(id);R[id]=await scena(5,()=>{},null,{od:1});v.push(pis('hala_'+id,R[id]))}
+ const prac={cihelna:[11,t=>{const o=sim.haPrace(),q=o?.aktivni?.();if(q&&o.start<=0&&q.x>21.6)o.dej(q.t=='dobra'?1:2)}],kola:[12,(t,n)=>{const o=sim.haPrace();if(!o||o.start>0||n%18)return;if(o.d==null)o.dej('d',o.F[0][0]);else if(o.p==null)o.dej('p',o.F[0][1])}],regaly:[13,t=>{sim.kl.KeyW=t%4<2.5?1:0;sim.kl.KeyS=t%4>2.7?1:0}]},poc=l=>Object.entries(l.reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{})).map(q=>q.join(' ')).join(', ');
+ for(const id in prac){klid();if(sim.dum)sim.rdVen();sim.haVstup(id);sim.postup.hv[0]=sim.postup.hv[1]=sim.postup.hv[2]=3;sim.ukol(prac[id][0]);let n=0;const r=R['p_'+id]=await scena(14,(t,dt)=>{prac[id][1](t,n++);sim.hraKrok(dt)},null,{od:1});v.push(pis('smena_'+id,r,poc(r.log)));sim.kl.KeyW=sim.kl.KeyS=0;sim.rdVen()}
+ const H3=['cihelna','kola','regaly'];
+ v.push('hukot hal slyšet a neruší '+H3.every(i=>R[i].dba>-52&&R[i].dba<-30)+' směna nad hukotem '+H3.every(i=>R['p_'+i].dba>R[i].dba+1)+' nepřebuzeno '+Object.values(R).every(r=>r.sp<-2&&!r.nan&&!r.lup));return v});
 await p.close();
 
 // ---- bez Web Audio hra běží dál potichu

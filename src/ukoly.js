@@ -165,6 +165,12 @@ function ukolKrok(dt, X, Z) {
       m.rt = 0;
     }
     m.rt += dt;
+    // minuta driftu se spustila sama při průjezdu; kdo vystoupí bez bodů, má volno a dveře haly ho pustí
+    if (m.zde && !h.au && m.bo < 100) {
+      h.mise = null;
+      h.zt = 0;
+      return;
+    }
     const ven = !naDrift(X, Z);
     if (ven && h.zt <= 0) zprava('Zpátky na parkoviště', 0.5);
     if (h.au && m.rt > 2.2 && b > 1.8 && h.zt <= 0) zprava('Točíš se na místě, to se nepočítá', 0.8);

@@ -145,7 +145,7 @@ function sitKrok(hned) {
           Math.min(3, Math.round((h.prom || 0) * 2)),
           dum && h.pul ? 2 : h.kouri > 0 ? 1 : 0,
           Math.max(0, SIT_DRUHY.indexOf(h.au?.druh_)),
-          dum ? 1 : 0,
+          haKod(),
         ]
       : [0, 0, 0, 0, 0];
   const Z = {},
@@ -261,7 +261,7 @@ function sitPrijmi(q) {
     h.prom = sitCele(i[1], 4) ? i[1] : 0;
     h.drzi = sitCele(i[2], 3) ? i[2] : 0;
     h.druh = sitCele(i[3], SIT_DRUHY.length) ? i[3] : 0;
-    h.uvnitr = i[4] === 1 ? 1 : 0;
+    h.uvnitr = sitCele(i[4], HA_KODY.length) ? i[4] : 0; // 1 Radnice, dál haly podle HA_KODY
   }
   h.de = P.d;
   if (sitDalsi(P.g) && P.g[0] !== h.gN) {
