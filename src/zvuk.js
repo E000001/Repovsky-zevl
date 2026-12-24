@@ -486,7 +486,14 @@ const zvR = (a, b) => a + Math.random() * (b - a);
 // jméno: [délka, hlasitost, priorita, sběrnice, dosah v metrech, jak zní(H, s)]
 const ZVUKY = {
   // --- výrobní haly
-  pas: [0.3, 0.09, 0, 'svet', 26, H => (zvTon(H, 190 * zvR(0.9, 1.1), 0, 0, 0.3, 0.016, 'triangle', 120), zvSum(H, 0, 0, 0.3, 0.01, 'bandpass', 1250, 1.2))],
+  pas: [
+    0.3,
+    0.09,
+    0,
+    'svet',
+    26,
+    H => (zvTon(H, 190 * zvR(0.9, 1.1), 0, 0, 0.3, 0.016, 'triangle', 120), zvSum(H, 0, 0, 0.3, 0.01, 'bandpass', 1250, 1.2)),
+  ],
   cihla: [
     0.6,
     0.34,
@@ -511,7 +518,14 @@ const ZVUKY = {
     },
   ],
   bzuk: [0.5, 0.2, 5, 'ui', 0, H => [0, 0.16].forEach(a => zvTon(H, 150, a, 0.09, 0.42, 0.02, 'square', 0, 0.006))],
-  strih: [0.7, 0.2, 1, 'svet', 26, H => (zvSum(H, 0, 0.12, 0.3, 0.03, 'highpass', 3600, 0.6, 0, 0.04), zvTon(H, 110, 0.13, 0, 0.6, 0.03, 'sine', 66))],
+  strih: [
+    0.7,
+    0.2,
+    1,
+    'svet',
+    26,
+    H => (zvSum(H, 0, 0.12, 0.3, 0.03, 'highpass', 3600, 0.6, 0, 0.04), zvTon(H, 110, 0.13, 0, 0.6, 0.03, 'sine', 66)),
+  ],
   pneu: [
     1,
     0.32,
@@ -524,8 +538,22 @@ const ZVUKY = {
       zvSum(H, 0.25, 0, 0.3, 0.02, 'lowpass', 800);
     },
   ],
-  klik: [0.2, 0.22, 3, 'ui', 0, H => (zvTon(H, 720, 0, 0, 0.4, 0.014, 'triangle'), zvSum(H, 0, 0, 0.25, 0.006, 'bandpass', 2400, 1))],
-  hydr: [1.6, 0.2, 3, 'svet', 30, H => (zvTon(H, 210, 0, 1.1, 0.24, 0.06, 'sawtooth', 330, 0.1), zvSum(H, 0, 1.1, 0.1, 0.06, 'bandpass', 900, 1.6, 0, 0.1))],
+  klik: [
+    0.2,
+    0.22,
+    3,
+    'ui',
+    0,
+    H => (zvTon(H, 720, 0, 0, 0.4, 0.014, 'triangle'), zvSum(H, 0, 0, 0.25, 0.006, 'bandpass', 2400, 1)),
+  ],
+  hydr: [
+    1.6,
+    0.2,
+    3,
+    'svet',
+    30,
+    H => (zvTon(H, 210, 0, 1.1, 0.24, 0.06, 'sawtooth', 330, 0.1), zvSum(H, 0, 1.1, 0.1, 0.06, 'bandpass', 900, 1.6, 0, 0.1)),
+  ],
   pip: [0.4, 0.09, 1, 'svet', 30, H => zvTon(H, 1250, 0, 0.17, 0.5, 0.02, 'square', 0, 0.01)],
   tut: [
     0.9,
@@ -1165,8 +1193,12 @@ function zvOkoli(z, h, t, stop) {
   zvCil(z.vitr.g, dum?.hala ? 0 : vi * por * (h.au ? 0.3 : 1), 0.4);
   // strojovna: hluboký hukot a ventilátory
   const ha = dum?.hala && !stop ? dum.hluk || 0 : 0;
-  zvCil(z.halaS.g, ha * 0.3 * (0.9 + 0.1 * Math.sin(t * 2.3)), 0.3);
+  zvCil(z.halaS.g, ha * 0.11 * (0.9 + 0.1 * Math.sin(t * 2.3)), 0.3);
   zvCil(z.halaV.g, ha * 0.05, 0.3);
+  // elektromotor vozíku stoupá s rychlostí
+  const mo = ha ? Math.abs(dum.hra?.jizda && dum.vz ? dum.vz.v : 0) : 0;
+  zvCil(z.halaM.g, Math.min(1, mo / 3) * 0.2, 0.08);
+  zvCil(z.halaM.f, 260 + mo * 110, 0.08);
   zvCil(z.vitr.f, 260 + por * 160 + let_v * 14, 0.4);
   zvCil(z.svist.g, h.let ? Math.min(0.11, (let_v / 45) ** 1.5 * 0.11) : 0, 0.3);
   zvCil(z.svist.f, 700 + let_v * 22, 0.3);

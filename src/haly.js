@@ -645,6 +645,21 @@ function haVozik(b = HA_ORANZ) {
   };
   return G_;
 }
+// ---- více hráčů: v jaké místnosti kdo je (0 venku, 1 Radnice, dál haly)
+const HA_KODY = [0, 0, 'cihelna', 'kola', 'regaly'],
+  haKod = () => (!dum ? 0 : dum.hala ? HA_KODY.indexOf(dum.id) : 1);
+// kdo ve skladu sedí, řídí vozík; ten jeho se přidá k postavě
+function haHost(h) {
+  const jede = dum.id == 'regaly' && h.a < -0.5;
+  if (jede && !h.g.vozik) {
+    const v = (h.g.vozik = haVozik('#c9a21c'));
+    v.scale.setScalar(1 / h.g.scale.x);
+    v.position.set(0.28 / h.g.scale.x, -0.5 / h.g.scale.x, 0);
+    v.zdvih(0.06);
+    h.g.add(v);
+  }
+  if (h.g.vozik) h.g.vozik.visible = jede;
+}
 // ---- vstup, odchod, pohyb
 const haTady = id => dum?.hala && dum.id == id;
 function haVstup(id) {
