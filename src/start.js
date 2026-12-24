@@ -37,9 +37,11 @@ async function start() {
   ren.toneMappingExposure = 1.42;
   ren.shadowMap.enabled = true;
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
-  const lidi = stahniSoubory(SOUB[1], 'low');
+  // celá linka nejdřív obci, na slabém připojení by jinak čekala na lidi a auta
+  const obec = stahniSoubory(SOUB[0], 'high'),
+    lidi = obec.then(() => stahniSoubory(SOUB[1], 'low'));
   lidi.catch(() => {});
-  const [d, tex] = await stahniObec();
+  const [d, tex] = await stahniObec(await obec);
   await dech(0, 'Stavím terén a domy');
   D = d;
   navesData();
@@ -47,6 +49,7 @@ async function start() {
   T = Float32Array.from(h, v => v / 100);
   parkData();
   radovkyData();
+  zelenData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
   cam = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);
@@ -199,6 +202,11 @@ async function start() {
     volno,
     veVozovce,
     stozary,
+    sloupky,
+    get popel() {
+      return popel.L.map(q => [q[2], q[3]]);
+    },
+    uDomu,
     pesVolno,
     clovekVolno,
     plotU,
@@ -330,6 +338,7 @@ async function start() {
   };
   sitStart();
   if (location.hash == '#hra') hraStart();
+  dotahni(tex);
 }
 start().catch(e => {
   console.error(e);

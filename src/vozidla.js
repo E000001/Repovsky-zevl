@@ -43,8 +43,8 @@ function kolaStredy(f, n) {
 }
 // osobní auta z vozy.py: síť, výkres karoserie a maska (R lak, G lesk, B svítí)
 // t, m: výkresy a masky podle atlasu ('' osobní auta, '2' kamion a autobus, '3' traktor)
-async function vozyNacti(b, t, m) {
-  vozB = await b.arrayBuffer();
+function vozyNacti(b, t, m) {
+  vozB = b;
   const n = new DataView(vozB).getUint32(0, true);
   vozH = JSON.parse(new TextDecoder().decode(new Uint8Array(vozB, 4, n)));
   vozH.o = 4 + n;

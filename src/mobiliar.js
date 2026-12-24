@@ -7,16 +7,11 @@ let parkuje = [],
 function popelnice_() {
   const L = [],
     C = ['#4a5156', '#3d6b45', '#4a5156', '#7a5a3c'];
-  D.brany.forEach(([x, z], i) => {
+  D.brany.forEach((q, i) => {
     if (i % 3) return;
-    let m = 1e9,
-      r = 0;
-    for (const l of D.ulice)
-      for (let k = 0; k < l.length; k += 2) {
-        const d = (l[k] - x) ** 2 + (l[k + 1] - z) ** 2;
-        if (d < m) [m, r] = [d, Math.atan2(l[k] - x, l[k + 1] - z)];
-      }
-    L.push([new THREE.Matrix4().makeRotationY(r).setPosition(x, vyska(x, z), z), barva(C[i % 4]), x, z]);
+    const v = kPlotu(...q);
+    if (v)
+      L.push([new THREE.Matrix4().makeRotationY(v[2]).setPosition(v[0], vyska(v[0], v[1]), v[1]), barva(C[i % 4]), v[0], v[1]]);
   });
   const g = new THREE.BoxGeometry(0.56, 1.02, 0.7).translate(0, 0.54, 0),
     dal = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.7 }), L.length),
@@ -30,6 +25,68 @@ function popelnice_() {
   }
   popel = { L, dal, bliz, t: 0, klic: '' };
   popelniceKrok(0, 118, 20);
+}
+// místo pro popelnici těsně u plotu vedle brány, zády k němu: před plotem, na úzkém chodníku za ním; [x, z, natočení]
+function kPlotu(x, z) {
+  let m = 4,
+    P = null,
+    u = 1e9,
+    U = null;
+  const usek = (a, b, c, d) => {
+    const e = c - a,
+      f = d - b,
+      t = meze(((x - a) * e + (z - b) * f) / (e * e + f * f || 1), 0, 1);
+    return [Math.hypot(a + e * t - x, b + f * t - z), a + e * t, b + f * t, e, f];
+  };
+  for (const [, , a, , b, c, , d] of D.ploty) {
+    if (Math.abs(a - x) + Math.abs(b - z) > 12) continue;
+    const q = usek(a, b, c, d);
+    if (q[0] < m) [m, P] = [q[0], q];
+  }
+  for (const l of D.ulice)
+    for (let k = 2; k < l.length; k += 2) {
+      const q = usek(l[k - 2], l[k - 1], l[k], l[k + 1]);
+      if (q[0] < u) [u, U] = [q[0], q];
+    }
+  if (!P) return null;
+  const L = Math.hypot(P[3], P[4]) || 1,
+    s = Math.sign((U[1] - x) * -P[4] + (U[2] - z) * P[3]) || 1,
+    nx = (-P[4] / L) * s,
+    nz = (P[3] / L) * s;
+  for (const o of [0.62, -0.62])
+    for (const t of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.8, -1.8]) {
+      const X = P[1] + nx * o + (P[3] / L) * t,
+        Z = P[2] + nz * o + (P[4] / L) * t;
+      if (
+        veVozovce(X, Z, 0.5) ||
+        uDomu(X, Z, 0.6) ||
+        D.ploty.some(q => odUsecky(X, Z, q[2], q[4], q[5], q[7]) < 0.5) ||
+        D.stromy.some(q => k2(X, Z, q[0], q[1]) < 0.7) ||
+        D.kere.some(q => k2(X, Z, q[0], q[1]) < 0.9)
+      )
+        continue;
+      return [X, Z, Math.atan2(nx * Math.sign(o), nz * Math.sign(o))];
+    }
+  return null;
+}
+const odUsecky = (x, z, a, b, c, d) => {
+  const e = c - a,
+    f = d - b,
+    t = meze(((x - a) * e + (z - b) * f) / (e * e + f * f || 1), 0, 1);
+  return Math.hypot(a + e * t - x, b + f * t - z);
+};
+// je bod v domě nebo blíž než r k jeho zdi?
+function uDomu(x, z, r) {
+  for (const { 4: c } of D.domy) {
+    if (Math.abs(c[0] - x) + Math.abs(c[1] - z) > 250) continue;
+    let v = false;
+    for (let i = 0, j = c.length - 2; i < c.length; j = i, i += 2) {
+      if (odUsecky(x, z, c[j], c[j + 1], c[i], c[i + 1]) < r) return true;
+      if (c[i + 1] > z != c[j + 1] > z && x < ((c[j] - c[i]) * (z - c[i + 1])) / (c[j + 1] - c[i + 1]) + c[i]) v = !v;
+    }
+    if (v) return true;
+  }
+  return false;
 }
 function popelniceKrok(dt, x, z) {
   const p = popel;
@@ -71,22 +128,50 @@ function vUlici(x, z, r) {
     return false;
   });
 }
+// nejbližší místo do 6 m, kde bod nevadí; null, když žádné není
+function vedle(x, z, vadi) {
+  for (let d = 0; d < 6; d += 0.2)
+    for (let i = 0; i < 16; i++) {
+      const X = x + Math.cos(i * 0.3927) * d,
+        Z = z + Math.sin(i * 0.3927) * d;
+      if (!vadi(X, Z)) return [X, Z];
+      if (!d) break;
+    }
+  return null;
+}
+// stromy z leteckého snímku, které vyšly do ulice, vedle ní; dvojité stromy a keře v domech pryč. Volá se, než se z dat staví.
+function zelenData() {
+  // ulice u ostrůvku se smrky vedla přes špičku živého plotu; mezi něj a plot domu se teď vejde auto
+  for (const q of D.ploty) if (q[0] == 'J') for (const i of [2, 5]) if (q[i] === 144 && q[i + 2] === -301) q[i + 2] = -299.2;
+  for (let i = 0, l = D.ulice[34]; i < l.length; i += 2)
+    if (l[i] > 134 && l[i] < 157) l[i + 1] -= l[i] < 143 || l[i] > 153 ? 1 : 1.6;
+  const S = [];
+  for (const q of D.stromy) {
+    const r = 0.25 + q[2] * 0.03,
+      n = vUlici(q[0], q[1], r) && vedle(q[0], q[1], (x, z) => vUlici(x, z, r) || uDomu(x, z, 1));
+    if (n === null) continue;
+    if (n) [q[0], q[1]] = n;
+    if (!S.some(p => k2(p[0], p[1], q[0], q[1]) < 1.2)) S.push(q);
+  }
+  D.stromy = S;
+  D.kere = D.kere.filter(q => !uDomu(q[0], q[1], 0));
+}
 // lampy z návrhu, které vyšly do ulice, na nejbližší místo vedle ní; volá se dřív, než se návrh postaví
 function lampyData() {
   for (const p of D.prvky) {
     if (p[0] != 'lampa' || !vUlici(p[1], p[3], 0.2)) continue;
-    hledej: for (let d = 0.2; d < 6; d += 0.2)
-      for (let i = 0; i < 16; i++) {
-        const x = p[1] + Math.cos(i * 0.3927) * d,
-          z = p[3] + Math.sin(i * 0.3927) * d;
-        if (vUlici(x, z, 0.2)) continue;
-        p[2] += vyska(x, z) - vyska(p[1], p[3]);
-        p[1] = x;
-        p[3] = z;
-        break hledej;
-      }
+    const n = vedle(p[1], p[3], (x, z) => vUlici(x, z, 0.2));
+    if (!n) continue;
+    p[2] += vyska(...n) - vyska(p[1], p[3]);
+    [p[1], p[3]] = n;
   }
 }
+// sloup nesmí stát ve zdi, ve stromu, v popelnici ani těsně u jiného sloupu
+const sloupMisto = (x, z) =>
+  !uDomu(x, z, 0.4) &&
+  !D.stromy.some(q => k2(x, z, q[0], q[1]) < 0.9) &&
+  !stozary.some(q => k2(x, z, q[0], q[1]) < 2) &&
+  !popel.L.some(q => k2(x, z, q[2], q[3]) < 0.7);
 function mobiliar() {
   const o = { p: [], c: [] },
     oD = { p: [], c: [] },
@@ -136,7 +221,7 @@ function mobiliar() {
           const uh = Math.atan2((dx / L + (o_ ? dx / L : ex / E)) * st, (dz / L + (o_ ? dz / L : ez / E)) * st),
             x = X + nx * w * st + (dx / L) * o_,
             z = Z + nz * w * st + (dz / L) * o_;
-          if (!volno(x, z) || veVozovce(x, z, 0.2)) continue;
+          if (!volno(x, z) || veVozovce(x, z, 0.2) || !sloupMisto(x, z)) continue;
           const y = vyska(x, z),
             M = new THREE.Matrix4().makeRotationY(uh).setPosition(x, y, z),
             dn =
@@ -154,36 +239,61 @@ function mobiliar() {
       }
       if ((s += L) > 19) {
         s = r() * 9;
-        const st = r() < 0.5 ? 1 : -1,
-          x = X + nx * 2.95 * st,
-          z = Z + nz * 2.95 * st;
+        const st = r() < 0.5 ? 1 : -1;
         if (
-          ![cesty.s3, cesty.s1, cesty.vych].some(
-            t => Math.hypot(bod(t, blizko(t, x, z)).x - x, bod(t, blizko(t, x, z)).z - z) < 6,
-          ) &&
           Math.hypot(X - 118, Z - 20) > 30 &&
-          !body.some(b => Math.hypot(b[0] - x, b[1] - z) < 7) &&
-          vol([x, z, dx / L, dz / L], 0, 2.6) &&
-          [-2, 0, 2].every(a => volno(x + nx * st * 0.95 + (dx / L) * a, z + nz * st * 0.95 + (dz / L) * a)) &&
-          !D.ulice.some((q, j) => j != ui && q.some((v, e) => e % 2 == 0 && Math.hypot(v - x, q[e + 1] - z) < 9))
+          ![cesty.s3, cesty.s1, cesty.vych].some(
+            t => Math.hypot(bod(t, blizko(t, X, Z)).x - X, bod(t, blizko(t, X, Z)).z - Z) < 7,
+          ) &&
+          !D.ulice.some((q, j) => j != ui && q.some((v, e) => e % 2 == 0 && Math.hypot(v - X, q[e + 1] - Z) < 10))
         )
-          body.push([x, z, Math.atan2(-dz * st, dx * st)]);
+          hledej: for (const e of [st, -st])
+            // celé na krajnici, ať projede protijedoucí; dál od osy jen tam, kde je místo
+            for (const w of [3.6, 3.5]) {
+              const x = X + nx * w * e,
+                z = Z + nz * w * e;
+              if (
+                body.some(b => Math.hypot(b[0] - x, b[1] - z) < 7) ||
+                !vol([x, z, dx / L, dz / L], 0, 2.6) ||
+                ![-2.4, -1.2, 0, 1.2, 2.4].every(a =>
+                  volno(x + nx * e * 0.95 + (dx / L) * a, z + nz * e * 0.95 + (dz / L) * a),
+                ) ||
+                D.brany.some(q => k2(q[0], q[1], x, z) < 4.5)
+              )
+                continue;
+              body.push([x, z, Math.atan2(-dz * e, dx * e)]);
+              break hledej;
+            }
       }
     }
   });
-  // k plotům, ať průjezd zůstane volný
+  // lampy a popelnice přibyly až po výběru míst; auto na ně ani do stromu nesmí
+  const vadi = ([x, z, a]) => {
+    const [c, n] = vpredG(a),
+      v = (X, Z, r) => Math.abs((X - x) * c + (Z - z) * n) < 2.7 + r && Math.abs((X - x) * n - (Z - z) * c) < 1 + r;
+    return (
+      [-2.3, 0, 2.3].some(o => [-0.8, 0.8].some(b => vUlici(x + c * o + n * b, z + n * o - c * b, 0))) ||
+      stozary.some(q => v(q[0], q[1], 0.15)) ||
+      popel.L.some(q => v(q[2], q[3], 0.4)) ||
+      D.stromy.some(q => v(q[0], q[1], 0.35)) ||
+      D.kere.some(q => v(q[0], q[1], 0.7))
+    );
+  };
   const B = ['#a9adaf', '#8f9396', '#dfe1e0', '#1f2a44', '#8d1f1c', '#2b2e30', '#5a4a42', '#2d5f9e', '#c8362c', '#e9e9e6'],
     T = ['kombi', 'hatch', 'kombi', 'suv', 'hatch', 'kombi', 'van'];
-  body.slice(0, mobil ? 26 : 60).forEach(([x, z, a], i) => {
-    const t = T[(i * 5 + 2) % 7],
-      q = vuz(B[(i * 7 + 3) % 10], t);
-    q.rotation.y = a;
-    q.position.set(x, vyska(x, z) + 0.04, z);
-    q.userData = { l: t == 'van' ? 5.2 : 4.5, park: 1, v: 0, dom: [x, z, a] };
-    q.frustumCulled = true;
-    scene.add(q);
-    parkuje.push(q);
-  });
+  body
+    .filter(q => !vadi(q))
+    .slice(0, mobil ? 26 : 60)
+    .forEach(([x, z, a], i) => {
+      const t = T[(i * 5 + 2) % 7],
+        q = vuz(B[(i * 7 + 3) % 10], t);
+      q.rotation.y = a;
+      q.position.set(x, vyska(x, z) + 0.04, z);
+      q.userData = { l: t == 'van' ? 5.2 : 4.5, park: 1, v: 0, dom: [x, z, a] };
+      q.frustumCulled = true;
+      scene.add(q);
+      parkuje.push(q);
+    });
   // stávající přechod a značky u obecního úřadu
   const c = cesty.s3 || trasa(D.cesty.s3),
     q = bod(c, blizko(c, 52, 50)),

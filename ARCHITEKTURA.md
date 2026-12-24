@@ -15,11 +15,13 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `sklad.cti('klic', vychozi, prevod)` a `sklad.pis('klic', objekt)`. Zápis má verzi `SKLAD_V`; `prevod(data, stará verze)` převede starší, jinak se zahodí. Nikdy nevyhodí chybu, bez úložiště drží hodnoty v paměti. Čti vždy s kontrolou tvaru, zápis může být cizí.
 - `uloz(k)`, `uloz(k, v)` pro jednotlivá čísla. „Začít od nuly“ smaže vše kromě `kvalita`, `zvuk` a `avatar`.
 ## Kvalita a kreslení (`src/kvalita.js`, `src/listi.js`)
+- `maleKrok`: stojící drobnosti do 3 m poloměru a auta za hranicí `auto_[2]` se na nízké a velmi nízké v dálce nekreslí. Schovávají se přes `layers`, `visible` patří hře. Prázdné skořápky z `rozdel` mají záporný poloměr, aby nestály volání.
 - Úrovně v `KV`: 0 nízká, 1 střední, 2 vysoká, 3 velmi nízká; pořadí od nejslabší je `PORADI`. „Je to nízká“ se ptej `kvL % 3 == 0`, ne `!kvL`.
 - V shaderech je na nízké `NIZKA` 1 a na velmi nízké 2, jinak není definované. Nový materiál přidaný za běhu projde `kvMat()`.
 - Stromy a keře mají tři stupně: celé, řidší, obrázek z atlasu pečeného při startu.
 ## Načítání (`src/nacteni.js`)
-- Obec se ukáže dřív než lidé a auta. Nový soubor zapiš do `SOUB` (první skupina jen to, bez čeho nejde obec) a uprav součet bajtů u `nacUkaz`. Dlouhou práci při startu děl přes `await dech()`. `node tests/nacteni.cjs` měří dobu, `LINKA=20` je rychlost v Mb/s.
+- Pořadí: obec s hrubými snímky (`p??.webp`), potom lidé a auta, po startu `dotahni()` ostřejší snímky (`o??.webp`) a hlasy, podle místa `dlazdice()` (`h??.webp`). Nový soubor zapiš do `SOUB` (první skupina jen to, bez čeho nejde obec) a uprav `NAC_B`; co jde, stahuj až v `dotahni()` a počítej s tím, že chybí. Objem hlídá `node tests/run.mjs stahovani`.
+- `postavy.json` a `vozy.json` balí `tools/zabal.mjs`, rozbalí je `src/balik.js`. Dlouhou práci při startu děl přes `await dech()`. `node tests/nacteni.cjs` měří dobu, `LINKA=20` je rychlost v Mb/s.
 ## Zvuk (`src/zvuk.js`, `src/radio.js`)
 - Vše je syntéza ve Web Audio. `zvukKrok` čte stav hry každý snímek (auto, kroky podle `h.faze`, peníze, let, míče, houpačky, vlak), takže většina dějů zní sama.
 - Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.
@@ -33,6 +35,11 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 
 ## Lampy a sloupy
 - `veVozovce` v `mobiliar.js` hlídá, aby lampa ani sloup s dráty nestály v žádné ulici, na návsi ani v křižovatce. Test: `node tests/run.mjs lampy`.
+
+## Co kde nesmí stát
+- `zelenData` v `mobiliar.js` hned po načtení dat uklidí stromy z ulic a keře z domů, dřív než se cokoli staví. `sloupMisto` hlídá lampy, sloupy a značky, `kPlotu` staví popelnice k plotu vedle brány, stojící auta (`body`, `vadi`) jsou celá mimo jízdní pruh. Sloupy a popelnice jsou v `kmeny`, takže neprojde člověk ani auto.
+- Nový sloup přidej do `stozary` (značku do `sloupky`). `naLavce` drží navigaci mimo lávku.
+- `node tests/run.mjs prekazky` rastruje celou nakreslenou obec po 25 cm: nic ve vozovce, ve zdi, ve vzduchu ani v sobě, každou ulicí se projde i projede, z mapy se nedá vypadnout.
 
 ## Hup na mostě
 - `MOHUP` v `most.js` zvedá most i lávku o metr (ve skutečnosti je rovný). `skokKrok` v `jizda.js` auto odlepí jen na mostě, když vozovka klesá rychleji než volný pád; let je `hra.sk`, ve vzduchu se neřídí. Test: `node tests/run.mjs skok`.

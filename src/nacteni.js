@@ -1,11 +1,20 @@
 // ---------- načtení ----------
 const POSTAV_T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; // typy postav z postavy.py
 const VOZY_A = ['', '2', '3', '4', '5']; // atlasy vozidel z vozy_typy.py
-// Nejdřív obec (terén, snímky), lidé a auta se dotahují za ní s nižší prioritou.
+// Nejdřív obec (terén, hrubé snímky p), lidé a auta se dotahují za ní s nižší prioritou.
+// Ostřejší snímky o, dlaždice h a hlasy až za běhu hry: dotahni() a dlazdice(). Bez nich hra běží dál.
 const SOUB = [
-  ['data.json', 'ao.jpg', 'o00.jpg', 'o10.jpg', 'o01.jpg', 'o11.jpg', 'mraky.webp'],
-  ['postavy.json', 'vozy.json', ...VOZY_A.flatMap(a => [`vozy${a}.webp`, `vozy${a}_m.webp`]), ...POSTAV_T.map(t => 't' + t + '.webp'), 't4n.webp'],
+  ['data.json', 'ao.webp', 'p00.webp', 'p10.webp', 'p01.webp', 'p11.webp', 'mraky.webp'],
+  [
+    'postavy.json',
+    'vozy.json',
+    ...VOZY_A.flatMap(a => [`vozy${a}.webp`, `vozy${a}_m.webp`]),
+    ...POSTAV_T.map(t => 't' + t + '.webp'),
+    't4n.webp',
+  ],
 ];
+// kolik bajtů se stáhne před startem, hlídá tests/stahovani.cjs
+const NAC_B = 6.32e6;
 let nacMam = 0;
 // ukazatel: stahování 0 až 70 %, stavba 70 až 100 %
 const nacUkaz = (p, t) => {
@@ -26,6 +35,7 @@ const dech = (p, t) => {
     );
   });
 };
+const mb = n => (n / 1e6).toLocaleString('cs', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const stahniSoubory = (f, pri) =>
   Promise.all(
     f.map(async u => {
@@ -42,22 +52,28 @@ const stahniSoubory = (f, pri) =>
             c.push(value);
             cast += value.length;
             nacMam += value.length;
-            nacUkaz(Math.min(70, (nacMam / 12.9e6) * 70));
+            if ($('nmb')) $('nmb').textContent = mb(Math.min(nacMam, NAC_B)) + ' z ' + mb(NAC_B) + ' MB';
+            nacUkaz(Math.min(70, (nacMam / NAC_B) * 70));
           }
           return new Blob(c);
         } catch (e) {
           nacMam -= cast;
-          if (pokus > 1) throw e;
+          // bez obrázku se obejde, místo něj bude šedá plocha; bez dat ne
+          if (pokus > 1) {
+            if (pri == 'low' && u.endsWith('.webp')) return null;
+            throw e;
+          }
           await new Promise(o => setTimeout(o, 600 * (pokus + 1)));
         }
       }
     }),
   );
-async function stahniObec() {
-  const b = await stahniSoubory(SOUB[0], 'high');
+async function stahniObec(b) {
   const tex = [];
-  tex.push(...(await Promise.all(b.slice(1, 6).map((x, i) => obrTex(x, i ? 2048 : 1024)))));
-  const t = (texMr = new THREE.Texture(await createImageBitmap(b[6], { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' })));
+  tex.push(...(await Promise.all(b.slice(1, 6).map((x, i) => obrTex(x, 1024)))));
+  const t = (texMr = new THREE.Texture(
+    await createImageBitmap(b[6], { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }),
+  ));
   t.flipY = false;
   t.wrapS = THREE.RepeatWrapping;
   t.generateMipmaps = false;
@@ -68,6 +84,13 @@ async function stahniObec() {
 async function stahniLidi(slib) {
   const b = await slib;
   const kr = async (x, lin) => {
+    x ??= await new Promise(ok => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 2;
+      c.getContext('2d').fillStyle = lin ? '#000' : '#8a8a8a';
+      c.getContext('2d').fillRect(0, 0, 2, 2);
+      c.toBlob(ok);
+    });
     const im = await createImageBitmap(x, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     let z = im;
     if (mobil) {
@@ -95,9 +118,32 @@ async function stahniLidi(slib) {
     }),
   ]);
   po['4n'] = await kr(dej('t4n.webp'), 1); // záhyby hráčova oblečení
-  const bin = async x => new Blob([bajty(JSON.parse(await x.text()))]);
-  await postavyNacti(await bin(dej('postavy.json')), po);
-  await vozyNacti(await bin(dej('vozy.json')), vt, vm);
+  const bin = async x => rozbal(JSON.parse(await x.text()));
+  postavyNacti(await bin(dej('postavy.json')), po);
+  await dech(74);
+  vozyNacti(await bin(dej('vozy.json')), vt, vm);
+}
+// po startu, jedno po druhém: ostřejší snímky obce, potom hlasy. Co chybí, zůstane hrubé nebo němé.
+const usetri = () => !!navigator.connection?.saveData;
+async function dotahni(tex) {
+  const N = ['o00', 'o10', 'o01', 'o11'];
+  for (let i = 0; i < 4 && !usetri(); i++)
+    try {
+      const r = await fetch(N[i] + '.webp', { priority: 'low' });
+      if (!r.ok) throw Error(N[i] + ' ' + r.status);
+      const n = await obrTex(await r.blob(), 2048),
+        t = tex[i];
+      // jiný rozměr potřebuje novou texturu na kartě, objekt zůstává, ať o výměně nemusí nikdo vědět
+      t.dispose();
+      t.image = n.image;
+      t.needsUpdate = true;
+      ren.initTexture(t);
+      // nahrání do karty chvíli trvá, další až za okamžik
+      await new Promise(ok => setTimeout(ok, 400));
+    } catch (e) {
+      console.warn(e);
+    }
+  if (!usetri()) recNacti();
 }
 async function obrTex(x, k) {
   const u = URL.createObjectURL(x),
@@ -151,7 +197,7 @@ async function shadery(p0, p1) {
     n = P.length,
     t = performance.now();
   while (P.length && performance.now() - t < 12000) {
-    for (let i = P.length; i--; ) if (gl.getProgramParameter(P[i], e.COMPLETION_STATUS_KHR)) P.splice(i, 1);
+    for (let i = P.length; i--;) if (gl.getProgramParameter(P[i], e.COMPLETION_STATUS_KHR)) P.splice(i, 1);
     await dech(p0 + (p1 - p0) * (1 - P.length / n));
   }
 }

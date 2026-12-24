@@ -28,6 +28,7 @@ const kc = n => n.toLocaleString('cs') + ' Kč',
 const vpred = r => [Math.cos(r), -Math.sin(r)],
   uhel = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+const naLavce = (x, z) => naMostu(x, z) && x - moX(z) < -3.9;
 // silniční síť pro navigaci, návrat na silnici a povrch
 function hraPriprav() {
   const N = [],
@@ -47,8 +48,11 @@ function hraPriprav() {
       const n = N.length;
       N.push([l[i], l[i + 1]]);
       E.push([]);
-      if (a.length) spoj(n, n - 1);
-      a.push(n);
+      // lávka je jen pro pěší, navigace vede po mostě
+      if (!naLavce(l[i], l[i + 1])) {
+        if (a[a.length - 1] === n - 1) spoj(n, n - 1);
+        a.push(n);
+      }
       const p = [l[i] + D.W / 2, l[i + 1] + D.H / 2];
       i ? cUl.lineTo(...p) : cUl.moveTo(...p);
     }
@@ -104,6 +108,10 @@ function hraPriprav() {
     (kmeny[Math.floor(x / 4) + ',' + Math.floor(z / 4)] ??= []).push([x, z, r, n]);
   };
   for (const [a, b, h] of D.stromy) if (h > 4) dej(a, b, Math.min(0.55, h * 0.02 + 0.12), 0);
+  // sloupy a popelnice stojí těsně vedle vozovky, na ulici mimo ni hlídá mobiliar.js
+  const pevne = (x, z, r) => (kmeny[Math.floor(x / 4) + ',' + Math.floor(z / 4)] ??= []).push([x, z, r, 0]);
+  for (const q of popel.L) pevne(q[2], q[3], 0.32);
+  for (const [a, b] of [...stozary, ...sloupky]) pevne(a, b, 0.1);
   for (const [t, a, , b] of D.prvky) if (!naCeste(a, b)) dej(a, b, 0.4, 1);
 }
 const ix = (x, z) =>
@@ -173,7 +181,6 @@ const kmen = (x, z, r) => {
 // ---- start a konec
 function hraStart() {
   if (hra) return;
-  recNacti();
   if (!graf) hraPriprav();
   if (pes) chodit(false);
   txt('hst', navrh ? 'Návrh' : 'Dnes');
