@@ -4,6 +4,7 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 // kde není flock (Windows, Mac), běží testy přímo a počet hlídá jen VLAKEN
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
+ popelnice_sit:[/vidí let true/,/stejné místo true/,/uklizená true/,/kdo přijde později true/,/z letu true/,/střídání true/,/naráz true/,/zlomyslná true/,/velikost true/,/chyby 0/],
  popelnice:[/stala pevně true/,/auto projelo true/,/odletěla true/,/doletěla na zem a leží true/,/nezapadla ani nevisí true/,/znovu překážka true/,/pomalu jen strčí true/,/všechny náhodné v pořádku true/,/vrátí se domů true/,/ze silnice odletí true/,/žádná v domě ani zaseklá true/,/ozvěna true true true true true true/],
  motory:[/zacina 1.9 TDI true, stazeno jen motor0.mp3 true/,/vyska sedi true/,/bez lupancu true/,/hlasitost vyrovnana true/,/plny plyn hlasitejsi true/,/prska jen V8 a V12 true/,/vyber v pauze true/,/ukazka slyset true pak ticho true/,/drzi po nacteni a po smazani true/,/za jizdy vymenen true/,/bez souboru hraje dal true/,/cizi auto po starem true/],
  autobus:[/do obce true/,/z obce true/],

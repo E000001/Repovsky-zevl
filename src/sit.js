@@ -3,6 +3,7 @@
 // v formát, a avatar a av jeho pořadí, p pohyb, i ostatní, g gesto [pořadí, druh nebo -1], z rychlá zpráva [pořadí, číslo].
 // p = celá čísla v poměrech SIT_P: [čas ms, stav, x, y, z, otočení, rychlost, póza, běh, hlava, předklon, náklon, volant, kolébání, brzda],
 //     všechno absolutní, nuly na konci se vynechají (chůze kolem 45 B). Při stání se neposílá nic.
+// o = odkopnuté popelnice, popis v popelnice.js
 // i = [pauza, opilost 0-3, drží 0 nic 1 cigáro 2 pivo, druh vozu, uvnitř]
 // Co přijde od ostatních, je nedůvěryhodné: projde jen sitVzor, sitCele a avatarOver.
 const SIT_V = 1,
@@ -264,6 +265,7 @@ function sitPrijmi(q) {
     h.uvnitr = sitCele(i[4], HA_KODY.length) ? i[4] : 0; // 1 Radnice, dál haly podle HA_KODY
   }
   h.de = P.d;
+  h.o = P.o; // odkopnuté popelnice, ověřuje popOver
   if (sitDalsi(P.g) && P.g[0] !== h.gN) {
     const G = GESTA[P.g[1]];
     if (G && !(G[1] == 'pivo' && avDite(h.avatar?.t))) h.ge = { k: G[1], T: G[2], t: 0 };

@@ -43,20 +43,22 @@ function popSmer(X, Z, u0, strana) {
   }
   return [Math.cos(u0), Math.sin(u0), 1];
 }
+// vyndá popelnici od vrat do pohybu: p těžiště, v rychlost, w otáčení, r natočení, d původní místo
+const popPohyb = q =>
+  (q[4] ??= {
+    p: new THREE.Vector3(q[2], vyska(q[2], q[3]) + POP_T, q[3]),
+    v: new THREE.Vector3(),
+    w: new THREE.Vector3(),
+    r: new THREE.Quaternion().setFromRotationMatrix(q[0]),
+    d: q[0].clone(),
+    klid: 0,
+    cas: 0,
+  });
 function popVykopni(q, x, z, vx, vz) {
+  const i = popel.L.indexOf(q);
   const [X, Z] = popKde(q),
     v = Math.hypot(vx, vz),
-    b = (q[4] ??= {
-      p: new THREE.Vector3(X, 0, Z),
-      v: new THREE.Vector3(),
-      w: new THREE.Vector3(),
-      r: new THREE.Quaternion().setFromRotationMatrix(q[0]),
-      d: q[0].clone(),
-      y0: vyska(X, Z) + POP_T,
-      klid: 0,
-      cas: 0,
-    });
-  if (!b.p.y) b.p.y = b.y0;
+    b = popPohyb(q);
   popUvolni(q);
   b.ruka = 0.6;
   b.klid = 0;
@@ -69,6 +71,9 @@ function popVykopni(q, x, z, vx, vz) {
   const o = Math.min(9, v * 0.7);
   b.w.set((b.v.z / (v + 1)) * o, (Math.random() - 0.5) * o, (-b.v.x / (v + 1)) * o);
   zv('popel', Math.min(20, 3 + v), X, Z);
+  b.muj = 1;
+  b.cil = null;
+  popPosli(i);
 }
 // před krokem jízdy: co by auto právě zasáhlo, to odletí a auto jen lehce zpomalí
 function popAuto(h, L, dt) {
@@ -88,25 +93,43 @@ function popAuto(h, L, dt) {
 // tuhé těleso: tíha, odraz a tření v rozích krabice
 function popKrok(dt) {
   if (!popel) return;
-  const [a, r, u, dr, jed] = popZ,
+  popPrijmi(dt);
+  const [a, r, u, dr] = popZ,
     X = hra.au ? hra.x : hra.px,
     Z = hra.au ? hra.z : hra.pz;
   popel.L.forEach((q, i) => {
     const b = q[4];
     if (!b) return;
     b.ruka -= dt;
+    if (b.cil) {
+      // dolétla někomu jinému: plynule na místo, kde leží u něj
+      const k = Math.min(1, dt * 8);
+      b.p.lerp(b.cil.p, k);
+      b.r.slerp(b.cil.r, k);
+      if (b.p.distanceTo(b.cil.p) < 0.01) {
+        b.p.copy(b.cil.p);
+        b.r.copy(b.cil.r);
+        b.cil = null;
+        b.klid = 1;
+        popPrekazka(q);
+      }
+      return popZapis(q, i);
+    }
     if (b.klid > 0.4) {
       // leží; auta z provozu ji odhodí znovu a mimo dohled se vrátí ke svým vratům
-      for (const o of auta) {
-        const w = o.userData,
-          p = o.position;
-        if (o.visible && w.v > 1 && Math.abs(p.x - b.p.x) < 7 && popVObrysu(q, p.x, p.z, o.rotation.y, w.l, 0.1)) {
-          const [c, n] = vpred(o.rotation.y);
-          return popVykopni(q, p.x, p.z, c * w.v, n * w.v);
+      // provoz má každý hráč vlastní, takže ve společné hře odhodí jen popelnici, za kterou odpovídám já
+      if (b.muj || !sit.hraci.size)
+        for (const o of auta) {
+          const w = o.userData,
+            p = o.position;
+          if (o.visible && w.v > 1 && Math.abs(p.x - b.p.x) < 7 && popVObrysu(q, p.x, p.z, o.rotation.y, w.l, 0.1)) {
+            const [c, n] = vpred(o.rotation.y);
+            return popVykopni(q, p.x, p.z, c * w.v, n * w.v);
+          }
         }
-      }
       b.cas += dt;
-      if (b.cas > 25 && Math.min(k2(b.p.x, b.p.z, X, Z), k2(q[2], q[3], X, Z)) > 90) popDomu(q, i);
+      const daleko = (x, z) => Math.min(k2(b.p.x, b.p.z, x, z), k2(q[2], q[3], x, z)) > 90;
+      if (b.cas > 25 && daleko(X, Z) && [...sit.hraci.values()].every(h => daleko(h.x, h.z))) popDomu(q, i);
       return;
     }
     b.v.y -= 9.81 * dt;
@@ -175,15 +198,20 @@ function popKrok(dt) {
     if (b.klid > 0.4) {
       popPrekazka(q);
       b.cas = 0;
+      if (b.muj) popPosli(i);
     }
-    q[0].compose(b.p, b.r, jed);
-    q[0].multiply(popM);
-    popKresli(q, i);
+    popZapis(q, i);
   });
+}
+function popZapis(q, i) {
+  q[0].compose(q[4].p, q[4].r, popZ[4]);
+  q[0].multiply(popM);
+  popKresli(q, i);
 }
 const popM = new THREE.Matrix4().makeTranslation(0, -POP_T, 0);
 function popDomu(q, i) {
   popUvolni(q);
+  popNechci(i);
   q[0].copy(q[4].d);
   q[4] = null;
   popPrekazka(q);
@@ -195,4 +223,94 @@ function popKresli(q, i) {
     m = n < 0 ? popel.dal : popel.bliz;
   m.setMatrixAt(n < 0 ? i : n, q[0]);
   m.instanceMatrix.needsUpdate = true;
+}
+
+// ---- společná hra
+// Pole o v mém stavu: nejvýš POP_N popelnic, které jsem odkopl naposled, každá jednou, od nejstarší:
+// [verze, číslo, x, y, z, natočení ×4] = leží tady; a navíc [rychlost ×3, otáčení ×3, přes plot] = právě odletěla.
+// Let si každý spočítá sám ze stejného začátku, konec srovná zpráva o dopadu. Kdo ji odkopl naposled, ten za ni odpovídá.
+// Verze má každá popelnice svou (q[6] = [verze, čí]): náraz +2, dopad +1. Vyšší vyhrává, při shodě větší id hráče, takže
+// i když do ní dva strčí naráz nebo někomu vypadne spojení, všichni skončí u stejné.
+const POP_N = 4,
+  popMoje = [];
+let popZnovu = 0; // za jak dlouho seznam zopakovat, kdyby se zpráva cestou ztratila
+function popNechci(i, tise) {
+  const k = popMoje.findIndex(e => e[1] == i);
+  if (k < 0) return;
+  popMoje.splice(k, 1);
+  if (!tise) sitPole('o', popMoje.slice());
+}
+function popPosli(i) {
+  const b = popel.L[i][4],
+    c = a => a.map(q => Math.round(q * 100) || 0),
+    ver = (popel.L[i][6]?.[0] || 0) + (b.klid > 0.4 ? 1 : 2),
+    e = [ver, i, ...c([...b.p.toArray(), ...b.r.toArray()])];
+  if (b.klid <= 0.4) e.push(...c([...b.v.toArray(), ...b.w.toArray()]), b.pres ? 1 : 0);
+  popel.L[i][6] = [ver, sit.ja || ''];
+  popNechci(i, 1);
+  popMoje.push(e);
+  if (popMoje.length > POP_N) popMoje.shift();
+  popZnovu = 0.6;
+  sitPole('o', popMoje.slice());
+}
+// cizí data: jen celá čísla v mezích, popelnice nejvýš 150 m od svých vrat a u země
+function popOver(e) {
+  if (!Array.isArray(e) || (e.length != 9 && e.length != 16) || !e.every(Number.isInteger)) return null;
+  const q = popel.L[e[1]];
+  if (!q || !sitCele(e[0], 1e6)) return null;
+  const c = e.slice(2).map(a => a / 100),
+    [x, y, z] = c;
+  if (Math.abs(x - q[2]) > 150 || Math.abs(z - q[3]) > 150 || Math.abs(x) > D.W / 2 - 4 || Math.abs(z) > D.H / 2 - 4) return null;
+  if (!(Math.abs(y - vyska(x, z)) < 12)) return null;
+  const r = new THREE.Quaternion(c[3], c[4], c[5], c[6]);
+  if (!(r.length() > 0.5 && r.length() < 1.5)) return null;
+  const o = { ver: e[0], i: e[1], p: new THREE.Vector3(x, y, z), r: r.normalize() };
+  if (e.length == 16) {
+    o.v = new THREE.Vector3(c[7], c[8], c[9]).clampLength(0, 25);
+    o.w = new THREE.Vector3(c[10], c[11], c[12]).clampLength(0, 25);
+    o.pres = e[15] ? 1 : 0;
+  }
+  return o;
+}
+function popPrijmi(dt) {
+  if (popZnovu > 0 && (popZnovu -= dt) <= 0) sitPole('o', popMoje.slice());
+  for (const h of sit.hraci.values()) {
+    if (h.oV !== h.o) {
+      h.oV = h.o;
+      if (Array.isArray(h.o) && !sit.skryti.has(h.id))
+        for (const e of h.o.slice(0, POP_N)) {
+          const o = popOver(e);
+          if (!o || !popNovejsi(o, h.id)) continue;
+          // auto toho hráče je vidět asi o 150 ms později, popelnice s ním
+          (h.oF ??= []).push([0.15, o]);
+        }
+    }
+    if (h.oF?.length) {
+      for (const f of h.oF) f[0] -= dt;
+      while (h.oF.length && h.oF[0][0] <= 0) popCizi(h.oF.shift()[1], h.id);
+    }
+  }
+}
+function popNovejsi(o, id) {
+  const [n, kdo] = popel.L[o.i][6] || [0, ''];
+  return o.ver > n || (o.ver == n && id > kdo);
+}
+function popCizi(o, id) {
+  if (!popNovejsi(o, id)) return;
+  const q = popel.L[o.i],
+    b = popPohyb(q);
+  q[6] = [o.ver, id];
+  popNechci(o.i);
+  popUvolni(q);
+  b.muj = b.klid = b.cas = 0;
+  if (o.v) {
+    b.p.copy(o.p);
+    b.r.copy(o.r);
+    b.v.copy(o.v);
+    b.w.copy(o.w);
+    b.pres = o.pres;
+    b.ruka = 0.6;
+    b.cil = null;
+    zv('popel', Math.min(20, 3 + o.v.length()), o.p.x, o.p.z);
+  } else b.cil = o;
 }

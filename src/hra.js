@@ -450,11 +450,11 @@ function hraFyz(dt) {
   h.ct += dt;
   h.nt = (h.nt || 0) - dt;
   gestaKrok(dt);
+  popKrok(dt); // i z hospody a z letu, ať se nezastaví ve vzduchu
   if (dum) return rdKrok(dt);
   if (h.let) return letKrok(dt);
   if (h.au) autoKrok(dt);
   else if (!h.akt?.vl) pesKrok(dt);
-  popKrok(dt);
   zabavaKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   if (!hra) return;
   vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);

@@ -538,7 +538,7 @@ function hraciOtevri(on = !hraciOkno) {
       ),
       hraciEl('h2', { id: 'sitn' }),
       hraciEl('div', { id: 'sitl' }),
-      hraciEl('p', { textContent: 'Hodinu, provoz a lidi z obce má každý svoje. Společní jste jen vy.' }),
+      hraciEl('p', { textContent: 'Hodinu, provoz a lidi z obce má každý svoje. Společní jste vy a odkopnuté popelnice.' }),
     );
     hraciRadky = '';
     hraciSeznam();
