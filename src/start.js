@@ -51,6 +51,8 @@ async function start() {
   radovkyData();
   detailyData();
   ctyriData();
+  vilaData();
+  strechyData();
   naroziData();
   zmrzlinaData();
   rohData();
@@ -213,6 +215,10 @@ async function start() {
       return stoji;
     },
     volno,
+    vilaB,
+    NADRZ,
+    logNad,
+    uvPoly,
     naVychode,
     vyDum,
     VLR,

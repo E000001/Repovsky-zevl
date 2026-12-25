@@ -31,7 +31,7 @@ await p.waitForFunction(()=>sim.zvukApi,null);console.log('ozvěna',await p.eval
  // [hladina v okně po ráně, špička, běžela ozvěna]; okolní smyčky jsou ztlumené
  const mer=async(od,po)=>{const c=new OfflineAudioContext(1,2*SR,SR);A.start(c);for(let i=0;i<8;i++)A.krok();A.z.okT=1e9;let oz=0;for(let i=1;i<80;i++)c.suspend(i/40).then(()=>{A.krok();if(i==40){const b=c.createBuffer(1,220,SR),o=b.getChannelData(0);for(let j=0;j<220;j++)o[j]=Math.random()*1.6-.8;const q=c.createBufferSource();q.buffer=b;q.connect(A.z.svet);q.start()}oz||=!!A.z.ozv;for(const k of['halaS','halaV','halaM','hosp','venku']){const g=A.z[k]?.g||A.z[k];if(g){(g.gain||g).cancelScheduledValues(0);(g.gain||g).setValueAtTime(0,c.currentTime)}}c.resume()});const x=(await c.startRendering()).getChannelData(0);let s=0,m=0;for(let i=od*SR|0;i<po*SR;i++)s+=x[i]*x[i];for(const v of x)m=Math.max(m,Math.abs(v));return[20*Math.log10(Math.sqrt(s/((po-od)*SR))+1e-6),m,oz]};
  // každé místo proti sobě samému na velmi nízké, kde ozvěna neběží
- const O=[],T=[],m=[];h.au=null;
+ const O=[],T=[],m=[];h.au=null;while(A.naladeno[1]>=0)A.prelad(); // rádio na Radnici mlčí, měří se jen doznívání
  for(const id of['cihelna','kola','regaly','rad']){id=='rad'?sim.rdVstup():sim.haVstup(id);const w=id=='rad'?[1.1,1.3]:[1.2,1.6];sim.kvNastav(1);const a=await mer(...w);sim.kvNastav(3);const b=await mer(...w);sim.rdVen();O.push(a[0]>b[0]+12&&a[2]&&!b[2]);m.push(a[1]);T.push(id+' '+a[0].toFixed(0)+' proti '+b[0].toFixed(0))}
  sim.kvNastav(1);const v=await mer(1.2,1.6);O.push(!v[2],Math.max(...m)<.98);return O.join(' ')+' | '+T.join(', ')+' dB, venku '+v[0].toFixed(0)}));
 await konec()})()

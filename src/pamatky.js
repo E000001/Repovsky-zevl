@@ -99,6 +99,7 @@ function pamatky(o) {
   areal(o);
   chlum(o);
   vychod(o);
+  strechyLog(o);
   zastavka(o);
   prijem(o);
   uKrizovatek(o);

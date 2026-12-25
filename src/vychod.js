@@ -233,7 +233,7 @@ function vychod(o) {
     const c = Array.from({ length: N }, (_, i) => new THREE.Vector2(...q(i)));
     for (const f of THREE.ShapeUtils.triangulateShape(c, [])) {
       const T = f.map(i => [c[i].x, y0 + h - 0.05, c[i].y]);
-      const B = barva(n == 367 ? '#716e6a' : '#999a98');
+      const B = barva(n == 367 ? '#716e6a' : n == 368 || n == 369 ? '#6a6d6f' : '#999a98');
       for (const e of T) (P.p.push(...e), P.u.push(0.03, 0.03), P.c.push(B.r, B.g, B.b));
     }
   }

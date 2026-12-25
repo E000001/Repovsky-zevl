@@ -45,6 +45,18 @@ function okoli() {
         x.ellipse(m(Math.sin(u) * d), m(-Math.cos(u) * d), 12 + rnd() * 26, 9 + rnd() * 16, rnd() * 3, 0, 7);
         x.fill();
       }
+      // souvislý les na hřebeni Chlumu
+      for (let i = 0; i < 2600; i++) {
+        const u = i * 2.39996,
+          k = kopec(u);
+        if (k < 0.42) continue;
+        const d = 1420 + ((i * 0.618) % 1) * 1250,
+          l = 0.8 + ((i * 7) % 11) * 0.045;
+        x.fillStyle = `rgb(${(46 * l) | 0},${(68 * l) | 0},${(36 * l) | 0})`;
+        x.beginPath();
+        x.ellipse(m(Math.sin(u) * d), m(-Math.cos(u) * d), 13 + ((i * 5) % 9), 10 + ((i * 3) % 7), i, 0, 7);
+        x.fill();
+      }
       // silnice I/16 pokračuje na obě strany
       x.strokeStyle = '#8b8880';
       x.lineWidth = 1.6;
@@ -210,6 +222,28 @@ function okoli() {
       z0 = v;
     }
   }
+  // hřeben Chlumu: souvislé řady lesa nad sebou
+  for (const [d0, hh] of [[1480, 24], [1640, 27], [1820, 30], [2050, 32]]) {
+    let q = null;
+    for (let i = 0; i <= 150; i++) {
+      const f = (i / 150) * 6.2832;
+      if (kopec(f) < 0.42) {
+        q = null;
+        continue;
+      }
+      const r = d0 + 45 * Math.sin(i * 0.9 + d0),
+        X = Math.sin(f) * r,
+        Z = -Math.cos(f) * r,
+        [d, y0] = vz(X, Z),
+        v = [X, vy(X, Z, d, y0) - 3, Z, (i * 0.0419 * d0) / (hh * 8)];
+      if (q) {
+        P.push(q[0], q[1], q[2], v[0], v[1], v[2], v[0], v[1] + hh, v[2], q[0], q[1], q[2], v[0], v[1] + hh, v[2], q[0], q[1] + hh, q[2]);
+        U.push(q[3], 0, v[3], 0, v[3], 1, q[3], 0, v[3], 1, q[3], 1);
+        for (let k = 0; k < 6; k++) N.push(0, 1, 0);
+      }
+      q = v;
+    }
+  } // prettier-ignore
   const ku = new THREE.Mesh(geo(P, { uv: U, no: N }), new THREE.MeshLambertMaterial({ map: sil, alphaTest: 0.5, side: 2 }));
   ku.material.onBeforeCompile = q =>
     (q.fragmentShader = q.fragmentShader.replace(

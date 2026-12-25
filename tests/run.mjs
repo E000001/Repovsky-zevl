@@ -5,6 +5,7 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
  posun:[/^ok v klidu je přejezd volný/m,/^ok souprava nestojí na trati/m,/^ok posun začne sám/m,/^ok zavře přejezd/m,/^ok jede krokem/m,/^ok auta do vlaku nevjedou/m,/^ok vagon je pevný/m,/^ok pěšky skrz neprojdu/m,/^ok kdo stojí v cestě, uhne/m,/^ok při zakázce hned uhne/m,/^ok přístřešek/m],
+ vila:[/^ok do domu se neprojde/m,/^ok pod arkádu ze dvora/m,/^ok zeď arkády drží/m,/^ok zídka terasy drží/m,/^ok v nádrži neroste strom/m,/^ok stojí na střeše haly/m],
  zastavka:[/^ok vlak zastaví u nástupiště/m,/^ok stojí aspoň 9 s/m,/^ok jede plynule/m,/^ok výstraha včas/m,/^ok výstraha skončí/m,/^ok do čekárny se vejde/m,/^ok zdí se neprojde/m,/^ok hala se svitky/m,/^ok zastávky v hale/m,/^ok jeřáb jezdí/m,/^ok vagonem se neprojde/m],
  vychod:[/^ok pěšky k východnímu závodu$/m,/^ok zem bez schodu .*$/m,/^ok ke dveřím haly$/m,/^ok dveřmi se vejde$/m,/^ok uvnitř$/m,/^ok zastávky$/m,/^ok díly na pásu jedou$/m,/^ok ven$/m,/^ok nová hala pevná$/m,/^ok kancelář pevná$/m,/^ok auto se vejde na silnici$/m,/^ok z pásu se nevypadne 0$/m],
  popelnice_sit:[/vidí let true/,/stejné místo true/,/uklizená true/,/kdo přijde později true/,/z letu true/,/střídání true/,/naráz true/,/zlomyslná true/,/velikost true/,/chyby 0/],

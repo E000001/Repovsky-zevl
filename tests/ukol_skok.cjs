@@ -32,11 +32,11 @@ require('./pomoc.cjs')(async (p, sn) => {
   console.log('pomalu ' + (b.z && b.f === 2 && /neodskočilo.*km\/h.*75/.test(b.zpr)), JSON.stringify(b));
   await e(() => { pust(); st(3.1); skoc(60, h => h.sk && h.sk.t > 0.3); }); await sn('skok_let');
   await e(() => { skoc(); st(0.1); }); await sn('skok_dopad');
-  const k = await e(() => { pust(); st(4); return { pt: $_('pt').textContent, znovu: !!document.querySelector('#pu .zn')?.dataset.u == 'v' && !!document.querySelector('#pu > [data-u="20"]'), hv: sim.postup.hv[20], rek: sim.postup.rek.skok, kc: sim.hra.pen, vc: window.vCeste || 0, sit: /[1-9]/.test('' + sim.postup.rek.skok) }; });
+  const k = await e(() => { pust(); st(4); return { pt: $_('pt').textContent, znovu: document.querySelector('#pu .zn')?.dataset.u == 'v' && !!document.querySelector('#pu > [data-u="20"]'), hv: sim.postup.hv[20], rek: sim.postup.rek.skok, kc: sim.hra.pen, vc: window.vCeste || 0, sit: /[1-9]/.test('' + sim.postup.rek.skok) }; });
   await sn('skok_konec');
   console.log('konec ' + (/^Hotovo\. Nejdelší skok \d+,\d m, nový rekord\..*\+/.test(k.pt) && k.hv >= 2 && k.rek > 15 && k.kc > 200 && k.znovu), JSON.stringify(k));
   console.log('provoz nevadí ' + (k.vc === 0));
   // po úkolu se provoz zase rozjede a skok jen tak pro radost se měří dál
   console.log('provoz jede ' + (await e(() => { document.querySelector('#pu [data-u=v]').click(); let n = 0; for (let i = 0; i < 40 && !n; i++) { st(2); n = sim.auta.filter(q => q.position.z > -250 && q.position.z < -50 && q.position.x > 100 && q.position.x < 150).length; } return n > 0; })));
-  console.log('neúspěch ' + (await e(() => { sim.ukol(20); window.pomalu = 14; for (let i = 0; i < 3; i++) { skoc(); pust(); st(3.1); } return /^Nevyšlo to\. Auto se ani jednou neodlepilo, potřeba je aspoň 10 m\. Drž plyn/.test($_('pt').textContent) && !!document.querySelector('#pu .zn')?.dataset.u == 'v' && !!document.querySelector('#pu > [data-u="20"]'); })));
+  console.log('neúspěch ' + (await e(() => { sim.ukol(20); window.pomalu = 14; for (let i = 0; i < 3; i++) { skoc(); pust(); st(3.1); } return /^Nevyšlo to\. Auto se ani jednou neodlepilo, potřeba je aspoň 10 m\. Drž plyn/.test($_('pt').textContent) && document.querySelector('#pu .zn')?.dataset.u == 'v' && !!document.querySelector('#pu > [data-u="20"]'); })));
 });

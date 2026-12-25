@@ -27,7 +27,7 @@ Stánek Zmrzlina Řepov (`src/zmrzlina.js`): poloha a rozměr z ortofota (ČÚZK
 
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.
 
-Haly v průmyslové zóně jsou postavené podle fotek od zadavatele (sedačky, svitky, vlaková zastávka, regál se závažíčky na montáži kol, přístřešek s paletami disků) a podle fotek na webech schedl.de, preymesser.de a magna-automotive.jobs.cz (žluté stroje, zakladač, ovíječka). Fotky byly jen předloha, v repozitáři ani ve hře nejsou. Vlaky, vozy a lokomotiva jsou vlastní modely, žádný cizí model se nepoužil.
+Haly v průmyslové zóně jsou postavené podle fotek od zadavatele (sedačky, svitky, vlaková zastávka, regál se závažíčky na montáži kol, přístřešek s paletami disků) a podle fotek na webech schedl.de, preymesser.de a magna-automotive.jobs.cz (žluté stroje, zakladač, ovíječka). Fotky byly jen předloha, v repozitáři ani ve hře nejsou. Dům čp. 186 (`src/vila.js`) a střechy, světlíky a retenční nádrž logistického areálu (`src/strechy.js`) jsou podle fotky, letecké fotky a plánu od zadavatele, půdorysy z RÚIAN a ortofota ČÚZK (CC BY 4.0). Vlaky, vozy a lokomotiva jsou vlastní modely, žádný cizí model se nepoužil.
 
 Průčelí a ploty ostatních domů (`src/detaily.js`) a domy čp. 120, 126, 66 a 252 (`src/domy4.js`) jsou podle pohledů z ulice v Mapy.com. Snímky byly jen předloha, neukládají se ani nezobrazují.
 
