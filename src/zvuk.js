@@ -68,6 +68,7 @@ function zvukPauza() {
   if (!zvuk) return;
   const z = zvuk,
     hraje = !!hra && !hra.pauza && z.on && !document.hidden && !zvJinde;
+  proudPauza(hraje);
   clearTimeout(zvUspi);
   zvCil(z.out.gain, hraje ? ZV_UR[zvUr] : 0, hraje ? 0.08 : 0.02);
   if (hraje || (hra && !document.hidden && hlasPotreba())) zvKonec(z.ctx.resume());
@@ -212,8 +213,7 @@ function zvGraf(c) {
         g = G(0, p),
         f = F('lowpass', 1500, 0.3, g);
       p.connect(z.ui);
-      smyc(zvHospodaBuf(c)).connect(f);
-      z.hosp = { g: g.gain, f: f.frequency, p: p.pan };
+      z.hosp = { g: g.gain, f: f.frequency, p: p.pan, vstup: f };
     },
   ];
   return z;
@@ -311,58 +311,6 @@ function zvCvrciBuf(c) {
           K[1][(od + k) % (T * s)] += y * Math.sqrt(p);
         }
       }
-  return b;
-}
-// hovor hospody: osm mluvčích ze samohlásek, slovům není rozumět
-function zvHospodaBuf(c) {
-  const s = 16000,
-    T = 7,
-    L = s * T,
-    b = c.createBuffer(1, L, s),
-    o = b.getChannelData(0),
-    SA = [
-      [700, 1200],
-      [500, 1750],
-      [320, 2150],
-      [480, 900],
-      [350, 700],
-    ];
-  for (let m = 0; m < 8; m++) {
-    const f0 = m % 3 == 2 ? 190 + m * 4 : 95 + m * 8;
-    let i = Math.floor(Math.random() * L),
-      zb = L * 0.8,
-      fa = 0;
-    while (zb > 0) {
-      const slab = Math.floor(s * (0.1 + Math.random() * 0.13)),
-        S = SA[(Math.random() * 5) | 0],
-        r = S.map(f => [2 * 0.97 * Math.cos((6.2832 * f) / s), -0.97 * 0.97, 0, 0]),
-        v = 0.5 + Math.random() * 0.5,
-        f = f0 * (0.88 + Math.random() * 0.28);
-      for (let k = 0; k < slab; k++) {
-        fa += f / s;
-        let x = 0;
-        if (fa > 1) {
-          fa -= 1;
-          x = 1;
-        }
-        x += (Math.random() - 0.5) * 0.06;
-        let y = 0;
-        for (const q of r) {
-          const w = x + q[0] * q[2] + q[1] * q[3];
-          q[3] = q[2];
-          q[2] = w;
-          y += w;
-        }
-        o[(i + k) % L] += y * v * Math.sin((Math.PI * k) / slab);
-      }
-      const mez = Math.random() < 0.18 ? s * (0.4 + Math.random() * 1.3) : s * 0.02;
-      i += slab + Math.floor(mez);
-      zb -= slab + mez;
-    }
-  }
-  let e = 0;
-  for (const v of o) e += (v * v) / L;
-  for (let i = 0; i < L; i++) o[i] *= 0.2 / Math.sqrt(e);
   return b;
 }
 
@@ -1358,10 +1306,11 @@ function zvOkoli(z, h, t, stop) {
       uv = (dum && !dum.hala) || (h.nab && k.d < 8),
       ot = hod >= 10 && hod < 23 ? (hod > 17 ? 1 : 0.6) : uv ? 0.35 : 0;
     z.hv = ot * (uv ? 1.1 : stop ? 0 : k.v ** 0.8 * (h.au ? 0.4 : 1));
+    hovorKrok(z, z.hv > 0);
     zvCil(z.hosp.g, z.hv * 0.2, stop && !uv ? 0.05 : 0.3);
     zvCil(z.hosp.f, uv ? 3600 : 700 + 1700 * k.v, 0.3);
     zvCil(z.hosp.p, uv ? 0 : k.p, 0.3);
-    if (z.hv > 0.12 && Math.random() < 0.05) zv('cink', 5, HOSP[0] + zvR(-3, 3), HOSP[1] + zvR(-3, 3));
+    if (z.hv > 0.12 && Math.random() < 0.025) zv('cink', 5, HOSP[0] + zvR(-3, 3), HOSP[1] + zvR(-3, 3));
   }
   zvZvonek(z, hod, t);
   if (stop) return;
@@ -1452,6 +1401,17 @@ const zvukApi = {
   get rad() {
     return radStan;
   },
+  // rádio z play.cz a hovor na Radnici
+  ZIVE,
+  vadne: radVadne,
+  prelad: radPrelad,
+  get naladeno() {
+    return [rad, radHosp()];
+  },
+  get proud() {
+    return proud;
+  },
+  hovor: async c => (hovorB ??= await hovorBuf(c)),
   get chyba() {
     return zvChyba;
   },

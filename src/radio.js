@@ -13,10 +13,12 @@ let rad = -1,
   radStan = null;
 function radio(i) {
   if (!zvuk) return zprava('Zvuk není dostupný');
-  rad = i ?? ((rad + 2) % (STAN.length + 1)) - 1;
-  txt('hrad', rad < 0 ? 'Rádio vypnuto' : '♪ ' + STAN[rad][0]);
-  zprava(rad < 0 ? 'Rádio vypnuto' : STAN[rad][0] + ', ' + STAN[rad][1], 2);
+  if (i === undefined && naRku()) return radPrelad();
+  rad = i ?? radDalsi(rad);
+  radPopis();
+  zprava(rad < 0 ? 'Rádio vypnuto' : radStanice(rad).slice(0, 2).join(', '), 2);
 }
+const radPopis = () => txt('hrad', rad < 0 ? 'Rádio vypnuto' : '♪ ' + radStanice(rad)[0]);
 // náhoda se semínkem, ať je každý takt vždy stejný
 const radNah = s => () => {
   s = (s + 0x6d2b79f5) | 0;
@@ -460,21 +462,24 @@ function radioKrok() {
   try {
     const z = zvuk,
       t = z.ctx.currentTime,
-      hraje = rad >= 0 && !!hra?.au;
+      auto = !!hra?.au,
+      cil = auto ? rad : naRku() ? radHosp() : rad,
+      skutecne = proudKrok(auto || naRku() ? cil : null),
+      hraje = cil >= 0 && !skutecne && (auto || naRku());
     if (z.radS?.length && t > z.radS[0][0]) {
       const S = z.radS.shift()[1];
       S.out.disconnect();
       S.zp.disconnect();
       if (S.prask) S.prask.o.disconnect();
     }
-    if (radStan && radStan.i != rad) {
+    if (radStan && (radStan.i != cil || skutecne)) {
       radPryc(radStan);
       radStan = null;
     }
     if (!hraje) return radStan && zvCil(radStan.out.gain, 0, 0.12);
-    const S = (radStan ??= radNova(rad)),
+    const S = (radStan ??= radNova(cil)),
       k = S.k;
-    zvCil(S.out.gain, 0.2, 0.14);
+    zvCil(S.out.gain, auto ? 0.2 : 0.09, 0.14);
     if (!$('pan').hidden) return;
     // noty se zadávají půl vteřiny dopředu, aby pomalý snímek hudbu neroztrhl
     const do_ = Math.floor((t + 0.5) / k);

@@ -303,6 +303,18 @@ function rdPostav() {
     va('#c3202a', 6.45 + Math.cos(a) * 0.1, 1.22, 2.05 + Math.sin(a) * 0.1, 0.027, 0.14);
     if (i < 3) hl('#ffd77a', 6.45 + Math.cos(a) * 0.1, 1.315, 2.05 + Math.sin(a) * 0.1, 0.012, 0.035, 0.012);
   }
+  // rádio na konci pultu: dřevěná skříňka, látka reproduktoru, stupnice, knoflíky a anténa
+  {
+    const [x, z] = RADIO_M;
+    dr('#7a4524', x, 1.215, z, 0.4, 0.2, 0.15);
+    for (const s of [1, -1]) {
+      hl('#cdb98d', x - 0.08 * s, 1.215, z + 0.077 * s, 0.2, 0.15, 0.006);
+      hl('#f3e3ad', x + 0.1 * s, 1.255, z + 0.077 * s, 0.13, 0.05, 0.006);
+      hl('#b3261e', x + 0.12 * s, 1.255, z + 0.081 * s, 0.006, 0.045, 0.004);
+      for (const k of [0.065, 0.135]) hl('#1e1a17', x + k * s, 1.175, z + 0.082 * s, 0.035, 0.035, 0.02);
+    }
+    va('#c9cdd0', x - 0.17, 1.46, z, 0.005, 0.3);
+  }
   hl('#efeadd', 2.9, 1.12, 2.12, 0.3, 0.012, 0.21, 0.3);
   // černá svítící lišta nad pultem
   hl('#16181a', 4.7, 2.36, 2.1, 4.6, 0.09, 0.09);
@@ -865,6 +877,7 @@ function rdBod() {
     z = h.pz - dum.oz;
   if (h.sed) return [0, 0, 0, 'vstát od stolu', rdVstan];
   if (k2(x, z, 7.2, 7.7) < 1) return [0, 0, 0, 'ven na náves', rdVen];
+  if (k2(x, z, RADIO_M[0], 2.85) < 0.6) return [0, 0, 0, 'přeladit rádio', radPrelad];
   if (z < 3.15 && x > 1.7 && x < 7.7) return [0, 0, 0, 'objednat si', hospoda];
   let o = null,
     m = 0.95;

@@ -25,6 +25,8 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `postavy.json` a `vozy.json` balí `tools/zabal.mjs`, rozbalí je `src/balik.js`. Dlouhou práci při startu děl přes `await dech()`. `node tests/nacteni.cjs` měří dobu, `LINKA=20` je rychlost v Mb/s.
 ## Zvuk (`src/zvuk.js`, `src/radio.js`)
 - Motor tvého auta (`src/motory.js`): 4 motory v `MOTORY`, každý jeden `web/motorN.mp3` se smyčkami podle otáček; stáhne se jen zvolený, do té doby a v cizích autech hraje syntéza. Výběr je v pauze (`uloz('motor')`), smyčky vyrábí `tools/motory/motory.mjs`. Zkouška: `node tests/run.mjs motory`.
+- Rádio: `rad` je stanice v autě, `radH` na Radnici (`uloz('radRko')`), −1 vypnuto, 0 až 3 vlastní (`STAN`), od 10 živé (`ZIVE`). `proudKrok` v `src/zive.js` pouští živé vysílání a nahrané skladby (`NAHR`), jinak hraje syntéza v `radio.js`. Co nejde pustit, je v `radVadne` a při ladění se přeskočí. Mimo auto a Radnici, v pauze a na skryté stránce se nic nestahuje. Zkouška: `node tests/run.mjs radio`, se skutečným play.cz `SKUTECNE=1 node tests/radio.cjs`.
+- Hovor na Radnici: `hovorBuf` smíchá při prvním přiblížení 26 s z nahrávek dospělých.
 - Ozvěna (`zvOzvena`): v halách a na Radnici jde sběrnice `svet` navíc přes ConvolverNode, doba a síla jsou v `ZV_OZV`; na velmi nízké a venku uzel neexistuje.
 - Zbytek je syntéza ve Web Audio. `zvukKrok` čte stav hry každý snímek (auto, kroky podle `h.faze`, peníze, let, míče, houpačky, vlak), takže většina dějů zní sama.
 - Jednorázový zvuk: `zv('jmeno', sila, x, z)`, bez x a z zní u hráče. Jména a dosahy jsou v `ZVUKY`. Bez Web Audio nedělá nic.

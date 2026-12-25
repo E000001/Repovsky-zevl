@@ -646,7 +646,7 @@ function hraOvladani() {
     if (k == 'KeyC') zapal();
     if (k == 'KeyE' || k == 'KeyF') akce();
     if (k == 'KeyR') navrat();
-    if (k == 'KeyB' && hra.au) radio();
+    if (k == 'KeyB' && (hra.au || naRku())) radio();
     if (k == 'KeyH') zv('tut');
     if (k == 'KeyN') $('hst').click();
   });
