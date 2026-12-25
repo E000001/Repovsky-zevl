@@ -256,7 +256,8 @@ function vlecka(o) {
     VI = '#6b2f3c',
     BE = '#a3947a',
     SE = '#4c5356',
-    st = [];
+    st = [],
+    graf_ = [];
   const vetev = (B, S_, vozy) => {
     const T = trasa(B.flatMap(([x, z]) => [x, vyska(x, z), z])),
       na = s => {
@@ -285,9 +286,9 @@ function vlecka(o) {
         X = (p.x + r.x) / 2,
         Z = (p.z + r.z) / 2;
       // lokomotiva jede budkou napřed na západ
-      zasDo(o, new THREE.Matrix4().makeRotationY(a).setPosition(X, vyska(X, Z) + 0.16, Z), S =>
-        b == 'L' ? svLoko(S, 0, 0, 0, '#1d4468', '#e8e9e6') : svVagon(S, 0, 0, 0, b, 0),
-      );
+      const A = new THREE.Matrix4().makeRotationY(a).setPosition(X, vyska(X, Z) + 0.16, Z);
+      if (b != 'L' && Math.round(x) % 3) graf_.push([A, Math.round(x)]);
+      zasDo(o, A, S => (b == 'L' ? svLoko(S, 0, 0, 0, '#1d4468', '#e8e9e6') : svVagon(S, 0, 0, 0, b, 0)));
       const c = Math.cos(a) * 6.8,
         n = -Math.sin(a) * 6.8;
       for (const e of [-0.19, 0, 0.19]) plotPridej(X - c + n * e, Z - n - c * e, X + c + n * e, Z + n - c * e, 9);
@@ -307,6 +308,7 @@ function vlecka(o) {
   );
   m.receiveShadow = true;
   scene.add(m);
+  scene.add(grafMesh(graf_));
   // vrata pro vlak ve štítu haly 181
   const A = new THREE.Matrix4().makeRotationY(Math.atan2(-38.5, -12.8)).setPosition(193.2, vyska(191, -467), -466.6),
     d = (...a) => dil(o, 'k', ...a, A);

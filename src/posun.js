@@ -30,6 +30,8 @@ function posunInit() {
       const m = new THREE.Mesh(G_[b], mat);
       m.castShadow = true;
       m.userData = { l: 13.8 };
+      // jeden vagon zůstal čistý
+      if (b != 'L' && posun_.V.length != 2) m.add(grafMesh([[new THREE.Matrix4(), posun_.V.length]]));
       scene.add(m);
       posun_.V.push(m);
     };
