@@ -64,6 +64,8 @@ const ZIVE = !!process.env.SKUTECNE;
     await p.waitForFunction(() => sim.zvukApi.naladeno[0] == 0, null, { timeout: 15000 }).catch(() => {});
     ok('bez přístupu ven hraje vlastní', await A(() => [10, 11, 12, 13, 14].every(i => sim.zvukApi.vadne.has(i))), await A(() => document.getElementById('hrad').textContent));
     await p.waitForFunction(() => sim.zvukApi.rad?.n > 0 || sim.zvukApi.proud?.hraje, null, { timeout: 15000 });
+    ok('vlastní stanice je nahrávka', await p.waitForFunction(() => sim.zvukApi.proud?.i === 0 && sim.zvukApi.proud.hraje && sim.zvukApi.proud.el.duration > 60, null, { timeout: 15000 }).then(() => true, () => false));
+    ok('nahrávka je slyšet', (await sila()) > 0.01);
     await A(() => { window.D = []; for (let i = 0; i < 6; i++) { sim.zvukApi.radio(); D.push(sim.zvukApi.naladeno[0]); } });
     ok('živé se už nenabízí', await A(() => D.every(i => i < 10) && D.includes(-1)), await A(() => D.join()));
     rezim = 'cizi';
