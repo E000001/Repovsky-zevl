@@ -41,7 +41,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 
 ## Co kde nesmí stát
 - `zelenData` v `mobiliar.js` hned po načtení dat uklidí stromy z ulic a keře z domů, dřív než se cokoli staví. `sloupMisto` hlídá lampy, sloupy a značky, `kPlotu` staví popelnice k plotu vedle brány, stojící auta (`body`, `vadi`) jsou celá mimo jízdní pruh. Sloupy a popelnice jsou v `kmeny`, takže neprojde člověk ani auto.
-- Popelnice (`src/popelnice.js`): auto je odkopne (`popAuto` před krokem jízdy je vyndá z `kmeny`), letí jako krabice (`popKrok`), po dolehnutí jsou zase překážkou a mimo dohled se vrátí k vratům. Po síti se neposílají. Test: `node tests/run.mjs popelnice`.
+- Popelnice (`src/popelnice.js`): auto je odkopne (`popAuto` před krokem jízdy je vyndá z `kmeny`) volným směrem podél plotu nebo přes něj (`popSmer`), letí jako krabice (`popKrok`), po dolehnutí jsou zase překážkou a mimo dohled se vrátí k vratům. Po síti se neposílají. Test: `node tests/run.mjs popelnice`.
 - Nový sloup přidej do `stozary` (značku do `sloupky`). `naLavce` drží navigaci mimo lávku.
 - `node tests/run.mjs prekazky` rastruje celou nakreslenou obec po 25 cm: nic ve vozovce, ve zdi, ve vzduchu ani v sobě, každou ulicí se projde i projede, z mapy se nedá vypadnout.
 

@@ -29,11 +29,23 @@ function popVObrysu(q, x, z, r, l, m) {
     dz = Z - z;
   return Math.abs(dx * c + dz * n) < l / 2 + 0.45 + m && Math.abs(dx * n - dz * c) < 1.35 + m;
 }
+// Popelnice stojí u plotu, takže rovně před autem bývá plot. Vrátí směr co nejblíž směru jízdy, kterým je kousek volno;
+// když žádný není, letí rovně a vysoko přes plot (jen ne do domu).
+const POP_UHLY = [0, 0.2, 0.4, 0.65, 0.9, 1.2, 1.5].flatMap(u => (u ? [u, -u] : [0]));
+function popSmer(X, Z, u0, strana) {
+  for (const w of POP_UHLY) {
+    const u = u0 + w * strana,
+      c = Math.cos(u),
+      n = Math.sin(u);
+    let ok = 1;
+    for (let d = 0.4; ok && d < 5; d += 0.4) if (!volno(X + c * d, Z + n * d)) ok = 0;
+    if (ok) return [c, n, 0];
+  }
+  return [Math.cos(u0), Math.sin(u0), 1];
+}
 function popVykopni(q, x, z, vx, vz) {
   const [X, Z] = popKde(q),
     v = Math.hypot(vx, vz),
-    d = Math.hypot(X - x, Z - z) || 1,
-    // hlavně po směru jízdy, trochu stranou od auta
     b = (q[4] ??= {
       p: new THREE.Vector3(X, 0, Z),
       v: new THREE.Vector3(),
@@ -46,13 +58,14 @@ function popVykopni(q, x, z, vx, vz) {
     });
   if (!b.p.y) b.p.y = b.y0;
   popUvolni(q);
-  b.ruka = 0.35;
+  b.ruka = 0.6;
   b.klid = 0;
-  b.v.set(
-    vx * 1.08 + ((X - x) / d) * (0.6 + v * 0.12),
-    0.8 + Math.min(4, v * 0.17),
-    vz * 1.08 + ((Z - z) / d) * (0.6 + v * 0.12),
-  );
+  // směr jízdy, trochu stranou podle toho, kterým bokem ji auto trefí
+  const st = Math.sign(vx * (Z - z) - vz * (X - x)) || 1,
+    [c, n, pres] = popSmer(X, Z, Math.atan2(vz, vx) + st * 0.12, st),
+    V = (v < 2 ? v * 1.1 + 0.6 : Math.min(v, 16) * 0.8 + 1.4) * (pres ? 0.6 : 1);
+  b.pres = pres;
+  b.v.set(c * V, v < 2 ? 0.6 : pres ? 5.5 + Math.min(2, v * 0.1) : 2.4 + Math.min(3, v * 0.18), n * V);
   const o = Math.min(9, v * 0.7);
   b.w.set((b.v.z / (v + 1)) * o, (Math.random() - 0.5) * o, (-b.v.x / (v + 1)) * o);
   zv('popel', Math.min(20, 3 + v), X, Z);
@@ -97,19 +110,30 @@ function popKrok(dt) {
       return;
     }
     b.v.y -= 9.81 * dt;
-    // zeď a plot ji zastaví; u plotu ale stojí, tak odtud smí
+    // od zdi a plotu se odrazí a po délce jede dál; přes plot přeletí, přes dům ne
     const x = b.p.x + b.v.x * dt,
       z = b.p.z + b.v.z * dt;
-    if (b.p.y - vyska(x, z) < 2 && !volno(x, z) && volno(b.p.x, b.p.z)) {
-      b.v.x *= -0.35;
-      b.v.z *= -0.35;
-      if (Math.hypot(b.v.x, b.v.z) > 1) zv('popel', 5, x, z);
+    const zed =
+      (uDomu(x, z, 0.35) && !uDomu(b.p.x, b.p.z, 0.35)) ||
+      (!b.pres && volno(b.p.x, b.p.z) && !volno(x, z) && b.p.y - vyska(x, z) < 2);
+    if (zed) {
+      // odrazí se jen složka do překážky, podél ní klouže dál; v tomhle kroku se jen kousek odsune
+      const N = normala(b.p.x, b.p.z) || [-b.v.x, -b.v.z].map(a => a / (Math.hypot(b.v.x, b.v.z) || 1)),
+        k = b.v.x * N[0] + b.v.z * N[1];
+      if (k < 0) {
+        b.v.x -= 1.35 * k * N[0];
+        b.v.z -= 1.35 * k * N[1];
+        if (k < -1) zv('popel', 5, x, z);
+      }
+      b.p.x += N[0] * 0.05 - b.v.x * dt;
+      b.p.z += N[1] * 0.05 - b.v.z * dt;
     }
     b.p.addScaledVector(b.v, dt);
     const uh = b.w.length() * dt;
     if (uh > 1e-6) b.r.premultiply(dr.setFromAxisAngle(a.copy(b.w).normalize(), uh)).normalize();
     let pod = 0,
       dop = 0;
+    const E0 = b.v.lengthSq() + 0.13 * b.w.lengthSq();
     for (const k of POP_K) {
       r.copy(k).applyQuaternion(b.r);
       const h = b.p.y + r.y - vyska(b.p.x + r.x, b.p.z + r.z);
@@ -121,18 +145,33 @@ function popKrok(dt) {
       const I = 0.13,
         J = (-u.y * (u.y < -1.2 ? 1.32 : 1)) / (1 + (r.x * r.x + r.z * r.z) / I),
         t = Math.hypot(u.x, u.z) || 1,
-        T = Math.min(J * 0.55, t / (1 + r.lengthSq() / I));
+        T = Math.min(J * 0.8, t / (1 + r.lengthSq() / I));
       dop = Math.max(dop, -u.y);
       a.set((-u.x / t) * T, J, (-u.z / t) * T);
       b.v.add(a);
       b.w.addScaledVector(r.cross(a), 1 / I);
+    }
+    // rohy se počítají jeden po druhém, dohromady ale zem nesmí popelnici zrychlit
+    const E1 = b.v.lengthSq() + 0.13 * b.w.lengthSq();
+    if (E1 > E0) {
+      const k = Math.sqrt(E0 / E1);
+      b.v.multiplyScalar(k);
+      b.w.multiplyScalar(k);
     }
     b.p.y -= pod;
     if (pod) {
       b.w.multiplyScalar(1 - 1.6 * dt);
       if (dop > 1.4) zv('popel', Math.min(12, dop * 2), b.p.x, b.p.z);
     }
-    b.klid = pod && b.v.lengthSq() < 0.09 && b.w.lengthSq() < 0.25 ? b.klid + dt : 0;
+    // doléhání: skoro stojící se utlumí, jinak by se na nerovné zemi klepala donekonečna
+    const tichy = pod && b.v.lengthSq() < 0.5 && b.w.lengthSq() < 1.5;
+    if (tichy) {
+      const k = Math.exp(-6 * dt);
+      b.v.multiplyScalar(k);
+      b.w.multiplyScalar(k);
+    }
+    b.dol = tichy ? 0.15 : Math.max(0, (b.dol || 0) - dt);
+    b.klid = b.dol && b.w.lengthSq() < 0.3 ? b.klid + dt : 0;
     if (b.klid > 0.4) {
       popPrekazka(q);
       b.cas = 0;

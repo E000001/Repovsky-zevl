@@ -4,7 +4,7 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 // kde není flock (Windows, Mac), běží testy přímo a počet hlídá jen VLAKEN
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
- popelnice:[/stala pevně true/,/auto projelo true/,/odletěla true/,/doletěla na zem a leží true/,/nezapadla ani nevisí true/,/znovu překážka true/,/pomalu jen strčí true/,/všechny náhodné v pořádku true/,/vrátí se domů true/,/ozvěna true true true true true true/],
+ popelnice:[/stala pevně true/,/auto projelo true/,/odletěla true/,/doletěla na zem a leží true/,/nezapadla ani nevisí true/,/znovu překážka true/,/pomalu jen strčí true/,/všechny náhodné v pořádku true/,/vrátí se domů true/,/ze silnice odletí true/,/žádná v domě ani zaseklá true/,/ozvěna true true true true true true/],
  motory:[/zacina 1.9 TDI true, stazeno jen motor0.mp3 true/,/vyska sedi true/,/bez lupancu true/,/hlasitost vyrovnana true/,/plny plyn hlasitejsi true/,/prska jen V8 a V12 true/,/vyber v pauze true/,/ukazka slyset true pak ticho true/,/drzi po nacteni a po smazani true/,/za jizdy vymenen true/,/bez souboru hraje dal true/,/cizi auto po starem true/],
  autobus:[/do obce true/,/z obce true/],
  multi:[/vidi se true/,/stani posila \d+ true/,/chuze true/,/\/s true poloha/,/gesto true/,/zprava true/,/zprava bez prava true/,/auto true/,/prenest true true/,/teleport true/,/let true/,/pauza true true/,/hospoda true true/,/vypadek true true zpet true true/,/zlomyslni true \[204,true,true,12,true,0\]/,/seznam true/,/skryt true/,/esc zavre true/,/uklid true/,/odchod true/,/odpojeno true/,/hra bezi dal true/,/bez claude true .*zadej kód party/,/null true .*zadej kód party/,/mlci true/,/odmitne true/],

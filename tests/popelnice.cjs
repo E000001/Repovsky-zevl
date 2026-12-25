@@ -17,6 +17,15 @@ console.log(await p.evaluate(()=>{const h=sim.hra,L=sim.popelnice,J=L.map((q,i)=
  const zle=[];let n=0;for(const i of J.slice(1,19)){const v=4+(n*7)%28,q=L[i];if(!najed(i,v,v<8?3.6:6))continue;n++;for(let t=0;t<(v<8?120:45);t++)sim.hraKrok(K);h.vx=h.vz=0;h.au=null;h.px=q[2]+15;h.pz=q[3];let t=0;for(;t<720&&!(q[4]?.klid>.4);t++)sim.hraKrok(K);const m=nejn(q),d=q[4]?Math.hypot(q[4].p.x-q[2],q[4].p.z-q[3]):-1;if(t>=720||Math.abs(m)>.08||d<.3||d>60||!Number.isFinite(d))zle.push([i,v,t,m.toFixed(2),d.toFixed(1)].join('/'))}
  o.push(`všechny náhodné v pořádku ${!zle.length&&n>4} z ${n} ${zle.join(' ')}`);
  const q=L[I];h.au=null;h.px=q[2]>0?-150:150;h.pz=q[3]>0?-200:200;for(let t=0;t<27*60;t++)sim.popKrok(K);o.push(`vrátí se domů ${L.every(q=>!q[4]||Math.hypot(q[4].p.x-h.px,q[4].p.z-h.pz)<91||Math.hypot(q[2]-h.px,q[3]-h.pz)<91)&&!L[I][4]&&!sim.pesVolno(q[2],q[3])&&Math.abs(nejn(q)-.0)<.12}`);return o.join('\n')}));
+// jako hráč: z osy silnice s plynem do každé popelnice; počítá se, kam opravdu dolétla
+console.log(await p.evaluate(()=>{const h=sim.hra,L=sim.popelnice,m=sim.stoji[0],l=m.userData.l,D=[],zed=[];let mimo=0;
+ for(let i=0;i<L.length;i++){const q=L[i];if(q[4])continue;let B=[1e9];for(const u of sim.data.ulice)for(let k=2;k<u.length;k+=2){const a=u[k-2],b=u[k-1],e=u[k]-a,f=u[k+1]-b,t=Math.max(0,Math.min(1,((q[2]-a)*e+(q[3]-b)*f)/(e*e+f*f||1))),d=Math.hypot(a+e*t-q[2],b+f*t-q[3]);if(d<B[0]){const s=Math.hypot(e,f);B=[d,a+e*t,b+f*t,e/s,f/s]}}
+  let hit=0;for(const[sm,od]of[[1,14],[-1,14],[1,9],[-1,9]]){const x=B[1]-B[3]*od*sm,z=B[2]-B[4]*od*sm,r=Math.atan2(-(q[3]-z),q[2]-x);if(!sim.mistoAuta(x,z,r,l))continue;h.au=m;h.x=x;h.z=z;h.r=h.r0=r;h.vx=h.vz=h.w=h.v=0;h.sk=h.avys=h.nab=null;sim.kl.KeyW=1;for(let t=0;t<200&&!q[4];t++)sim.hraKrok(K);if(q[4]){hit=1;break}}
+  if(!hit){sim.kl.KeyW=0;mimo++;continue}
+  for(let t=0;t<40;t++)sim.hraKrok(K);sim.kl.KeyW=0;h.vx=h.vz=0;h.au=null;h.px=q[2]+20;h.pz=q[3];for(let t=0;t<720&&!(q[4]?.klid>.4);t++)sim.popKrok(K);
+  D.push([Math.hypot(q[4].p.x-q[2],q[4].p.z-q[3]),i,(q[4].pres?'p':'')+(sim.volno(q[2],q[3])?'':'z')]);if(sim.uDomu(q[4].p.x,q[4].p.z,0)||q[4].klid<=.4||Math.abs(nejn(q))>.1)zed.push([i,sim.uDomu(q[4].p.x,q[4].p.z,0),q[4].klid.toFixed(2),nejn(q).toFixed(2),q[4].pres,sim.volno(q[4].p.x,q[4].p.z),q[4].v.toArray().map(a=>a.toFixed(1)),q[4].w.length().toFixed(1)].join('/'))}
+ D.sort((a,b)=>a[0]-b[0]);const n=D.length,daleko=D.filter(d=>d[0]>2.5).length;
+ return`ze silnice odletí ${daleko>=n*.95&&n>70} ${daleko} z ${n} dál než 2,5 m, medián ${D[n>>1][0].toFixed(1)} m, nejmíň ${D.slice(0,9).map(d=>d[1]+': '+d[0].toFixed(1)+d[2])}, nejvíc ${D[n-1][0].toFixed(1)}; nedosažitelných ${mimo}\nžádná v domě ani zaseklá ${!zed.length} ${zed}`}));
 // ---- ozvěna: krátká rána, doznívání se měří proti venku
 await p.waitForFunction(()=>sim.zvukApi,null);console.log('ozvěna',await p.evaluate(async()=>{const A=sim.zvukApi,h=sim.hra,SR=44100;window.requestAnimationFrame=()=>0;A.dal(3);sim.kvNastav(1);document.getElementById('pan').hidden=true;
  // [hladina v okně po ráně, špička, běžela ozvěna]; okolní smyčky jsou ztlumené
