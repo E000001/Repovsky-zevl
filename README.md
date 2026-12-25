@@ -47,6 +47,12 @@ Nová výroba modelů (po každé změně `vozy.json` nebo `postavy.json` je nut
     node modely/zmensi_dalku.mjs web <složka s meshoptimizer>
     node tools/zabal.mjs                                         # nakonec oba soubory zabalí na třetinu
 
+Když se mění jen některé vozidlo, ostatní zůstanou beze změny:
+
+    python modely/vozy.py <výstup> <složka s meshoptimizer> bus
+    node modely/zmensi_dalku.mjs <výstup> <složka s meshoptimizer>   # postavy.json ve výstupu chybí, hláška o něm nevadí
+    node modely/vymen.mjs <výstup>/vozy.json bus                     # a zkopírovat vozy4.webp a vozy4_m.webp do web/
+
 Logo `web/logo.svg` je vlastní kresba, nápis převedený na křivky z písma Passion One (SIL Open Font License).
 
-Linka 30 do Řepova: číslo podle zprávy uživatele a webu DPMLB (seznam jízdních řádů). Místa zastavení, délka stání a barva autobusu jsou odhad.
+Linka 30 do Řepova: číslo podle zprávy uživatele a webu DPMLB (seznam jízdních řádů). Místa zastavení a délka stání jsou odhad. Vzhled autobusu (červená, bílé pruhy, tmavě modrý spodek, červené kryty na střeše, záď) je vlastní model a kresba podle tří fotek od uživatele; fotky slouží jen jako předloha a nejsou v repozitáři, bez značky výrobce a s vymyšlenou SPZ.

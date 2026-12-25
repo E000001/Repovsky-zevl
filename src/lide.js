@@ -259,7 +259,7 @@ function provozInit() {
       auta.push(q);
     }
   };
-  pr(s3, 1, 7, 13, 4, ['bus', '#2f6db3', 11]);
+  pr(s3, 1, 7, 13, 4, ['bus', '#cf3029', 11]);
   pr(s3, -1, 8, 13, 5);
   pr(cesty.s1, 1, 9, 20, 3);
   pr(cesty.s1, -1, 8, 20, 4);
