@@ -496,8 +496,8 @@ function hraFyz(dt) {
   if (h.au && h.rad < 0 && Math.abs(h.v) * 3.6 > 58 && naCeste(X, Z) && Math.hypot(X - 118, Z - 15) < 35) {
     h.rad = 25;
     h.blesk = 1;
-    penize(-200, 'Pokuta z radaru na návsi');
-    zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
+    const p = -penize(-200, 'Pokuta z radaru na návsi');
+    zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, ' + (p ? 'pokuta ' + kc(p) : 'na pokutu nemáš'), 4);
   }
 }
 // Jednou za snímek se skutečným dt: kamera, ukazatele, zvuk. Poloha hráče je tu interpolovaná, jen ke čtení.
