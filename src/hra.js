@@ -116,9 +116,10 @@ function hraPriprav() {
 }
 const ix = (x, z) =>
   (Math.min(D.H - 1, Math.max(0, Math.floor(z + D.H / 2))) * D.W + Math.min(D.W - 1, Math.max(0, Math.floor(x + D.W / 2)))) * 4;
-const naCeste = (x, z) => cestM[ix(x, z) + 3] > 99;
+const naCeste = (x, z) => (x > D.W / 2 ? vySilnice(x, z) : cestM[ix(x, z) + 3] > 99);
 // mimo silnici zpomalí všechno kromě světlých zpevněných ploch a nových stezek
 const naTrave = (x, z) => {
+  if (x > D.W / 2) return !vyTvrde(x, z);
   if (naCeste(x, z) || naDrift(x, z) || (navrh && plM[ix(x, z) + 3] > 99)) return false;
   const q = ix(x, z),
     A = oBarva[q],
@@ -445,7 +446,7 @@ const uvnitr1 = (x, z, L) => {
   }
   return false;
 };
-const uvnitr = (x, z) => uvnitr1(x, z, stoji) || uvnitr1(x, z, auta);
+const uvnitr = (x, z) => uvnitr1(x, z, stoji) || uvnitr1(x, z, auta) || posunUvnitr(x, z);
 // Pevný krok: fyzika a pravidla běží vždy po KROK sekundách, i víckrát za snímek. Žádná kamera, HUD ani DOM navíc.
 function hraFyz(dt) {
   const h = hra;
@@ -465,6 +466,7 @@ function hraFyz(dt) {
   podejKrok(dt);
   const X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
+  posunHrac();
   // vlak má přednost
   for (const w of vlak)
     if (w.visible) {

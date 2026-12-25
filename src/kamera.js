@@ -68,6 +68,7 @@ function chodit(on) {
   }
 }
 const volno = (x, z) => {
+  if (x > D.W / 2 - 4 && naVychode(x, z)) return !vyDum(x, z);
   const i = Math.floor(x + D.W / 2),
     j = Math.floor(z + D.H / 2);
   return i > 2 && j > 2 && i < D.W - 3 && j < D.H - 3 && blok[(j * D.W + i) * 4 + 3] < 100 && !zabradli(x, z);

@@ -56,6 +56,9 @@ async function start() {
   rohData();
   arealData();
   chlumData();
+  vychodData();
+  zastavkaData();
+  prijemData();
   zelenData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
@@ -80,6 +83,7 @@ async function start() {
   oknaInit();
   await dech(0);
   okoli();
+  vychodZem();
   stromy();
   await prvniObraz();
   await dech(0, 'Obec stojí, dotahuji lidi a auta');
@@ -209,6 +213,33 @@ async function start() {
       return stoji;
     },
     volno,
+    naVychode,
+    vyDum,
+    VLR,
+    POS,
+    posun_,
+    posunStart,
+    posunMista,
+    vpred,
+    get posunZ() {
+      return posunZ;
+    },
+    cesty,
+    bod,
+    get PREJV() {
+      return PREJV;
+    },
+    vlakKde,
+    ZAS,
+    zasB,
+    get vlakT() {
+      return vlakT;
+    },
+    set vlakT(t) {
+      vlakT = t;
+    },
+    vyTvrde,
+    strecha,
     popKrok,
     get popelnice() {
       return popel.L;

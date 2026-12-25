@@ -107,7 +107,8 @@ require('./pomoc.cjs')(async p => {
         for (let t = 0; t < 75; t++) { if (!vuz && t % 25 == 24) sim.kl.Space = 1; else delete sim.kl.Space; sim.hraKrok(1 / 30); }
         pust();
         const [u, w, y] = vuz ? [h.x, h.z, h.au.position.y] : [h.px, h.pz, sim.pan.position.y];
-        if (!(Math.abs(u) < X && Math.abs(w) < Z && Math.abs(y - sim.vyska(u, w)) < 1.2)) { mimo++; ven.push(m([u, w, y])); }
+        // za východní hranou pokračuje průmyslová zóna, ta má vlastní meze
+        if (!((Math.abs(u) < X || sim.naVychode(u, w)) && Math.abs(w) < Z && Math.abs(y - sim.vyska(u, w)) < 1.2)) { mimo++; ven.push(m([u, w, y])); }
       }
     }
     O.push('mimo mapu ' + mimo + ' z ' + zkus + ' ' + ven.join(' | '));

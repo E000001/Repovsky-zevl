@@ -50,7 +50,7 @@ function okoli() {
       x.lineWidth = 1.6;
       for (const L of [
         [-165, -757, -900, -930, -3200, -1250],
-        [531, -596, 620, -574, 1700, -330, 3200, -200],
+        [531, -596, 620, -585, 740, -587, 860, -611, 1100, -676, 1900, -900, 3200, -1000],
       ]) {
         x.beginPath();
         for (let i = 0; i < L.length; i += 2) x.lineTo(m(L[i]), m(L[i + 1]));
@@ -77,15 +77,26 @@ function okoli() {
       const f = Math.atan2(x, -z),
         s = THREE.MathUtils.smoothstep(d, 0, 420),
         vl = 2.2 * Math.sin(x * 0.0045 + 1) * Math.cos(z * 0.0052) + 1.4 * Math.sin((x + z) * 0.011);
-      return y0 - 0.25 * Math.min(1, d) + (5 + vl - y0) * s + kopec(f) * 105 * THREE.MathUtils.smoothstep(d, 520, 1650) * (1 + 0.16 * Math.sin(f * 23) + 0.1 * Math.sin(f * 51));
+      return (
+        y0 -
+        0.25 * Math.min(1, d) +
+        (5 + vl - y0) * s +
+        kopec(f) * 105 * THREE.MathUtils.smoothstep(d, 520, 1650) * (1 + 0.16 * Math.sin(f * 23) + 0.1 * Math.sin(f * 51))
+      );
     };
   R.forEach((d, r) =>
     O.forEach(([x, z]) => {
       const l = Math.hypot(x, z),
         X = x * (1 + d / l),
         Z = z * (1 + d / l),
-        e = Math.min(D.W * D.H - 1, Math.min(D.H - 3, Math.max(2, Math.floor(z + b))) * D.W + Math.min(D.W - 3, Math.max(2, Math.floor(x + a)))) * 4;
-      p.push(X, vy(X, Z, d, vyskaT(x, z)), Z);
+        e =
+          Math.min(
+            D.W * D.H - 1,
+            Math.min(D.H - 3, Math.max(2, Math.floor(z + b))) * D.W + Math.min(D.W - 3, Math.max(2, Math.floor(x + a))),
+          ) * 4;
+      // pod průmyslovou zónou na východě se krajina sníží, zem má vlastní
+      const pod = d && X > a && X < 1000 && Z > VY.z0 - 110 && Z < VY.z1 + 90;
+      p.push(X, pod ? vyskaT(x, Z) - 2 : vy(X, Z, d, vyskaT(x, z)), Z);
       u.push(0.5 + X / VEL, 0.5 - Z / VEL);
       const q = new THREE.Color(oBarva[e] / 255, oBarva[e + 1] / 255, oBarva[e + 2] / 255).convertSRGBToLinear(),
         j = q.r * 0.3 + q.g * 0.59 + q.b * 0.11,
@@ -103,10 +114,15 @@ function okoli() {
   for (let i = 0; i < g.attributes.normal.count; i++) if (g.attributes.normal.getY(i) < 0) g.attributes.normal.setXYZ(i, 0, 1, 0);
   const mt = new THREE.MeshLambertMaterial({ map: t, side: 2 });
   mt.onBeforeCompile = q => {
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color;varying vec4 vc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvc=color;');
+    q.vertexShader = q.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 color;varying vec4 vc;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvc=color;');
     q.fragmentShader = q.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vc;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb*vec3(.88,.74,.86),vc.rgb,vc.a);');
+      .replace(
+        '#include <map_fragment>',
+        '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb*vec3(.88,.74,.86),vc.rgb,vc.a);',
+      );
   };
   const zem = new THREE.Mesh(g, mt);
   // nepatrný posun: velikost je malá, tak se nedělí na čtverce (méně volání kreslení)
@@ -168,7 +184,26 @@ function okoli() {
         v = [X, y, Z, i * 0.13 + ((e / m) * L) / (hh * 8)];
       if (z0) {
         const q = z0;
-        P.push(q[0], q[1], q[2], v[0], v[1], v[2], v[0], v[1] + hh, v[2], q[0], q[1], q[2], v[0], v[1] + hh, v[2], q[0], q[1] + hh, q[2]);
+        P.push(
+          q[0],
+          q[1],
+          q[2],
+          v[0],
+          v[1],
+          v[2],
+          v[0],
+          v[1] + hh,
+          v[2],
+          q[0],
+          q[1],
+          q[2],
+          v[0],
+          v[1] + hh,
+          v[2],
+          q[0],
+          q[1] + hh,
+          q[2],
+        );
         U.push(q[3], 0, v[3], 0, v[3], 1, q[3], 0, v[3], 1, q[3], 1);
         for (let k = 0; k < 6; k++) N.push(0, 1, 0);
       }
@@ -176,7 +211,11 @@ function okoli() {
     }
   }
   const ku = new THREE.Mesh(geo(P, { uv: U, no: N }), new THREE.MeshLambertMaterial({ map: sil, alphaTest: 0.5, side: 2 }));
-  ku.material.onBeforeCompile = q => (q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;'));
+  ku.material.onBeforeCompile = q =>
+    (q.fragmentShader = q.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;',
+    ));
   ku.renderOrder = 1;
   ku.frustumCulled = false;
   scene.add(ku);

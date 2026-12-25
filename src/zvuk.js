@@ -1027,7 +1027,7 @@ function zvUdalosti(z, h, t, stop) {
     if (q != o.ko && o.ko !== undefined) zv('vrz', -1, kolo_.position.x, kolo_.position.z);
     o.ko = q;
   }
-  if (vlakZ && provoz && t > (o.vy || 0)) {
+  if ((vlakZ || posunZ) && provoz && t > (o.vy || 0)) {
     o.vy = t + 0.46;
     const b = (z.prej ??= bod(cesty.s3, PREJ));
     zv('vystraha', 5, b.x, b.z);
@@ -1368,7 +1368,7 @@ function zvPtak(d) {
 function zvVlak(z, h, t, dt) {
   let v = 0,
     n = null;
-  for (const w of vlak)
+  for (const w of posun_.v ? [...vlak, posun_.V[6]] : vlak)
     if (w.visible) {
       const k = zvKde(w.position.x, w.position.z, 420);
       if (k.v > v) {

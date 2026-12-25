@@ -61,7 +61,7 @@ function rePostav() {
       start: [20, 25.3, Math.PI / 2],
       stan: [30.2, 19.6],
       po: [30.2, 21, Math.PI / 2],
-      hluk: 0.45,
+      hluk: 0.52,
     };
   sc.add(G_);
   // --- regály: modré stojny, oranžové nosníky, náklad na paletách

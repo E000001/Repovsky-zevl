@@ -406,14 +406,16 @@ function ridKrok(dt_, ted, zavreno) {
       if (navrh && Math.abs(u.s - nav) < 55) v0 = Math.min(v0, 7);
       if (Math.abs(u.s - PREJ) < 45) v0 = Math.min(v0, 8.3);
       // přejezd: na výstraze stát, a nevjíždět, když za kolejemi není místo
-      const d = (PREJ - 7 * u.dir - u.s) * u.dir - u.l / 2;
+      // od severu se stojí už před vlečkou
+      const d = (PREJ - (u.dir > 0 ? 29 : 7) * u.dir - u.s) * u.dir - u.l / 2;
       if (d > -1 && d < 90) {
         let st = zavreno && d > (u.v * u.v) / 14 - 1;
         if (!st && d < 25)
           for (const w of auta) {
             const e = w.userData,
               m = (e.s - PREJ) * u.dir;
-            if (w !== q && e.t === t && e.dir === u.dir && e.v < 1.2 && m > -7 && m - e.l / 2 < 7 + u.l) st = 1;
+            if (w !== q && e.t === t && e.dir === u.dir && e.v < 1.2 && m > (u.dir > 0 ? -29 : -7) && m - e.l / 2 < 7 + u.l)
+              st = 1;
           }
         if (st) g = d;
       }

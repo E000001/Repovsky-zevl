@@ -572,7 +572,7 @@ function haPrach(b, dt, W) {
 }
 // ---- lidé v hale: přilba a reflexní vesta
 function haClovek(G_, typ, x, z, r, o = {}) {
-  const p = postava(typ, 'vesta' + (o.vesta || '#f07a12'), o.kalhoty || '#2b3a55', VLAS[typ % 5], PLET[typ % 4]);
+  const p = postava(typ, o.mikina || 'vesta' + (o.vesta || '#f07a12'), o.kalhoty || '#2b3a55', VLAS[typ % 5], PLET[typ % 4]);
   if (!o.bez) avSloz(p.children[0], { t: typ, h: 5, d: o.prilba || HA_ZLUT, l: VLAS[typ % 5] }, 1);
   p.position.set(x, 0, z);
   p.rotation.y = r;
@@ -684,7 +684,7 @@ function haVozik(b = HA_ORANZ) {
   return G_;
 }
 // ---- více hráčů: v jaké místnosti kdo je (0 venku, 1 Radnice, dál haly)
-const HA_KODY = [0, 0, 'cihelna', 'kola', 'regaly'],
+const HA_KODY = [0, 0, 'cihelna', 'kola', 'regaly', 'sedacky', 'svitky'],
   haKod = () => (!dum ? 0 : dum.hala ? HA_KODY.indexOf(dum.id) : 1);
 // kdo ve skladu sedí, řídí vozík; ten jeho se přidá k postavě
 function haHost(h) {
@@ -843,7 +843,7 @@ function haBod() {
   if (d.hra) return null;
   if (k2(x, z, d.dvere[0], d.D - 0.6) < 1.5) return [0, 0, 0, 'ven z haly', rdVen];
   if (h.mise?.z) return null;
-  if (k2(x, z, ...d.stan) < 1.3)
+  if (d.stan && k2(x, z, ...d.stan) < 1.3)
     return [
       0,
       0,
@@ -868,8 +868,9 @@ function haKrok(dt) {
   const m = h.mise;
   if (m?.exk) haExkurze(dt, m);
   haLide(d, dt);
-  // kruh: směna, zastávka exkurze
-  const c = d.hra || (m?.z && !m.exk) ? null : m?.exk ? HALY[d.id].zast[m.f] : d.stan;
+  // kruh: směna, zastávka exkurze; hala bez zakázky je jen k prohlídce
+  const H_ = HALY[d.id];
+  const c = d.hra || (m?.z && !m.exk) ? null : m?.exk && H_.zak ? H_.zast[m.f] : d.stan;
   d.kruh.visible = !!c;
   if (c) {
     d.kruh.position.x = c[0];

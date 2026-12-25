@@ -463,8 +463,10 @@ function radioKrok() {
     const z = zvuk,
       t = z.ctx.currentTime,
       auto = !!hra?.au,
-      cil = auto ? rad : naRku() ? radHosp() : rad,
-      skutecne = proudKrok(auto || naRku() ? cil : null),
+      chce = auto ? rad : naRku() ? radHosp() : rad,
+      skutecne = proudKrok(auto || naRku() ? chce : null),
+      // když živá stanice nemůže hrát, zahraje místo ní vlastní
+      cil = chce < ZIV ? chce : 3,
       hraje = cil >= 0 && !skutecne && (auto || naRku());
     if (z.radS?.length && t > z.radS[0][0]) {
       const S = z.radS.shift()[1];

@@ -98,6 +98,9 @@ function pamatky(o) {
   rohZmrzlina();
   areal(o);
   chlum(o);
+  vychod(o);
+  zastavka(o);
+  prijem(o);
   uKrizovatek(o);
 }
 // velké věci u křižovatek, které v datech nejsou: příhradový stožár vedení, modrý kontejner a kůlna u posledního dvora

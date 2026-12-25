@@ -66,7 +66,7 @@ function ukol(i) {
   const cas = i == 0 ? L / 8 + C.length * 6 : i == 1 ? L / 9 + 15 : i == 2 ? L / 10 + 12 : i == 4 ? 60 : 0;
   vlakZ = false;
   h.mise = { i, C, f: 0, t: 0, cas, L, sp: 300, vyd: 0 };
-  if (i == 2) vlakT = (PREJV - 190) / 17 - cas;
+  if (i == 2) vlakT = VLR.z0 - cas;
   // ať první metry nestojí v koloně
   for (const q of auta)
     if (Math.hypot(q.position.x - h.x, q.position.z - h.z) < 14) q.userData.s = (q.userData.s + 60) % q.userData.t.L;

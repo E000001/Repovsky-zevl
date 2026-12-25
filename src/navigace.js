@@ -1,7 +1,7 @@
 // ---------- navigace: šipky na silnici, ukazatel směru, vyznačená místa, která sama přepnou režim ----------
 let sipky,
   kruhy = [];
-const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D', 'C', 'M', 'S', 'Z', 'H'],
+const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D', 'C', 'M', 'S', 'Z', 'H', 'V', 'P', 'N'],
   ZN2_N = [
     'Potraviny',
     'Radnice',
@@ -14,6 +14,9 @@ const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D', 'C', 'M', 'S', 'Z', 'H'],
     'Sklad',
     'Zmrzlina',
     'Chlum: fotbal',
+    'Výroba sedaček',
+    'Preymesser: svitky',
+    'Vlaková zastávka',
   ],
   nzZ = () => [
     [...KRAMB, 2.6],
@@ -25,6 +28,9 @@ const ZN2 = ['K', 'R', 'P', 'B', 'F', 'D', 'C', 'M', 'S', 'Z', 'H'],
     ...['cihelna', 'kola', 'regaly'].map(i => [HALY[i].dv[0], HALY[i].dv[1], 1.4]),
     [...ZMRB, 1.6],
     [...HRCH.c, 3],
+    [...HALY.sedacky.dv.slice(0, 2), 1.4],
+    [...HALY.svitky.dv.slice(0, 2), 1.4],
+    [...ZASM, 2],
     ...HOUPZ.map(z => [HOUPX + 1.3, z, 0.7]),
     [81.3, -57.4, 0.8],
     [87.1, -53.2, 2],

@@ -504,7 +504,7 @@ function hraciPrenes(id) {
       const a = -o.r + 0.6 + (i / n) * 6.283,
         x = X + Math.cos(a) * r,
         z = Z + Math.sin(a) * r;
-      if (Math.abs(x) < D.W / 2 - 8 && Math.abs(z) < D.H / 2 - 8 && lzePristat(x, z) && pesVolno(x, z)) m = [x, z];
+      if ((naVychode(x, z) || (Math.abs(x) < D.W / 2 - 8 && Math.abs(z) < D.H / 2 - 8)) && lzePristat(x, z) && pesVolno(x, z)) m = [x, z];
     }
   if (!m) return ne('Tam se teď nedá dostat');
   if (h.au) vystup(true);

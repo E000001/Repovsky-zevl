@@ -51,9 +51,9 @@ require('./pomoc.cjs')(
         return Math.hypot(E[0] - h.x, E[1] - h.z) < 3.6;
       };
     });
-    // průjezd parkovištěm bez mapky spustí drift; po vystoupení dveře montáže kol dovnitř pustí
+    // průjezd parkovištěm bez mapky spustí drift; po vystoupení dveře nejbližší haly (sklad) dovnitř pustí
     const pruj = await p.evaluate(() => {
-      const h = sim.hra, [x, z] = sim.HALY.kola.dv;
+      const h = sim.hra, [x, z] = sim.HALY.regaly.dv;
       if (!h.au) kAutu();
       Object.assign(h, { x: 206, z: -545, r: 0, vx: 0, vz: 0, v: 0 });
       st(0.3);
@@ -64,12 +64,12 @@ require('./pomoc.cjs')(
       for (const q of (trasa([h.px, h.pz], [x, z], 0.4) || []).filter((q, j) => j % 5 == 4)) jdi(...q, { r: 1, max: 6 });
       jdi(x, z, { r: 0.4, max: 25, kdy: () => sim.dum });
       st(0.3);
-      const o = [d, v, sim.dum?.id == 'kola'];
+      const o = [d, v, sim.dum?.id == 'regaly'];
       if (sim.dum) sim.rdVen();
       return o.join(' ');
     });
     console.log('drift po vystoupení nepřekáží', pruj);
-    for (const [id, i] of [['cihelna', 6], ['kola', 7], ['regaly', 8]]) {
+    for (const [id, i] of [['cihelna', 6], ['kola', 7], ['regaly', 8], ['svitky', 12]]) {
       const o = await p.evaluate(([id, i]) => {
         const h = sim.hra, [x, z] = sim.HALY[id].dv, g = sim.graf, o = {};
         if (sim.dum) sim.rdVen();

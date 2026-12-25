@@ -449,7 +449,7 @@ function prejezd() {
     n = new THREE.Mesh(geo(st, { uv: su }), new THREE.MeshStandardMaterial({ map: sm, roughness: 1, side: 2 }));
   n.receiveShadow = true;
   scene.add(n);
-  const q = bod(cesty.s3, PREJ - 9),
+  const q = bod(cesty.s3, PREJ - 29), // před vlečkou
     w = bod(cesty.s3, PREJ + 9),
     g = { p: [], c: [] };
   for (const [b, n] of [

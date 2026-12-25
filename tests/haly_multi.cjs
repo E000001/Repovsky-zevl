@@ -15,7 +15,7 @@
     neni = id => { const h = sim.sit.hraci.get(id); return h && !h.g; };
   for (const p of [a, b]) await v(p, () => { for (const i of [0, 1, 2, 3]) sim.postup.hv[i] = 3; window.dej = (x, z, r) => Object.assign(sim.hra, { px: x, pz: z, pr: r, cr: r, zam: null, pv: 0, co: 0 }); });
   await v(a, () => sim.avatarUloz({ v: 1, n: 'Karel', t: 1 }));
-  for (const [id, kod] of [['cihelna', 2], ['kola', 3], ['regaly', 4]]) {
+  for (const [id, kod] of [['cihelna', 2], ['kola', 3], ['regaly', 4], ['sedacky', 5], ['svitky', 6]]) {
     // čtyři metry před dveřmi; v kruhu u dveří by se rovnou vešlo dovnitř
     const [x, z] = await v(a, id => { const [x, z, r] = sim.HALY[id].dv; return [x + Math.cos(r) * 4, z - Math.sin(r) * 4]; }, id);
     await v(a, ([x, z]) => dej(x, z, 0), [x, z]); await v(b, ([x, z]) => dej(x + 2, z + 2, 0), [x, z]);

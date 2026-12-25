@@ -45,9 +45,10 @@ function hraHud(dt = 0, X = 0, Z = 0) {
     $('hryc').style.setProperty('--s', Math.min(270, v * 2) + 'deg');
   }
   let p = h.zt > 0 ? h.zpr : '';
-  if (!p && vlakZ && provoz) {
+  if (!p && (vlakZ || posunZ) && provoz) {
     const b = bod(cesty.s3, PREJ);
-    if (Math.hypot(b.x - X, b.z - Z) < 130) p = 'Přejezd: výstraha, jede vlak';
+    if (Math.hypot(b.x - X, b.z - Z) < 130)
+      p = vlakZ ? 'Přejezd: výstraha, jede vlak' : 'Přejezd: posunují dlouhý vlak, chvíli to potrvá';
   }
   if (!p && h.akt?.rada) p = typeof h.akt.rada == 'function' ? h.akt.rada() : h.akt.rada;
   if (!p && m?.z?.rada) p = m.z.rada() || '';
@@ -117,8 +118,9 @@ function mapka(X, Z) {
   x.save();
   x.translate(-X - D.W / 2, -Z - D.H / 2);
   x.drawImage(oPlat, 0, 0);
+  if (X > 200) x.drawImage(vyPlat, D.W, VY.z0 + D.H / 2, VY.x1 - VY.x0, VY.z1 - VY.z0);
   x.fillStyle = 'rgba(10,24,30,.45)';
-  x.fillRect(0, 0, D.W, D.H);
+  x.fillRect(0, 0, VY.x1 + D.W / 2, D.H);
   x.lineCap = x.lineJoin = 'round';
   x.strokeStyle = '#dfe4e4';
   x.lineWidth = 4.5;
@@ -141,13 +143,13 @@ function mapka(X, Z) {
     x.stroke();
     x.setLineDash([]);
   }
-  for (const v of vlak)
+  for (const v of [...vlak, ...posun_.V])
     if (v.visible) {
       x.save();
       x.translate(v.position.x, v.position.z);
       x.rotate(-v.rotation.y);
-      x.fillStyle = '#ffd23c';
-      x.fillRect(-12, -3, 24, 6);
+      x.fillStyle = v.userData.l ? '#b8862c' : '#ffd23c';
+      v.userData.l ? x.fillRect(-6.6, -2.4, 13.2, 4.8) : x.fillRect(-12, -3, 24, 6);
       x.restore();
     }
   x.restore();

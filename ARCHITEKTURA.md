@@ -40,6 +40,14 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `src/avatar.js`, editor: karty a části jsou v `AV_KARTY`, ke každé patří záběr z `AV_ZABER` (kam se kamera přiblíží). Rysy obličeje jsou řetězec `f` (12 znaků 0 až k, `a` je střed) a barva očí `y`; `avRysy()` posouvá vrcholy hlavy i brýlí a vousů. Starší klient obě pole přeskočí.
 - Jemná postava (`postDn`, `lod == 2`): načte ji `nactiDetail(typ)`. Má jiné rozložení textury než běžná, proto má vlastní materiál. Telefon ji po zavření editoru pustí z paměti.
 - `src/postoj.js`, skok: `SKOK` má odraz, vrchol a dopad, mezi nimi se přechází podle svislé rychlosti `N.sk`. Dosednutí je pružina `dosed()` a `dosedKrok()`, pokrčí kolena přes `N.dr`.
+- `src/ruka.js`, `src/penize.js`: věc v ruce s podáním od obsluhy, výpis peněženky.
+- `src/radvenek.js`, `src/rohzmr.js`: Radnice zvenku a křižovatka u zmrzliny. `BEZSLOUPU` jsou kruhy, kam se nedá sloup.
+- `src/areal.js`: dvůr cihelny (stohy, komín, cedule); vozík staví až `arealVoz()`, protože potřebuje postavu řidiče.
+- `src/chlum.js`: velké hřiště. Fotbálek běží vždy na jednom hřišti `HR`; `hristePrepni()` ho přesune na Chlum a po zápase zpět na Leťák.
+- `src/vychod.js`: průmyslová zóna. Pás `VY` leží za hranou dat (x nad 620), rastry `blok`, `cestM` a `oBarva` tam nesahají. Ptá se proto na `naVychode`, `vyDum`, `vyTvrde` a `vySilnice` (volá je `volno`, `strecha`, `naTrave`, `naCeste`, let i mapka). Domy 367 až 371 přidává do `D.domy` funkce `vychodData()`, musí běžet po ostatních `*Data()`.
+- `src/zastavka.js`: přístřešek (dům 307, stěny jsou z `plotPridej`), nástupiště, obě větve vlečky (`VLE`, `VLJ`) a odstavené vozy. Jízdní řád je `vlakKde(t)`: vlak u nástupiště stojí 11 s a výstraha na přejezdu (`VLR.z0` až `z1`) začne 5 s před odjezdem. Vozy a lokomotiva jsou v `src/svitky.js` ze stavebnice `haStavba`, ven je přenese `zasDo()`.
+- `src/posun.js`: souprava na větvi `VLE` (šest vagonů, lokomotiva vzadu) jednou za 3 až 7 minut asi na dvě minuty zavře přejezd (`posunZ`, plán `POS.kam`). Čeká na vlak s cestujícími (`vlakZ` je jen on), při zakázce uhne hned. Vagony jsou pevné přes `posunUvnitr()` a `posunHrac()`. Každý hráč má posun vlastní, po síti se neposílá, stejně jako vlak. Hlídá `node tests/run.mjs posun`.
+- `src/prijem.js`: přístřešek na jižní straně haly 337, palety disků jsou krabice s kreslenou texturou (`prijemTex`), kolej v asfaltu je jen obraz.
 - `src/zmrzlina.js`: buňka s okénkem u čp. 38, nabídka (`ZMRD`), prodavačka a zmrzlina v ruce. `zmrzlinaData()` běží po `naroziData()`. Po síti jde kód věci v `i[2]` (3 až 8), starší klient ho bere jako prázdnou ruku.
 - `src/pamatky.js`: zvonička, stožár vedení, kontejner a kůlna; vše do sítě z `naves()`.
 - `src/narozi.js`: ploty na rozích u křižovatek, které v datech končí 8 m před rohem, a vzhled nárožních domů. `naroziData()` běží po `ctyriData()`.
@@ -73,13 +81,14 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Návrat po výpadku a plná parta
 - Stránka má při každém načtení náhodnou značku karty (`znacka` v `ws.js`, jde jako třetí podprotokol, ostatním se neposílá). Server podle ní při návratu zavře staré spojení (4009), takže nikdo nestojí v obci dvakrát a vejde se i do plné party. `uklid()` ve `worker.js` hlídá mrtvá spojení i za provozu.
 - Jména ostatních se na obrazovce srovnají nad sebe (`hraciJmenaKrok`), na nízkém displeji jsou větší. Deset hráčů, data, jména a výpadek hlídá `node tests/run.mjs multi10`.
-## Výrobní haly zevnitř (`src/haly.js`, `src/cihelna.js`, `src/kola.js`, `src/regaly.js`)
+## Výrobní haly zevnitř (`src/haly.js`, `src/cihelna.js`, `src/panely.js`, `src/kola.js`, `src/regaly.js`, `src/sedacky.js`, `src/svitky.js`)
 - Hala je místnost v `dum` jako Radnice, jen má `dum.hala`; funkce `rd*` v `radnice.js` ji hned na začátku předají `ha*`. Scéna se staví až při prvním vstupu (`HALY[id].postav`), venku stojí jen dveře (`haDvereVen`).
 - Nová hala: záznam v `HALY` (dveře `dv`, zakázka `zak`, stanoviště `zast` pro popisy a dětskou exkurzi), stavba přes `haStavba` (sloučené sítě, ztmavení u země, stíny do podlahy) a `haPlast` (podlaha, stěny, vazníky, světlíky). Překážky `pr` jsou `[x0, z0, x1, z1, výška]`, drží chodce i kameru.
+- Hala bez `zak` (Výroba sedaček, Hala se svitky) je jen k prohlídce: nemá směnu ani růžový kruh.
 - Více hráčů: `HA_KODY` je číslo místnosti posílané sítí (0 venku, 1 Radnice, 2 a výš haly); vidí se jen hráči ve stejné. Novou halu přidej na konec, pořadí neměň.
 - Hra je objekt pro `haHraStart`: `krok` (pevný krok), `kresli` (snímek), `kamera`, `klavesa`, `rada`, `konec`; běží jen s misí a skončí přes `hotovo`. Tlačítka kreslí `haTlac`, odezvu `haHlas`. Zakázku zapíše `haZakazka`, dítěti dá místo práce exkurzi.
 - Přilbu a vestu dělá postava sama: doplněk hlavy 5 v `avNaHlavu` a barva `'vesta#rrggbb'` v `oblec`.
-- Fotky zevnitř se nenašly: vybavení je typické, ne doložené. Že je Schedl v domě 339 a sklad Preymesser v domě 181, je odhad.
+- Montáž kol (`src/kola.js`) má regál se závažíčky, zakladač a ovíječku podle fotek (viz README), sklad a zbytek vybavení jsou typické, ne doložené. Schedl je v hale 337 s kancelářemi 340, Preymesser v hale 181 (vede do ní vlečka), Magna ve 339 a 369. Sedačky a svitky jsou podle fotek od zadavatele.
 ## Noc (`src/lampy.js`)
 - Lampy nejsou světla three.js. `lampyMapa()` spočítá jednu malou texturu (2 m na bod: síla, výška země, směr k lampě) a doplněk v `lights_fragment_end` podle ní přisvítí každý povrch, který světlo bere, i postavy a auta. Ve dne a uvnitř budov je `lmp.x` nula. Nová lampa: `lampaPridej(hlavice, kdy)`.
 - `lampySviti(h)` rozsvítí mezi 20.42 a 21.00, zhasíná mezi 4.30 a 4.48. Záře hlavic je jedna síť bodů, světlomety provozu jedna síť pruhů na silnici (`kuzely`, nejvýš 10 nejbližších aut); skutečné světlo má jen auto hráče.

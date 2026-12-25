@@ -1,5 +1,7 @@
 // ---------- montáž kol: linka, kde se disk potká s pneumatikou; hra Kola v pořadí ----------
-// Kola jedou k autům přesně v pořadí, v jakém auta stojí na lince. Vybavení je typické pro takový provoz, ne podle fotek.
+// Kola jedou k autům přesně v pořadí, v jakém auta stojí na lince. Žluté stroje, ohrádky, regály
+// se zakladačem a ovíječka jsou podle fotek provozů kol na webech schedl.de a preymesser.de (řepovské zvlášť označené nejsou);
+// regál se závažíčky a modré mikiny jsou podle fotky přímo z Řepova.
 const KOL = { W: 36, D: 20, H: 7.4, z: 9.2, y: 0.86, st: 16.4 };
 // disky: název, barva, počet paprsků; pneumatiky: název, barva pruhu
 const KO_D = [
@@ -12,9 +14,12 @@ const KO_D = [
     ['zimní', '#39a8ff', 'Z'],
     ['sportovní', '#ff4a3c', 'S'],
   ];
+const KO_ZAK = 2.3, // osa uličky zakladače
+  KO_OV = [26.5, 17.3],
+  KO_ZAV = [28.6, 7.2]; // ovíječka
 HALY.kola = {
   jmeno: 'Montáž kol',
-  dv: [227.73, -521.66, 3.035],
+  dv: [502.68, -539.3, 1.2566],
   od: 1.2,
   zak: 12,
   vstup: 'vejít na montáž kol',
@@ -226,7 +231,14 @@ function koPostav() {
   // zadní stěna: pneumatiky, vždy celé pole jednoho druhu
   for (let s = 0; s < 6; s++) {
     const x = 5 + s * 5;
-    stojan(x, 1.1, 4.5, 4);
+    stojan(x, 1.1, 4.5, 6, '#c9cdc4');
+    // horní patra z dálky stačí zjednodušená
+    for (let i = 4; i < 6; i++)
+      for (let j = 0; j < 6; j++) {
+        if (!((s * 7 + i * 5 + j) % 9)) continue;
+        vz('#24272a', x - 1.85 + j * 0.74, 0.64 + i * 0.84, 1.1, 0.33, 0.2);
+        vz('#aeb6ba', x - 1.85 + j * 0.74, 0.64 + i * 0.84, 1.1, 0.2, 0.21);
+      }
     for (let i = 0; i < 4; i++)
       for (let j = 0; j < 6; j++)
         if ((s * 7 + i * 5 + j) % 11) Pn[s % 3].push([x - 1.85 + j * 0.74, 0.28 + i * 0.84 + 0.36, 1.1]);
@@ -239,6 +251,69 @@ function koPostav() {
       for (let i = 0; i < 3; i++) for (let j = 0; j < 12; j++) Dk[i].push([x - 3 + j * 0.545, 0.28 + i * 0.84 + 0.27, z]);
     }
   }
+  // --- ulička zakladače: kolejnice v podlaze a za žlutou sítí
+  k('#6b5a4e', 17.5, 0.04, KO_ZAK, 31, 0.08, 0.14);
+  k('#8d979c', 17.5, 5.75, KO_ZAK, 31, 0.1, 0.12);
+  const sit = (x0, z0, x1, z1, h = 2) => {
+    const l = Math.hypot(x1 - x0, z1 - z0),
+      n = Math.ceil(l / 2),
+      B = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t],
+      vod = (b, y, a) => tyc(b, [x0, y, z0], [x1, y, z1], a);
+    for (let i = 0; i <= n; i++) {
+      const [x, z] = B(i / n);
+      k(HA_ZLUT, x, h / 2, z, 0.08, h, 0.08);
+    }
+    for (const y of [0.2, h - 0.04]) vod(HA_ZLUT, y, 0.05);
+    for (let y = 0.4; y < h - 0.1; y += 0.2) vod('#23282b', y, 0.012);
+    for (let i = 1; i < l / 0.25; i++) {
+      const [x, z] = B((i * 0.25) / l);
+      k('#23282b', x, h / 2 + 0.08, z, 0.012, h - 0.24, 0.012);
+    }
+  };
+  sit(9, 3.2, 33, 3.2);
+  sit(9, 3.2, 9, 1.6);
+  sit(33, 3.2, 33, 1.6);
+  Z(1.4, 0, 9, 1.6, 5);
+  Z(8.9, 0, 33.1, 3.3, 5);
+  // --- spádový regál se závažíčky podle fotky od zadavatele: krémový rám, plechové skluzy, štítky po gramech
+  const [RX, RZ] = KO_ZAV,
+    KREM = '#d9d6c4';
+  for (const a of [-1.5, -0.5, 0.5, 1.5]) for (const c of [-0.5, 0.45]) k(KREM, RX + a, 1.2, RZ + c, 0.09, 2.4, 0.09);
+  for (const c of [-0.5, 0.45]) k(KREM, RX, 2.42, RZ + c, 3.09, 0.09, 0.09);
+  for (const a of [-1.5, 1.5]) k(KREM, RX + a, 2.42, RZ, 0.09, 0.09, 0.95);
+  for (let i = 0; i < 6; i++) {
+    const h = 0.4 + i * 0.36;
+    tyc(KREM, [RX - 1.5, h, RZ + 0.5], [RX + 1.5, h, RZ + 0.5], 0.045);
+    for (let j = 0; j < 6; j++) {
+      const X = RX - 1.25 + j * 0.5;
+      k('#9aa1a3', X, h + 0.08, RZ, 0.3, 0.02, 1, [0.16, 0, 0]);
+      for (const a of [-0.15, 0.15]) k('#b9bfc0', X + a, h + 0.12, RZ, 0.015, 0.1, 1, [0.16, 0, 0]);
+      // plechovka na kraji skluzu a držák štítku
+      k(j % 2 ? '#aab1b3' : '#c3c8c9', X, h + 0.12, RZ + 0.42, 0.25, 0.17, 0.16);
+      k(['#f4f4ef', '#e8c52a', '#4f86c6'][(j >> 1) % 3], X, h, RZ + 0.528, 0.24, 0.05, 0.01);
+    }
+  }
+  Z(RX - 1.6, RZ - 0.6, RX + 1.6, RZ + 0.6, 2.5);
+  // bílý stolek a dřevěná židle
+  k('#eceeec', RX + 2.6, 0.76, RZ + 0.1, 1.3, 0.05, 0.7);
+  for (const a of [-0.58, 0.58]) for (const c of [-0.28, 0.28]) k('#59646b', RX + 2.6 + a, 0.37, RZ + 0.1 + c, 0.05, 0.74, 0.05);
+  k('#b98a52', RX + 2.6, 0.46, RZ - 0.6, 0.42, 0.04, 0.42);
+  k('#b98a52', RX + 2.6, 0.86, RZ - 0.8, 0.42, 0.26, 0.03);
+  for (const a of [-0.17, 0.17])
+    for (const c of [-0.17, 0.17]) k('#2f3539', RX + 2.6 + a, 0.23, RZ - 0.6 + c, 0.035, 0.46, 0.035);
+  Z(RX + 1.9, RZ - 0.85, RX + 3.3, RZ + 0.5, 1.1);
+  // --- ovíječka: sloup pneumatik na válečkách, kolem jezdí kruh s fólií
+  const [OX, OZ] = KO_OV;
+  drah(OX - 2.1, OX + 2.1, OZ, 0.45, 1);
+  for (const a of [-1.2, 1.2]) {
+    for (const c of [-1.2, 1.2]) k(SE, OX + a, 1.6, OZ + c, 0.16, 3.2, 0.16);
+    k(SE, OX + a, 3.2, OZ, 0.16, 0.18, 2.56);
+    k(SE, OX, 3.2, OZ + a, 2.4, 0.18, 0.16);
+  }
+  k('#4d6a78', OX + 0.8, 3.4, OZ - 1.2, 0.5, 0.24, 0.24);
+  S.paleta(OX, OZ, 0.86, 0.86, 0.4);
+  sit(OX - 2.1, OZ + 1.4, OX + 2.1, OZ + 1.4);
+  Z(OX - 2.2, OZ - 1.35, OX + 2.2, OZ + 1.5, 3.2);
   // --- stojany přímo u montážního místa: z nich hráč bere
   const pult = (x, L, sit, b) => {
     k('#5a666c', x, 0.42, LZ - 1.75, 2.5, 0.84, 0.8);
@@ -309,6 +384,7 @@ function koPostav() {
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 6 - i; j++)
       for (const a of [-0.34, 0.34]) for (const b of [-0.34, 0.34]) lez[i].push([3 + i * 1.9 + a, 0.27 + j * 0.215, 15.2 + b]);
+  for (let j = 0; j < 6; j++) lez[1].push([OX, 0.68 + j * 0.225, OZ]);
   // potrubí a kabelové lávky, visací zářivky nad linkou
   vx('#c9a23c', 18, H - 1.7, 0.4, 0.06, 34);
   vx('#4b7a92', 18, H - 1.45, 0.4, 0.09, 34);
@@ -345,6 +421,9 @@ function koPostav() {
   haCedule(G_, 'DISKY', KOL.st - 2.75, 0.6, LZ - 1.32, 0, 1.3);
   haCedule(G_, 'PNEUMATIKY', KOL.st + 2.75, 0.6, LZ - 1.32, 0, 1.6);
   haCedule(G_, 'HUŠTĚNÍ', 20.4, 2.45, LZ + 0.81, 0, 1.2, '#8f2a1c');
+  // gramáž u každého druhého skluzu
+  for (let i = 0; i < 6; i++)
+    haCedule(G_, 15 + i * 10 + ' g', RX - 1.25 + (i % 3) * 1, 0.4 + i * 0.36, RZ + 0.54, 0, 0.36, '#f4f4ef', '#22272a');
   haCedule(G_, 'EXPEDICE', 35.7, 4.7, 12.5, -Math.PI / 2, 2.6);
   // --- instance disků a pneumatik
   const M = new THREE.Matrix4(),
@@ -391,6 +470,40 @@ function koPostav() {
   );
   zvon.position.set(20.4, 2.3, LZ);
   G_.add(lis, zvon);
+  // zakladač: sloup jezdí uličkou, vozík po něm nahoru a dolů
+  const dil = f => {
+    const q = haStavba(),
+      g = new THREE.Group();
+    f(q);
+    q.stiny.length = 0;
+    q.hotovo(g);
+    G_.add(g);
+    return g;
+  };
+  const zak = dil(q => {
+      q.k(HA_ZLUT, 0, 0.2, 0, 1.7, 0.24, 0.3);
+      for (const a of [-0.55, 0.55]) q.k(HA_ZLUT, a, 2.95, 0, 0.14, 5.4, 0.18);
+      q.k(HA_ZLUT, 0, 5.6, 0, 1.3, 0.14, 0.2);
+      q.k('#59646b', 0.85, 0.8, 0, 0.36, 1, 0.3);
+    }),
+    voz = dil(q => {
+      q.k('#59646b', 0, 0.06, 0, 0.94, 0.12, 0.6);
+      q.v('#24272a', 0, 0.24, 0, 0.33, 0.2);
+      q.v('#aeb6ba', 0, 0.24, 0, 0.2, 0.21);
+    }),
+    kruh = dil(q => {
+      q.d('h', new THREE.TorusGeometry(0.98, 0.05, 6, 28).rotateX(Math.PI / 2).toNonIndexed(), HA_ZLUT, 0, 0, 0, 1, 1, 1);
+      q.k(HA_ZLUT, 0.92, -0.12, 0, 0.16, 0.26, 0.3);
+      q.v('#e9eef0', 0.74, -0.42, 0, 0.09, 0.5);
+    }),
+    folie = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.36, 1.36, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: barva('#e8f1f5'), transparent: true, opacity: 0.22, depthWrite: false }),
+    );
+  kruh.position.set(OX, 2.8, OZ);
+  folie.position.set(OX, 1.24, OZ);
+  G_.add(folie);
+  Object.assign(d, { zakladac: zak, kruh });
   d.lisT = 9;
   // --- obrazovka nad linkou (u stropu, stejný obsah jako fronta na displeji)
   const e = document.createElement('canvas');
@@ -405,8 +518,8 @@ function koPostav() {
   koMonitor(d, null);
   // --- lidé
   d.lidi = [
-    haClovek(G_, 4, 11.5, 10.6, Math.PI / 2, { prilba: '#f2f2ee', vesta: '#d6e21a' }),
-    haClovek(G_, 9, 25.4, 10.6, Math.PI / 2, { prilba: '#f2f2ee', vesta: '#f07a12', kalhoty: '#37506e' }),
+    haClovek(G_, 4, 11.5, 10.6, Math.PI / 2, { bez: 1, mikina: '#35409a' }),
+    haClovek(G_, 9, 25.4, 10.6, Math.PI / 2, { bez: 1, mikina: '#35409a', kalhoty: '#56779c' }),
     haClovek(G_, 2, 29, 13.4, 0, {
       vesta: '#d6e21a',
       prilba: '#2f6fb0',
@@ -449,6 +562,16 @@ function koPostav() {
     }
     const a = d.lisT;
     lis.position.y = 2.42 - 0.86 * (a < 0.12 ? a / 0.12 : a < 0.3 ? 1 : Math.max(0, 1 - (a - 0.3) / 0.35));
+    // zakladač objíždí uličku a u regálu vždy chvíli stojí
+    const zq = t / 9,
+      zi = Math.floor(zq),
+      zu = Math.min(1, (zq - zi) * 1.5),
+      ze = zu * zu * (3 - 2 * zu),
+      zm = (i, a, n) => ((i * a) % n) / (n - 1);
+    zak.position.set(3.4 + 28 * (zm(zi, 5, 13) * (1 - ze) + zm(zi + 1, 5, 13) * ze), 0, KO_ZAK);
+    voz.position.set(zak.position.x, 0.4 + 4.2 * (zm(zi, 4, 6) * (1 - ze) + zm(zi + 1, 4, 6) * ze), KO_ZAK);
+    kruh.position.y = 1.75 + 0.75 * Math.cos(t * 0.45);
+    kruh.rotation.y = t * 2.2;
     let huste = 0;
     for (let i = d.jede.length; i--;) {
       const q = d.jede[i],

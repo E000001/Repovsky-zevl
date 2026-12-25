@@ -18,6 +18,7 @@ const KU = {
     [194, -533],
     [144, -533],
   ];
+const ZASM = [72, -489.6]; // kde se na zastávce čeká na vlak
 const MISTA2 = [
   ['Potraviny', 'vodka, cigára, svačina na návsi', ...KRAMB],
   ['Restaurace Radnice', 'na Rko na točenou Plzeň', ...RADV],
@@ -26,10 +27,13 @@ const MISTA2 = [
   ['Fotbálek na Leťáku', 'umělka u Klenice', 60, -176],
   ['Drift', 'parkoviště u Preymesseru', 206, -545],
   ['Cihelna', 'výrobní hala nad hřištěm', 51.55, 564.75],
-  ['Montáž kol', 'Schedl, hala vedle parkoviště', 227.73, -521.66],
-  ['Sklad', 'Preymesser, regály a rampy', 196.56, -480.13],
+  ['Montáž kol', 'Schedl, bílé kanceláře u silnice I/16', 502.68, -539.3],
+  ['Sklad', 'regály, vozík a rampa u Preymesseru', 196.56, -480.13],
   ['Zmrzlina Řepov', 'točená, nanuky, tříšť a dorty, 13 až 18 hodin', ...ZMRB],
   ['Fotbálek na Chlumu', 'velké hřiště nahoře u lesa', ...chB(20, 0)],
+  ['Výroba sedaček', 'Magna, červený vchod na východě u I/16', 762.2, -451.7],
+  ['Preymesser: svitky plechu', 'hala s jeřábem a vlečkou', 194.62, -474.4],
+  ['Vlaková zastávka', 'přístřešek a nástupiště, vlak tu staví', ...ZASM],
 ];
 const uvPoly = (P, x, z) => {
   let k = false;

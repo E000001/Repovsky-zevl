@@ -196,7 +196,7 @@ function sitVzor(p) {
     skok: 0,
   };
   if (s == 3) return Object.assign(o, { x: 0, y: 0, z: 0, v: 0 });
-  if (Math.abs(x) > D.W / 2 + 5 || Math.abs(z) > D.H / 2 + 5) return null;
+  if (!naVychode(x, z) && (Math.abs(x) > D.W / 2 + 5 || Math.abs(z) > D.H / 2 + 5)) return null;
   // pod zem ani do vesmíru
   if (y > 400 || y < vyska(x, z) - 6) return null;
   return o;

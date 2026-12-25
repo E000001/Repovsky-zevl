@@ -242,6 +242,8 @@ function provozInit() {
       PREJV = i;
     }
   }
+  vlakPlan();
+  posunInit();
   const C = ['#b8322a', '#e9ebea', '#2f5f8f', '#7d868a', '#23292c', '#d98a2b', '#4d7a4a'];
   // zvl: poslední vůz řady je zvláštní [druh, barva, délka]
   const pr = (t, dir, n, v, ka, zvl) => {
@@ -318,9 +320,10 @@ function krok(dt, ted) {
   poT = ted;
   if (dum) return;
   vlakT += dt;
-  if (vlakT > 75) vlakT = -10;
-  const vs = vlakT * 17,
-    zavreno = vs > PREJV - 190 && vs < PREJV + 90;
+  if (vlakT > VLR.T) vlakT = -10;
+  const vs = vlakKde(vlakT),
+    zavreno = vlakT > VLR.z0 && vlakT < VLR.z1;
+  posunKrok(dt);
   if (zavreno && !vlakZ && hra) zv('vlak');
   vlakZ = zavreno;
   vlak.forEach((v, i) => {
@@ -333,6 +336,6 @@ function krok(dt, ted) {
       g = d < 22 && kvL ? v.lodH.g : v.lodH.gd[d < 70 ? 0 : 1];
     if (v.geometry !== g) v.geometry = g;
   });
-  provozKrok(dt, ted, zavreno);
+  provozKrok(dt, ted, zavreno || posunZ);
   lideKrok(dt, ted);
 }

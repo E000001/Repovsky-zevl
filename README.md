@@ -21,9 +21,13 @@ Poloha sochy Panny Marie je bod ze ZABAGED a průběh plotů na nárožích i pa
 
 Editor postavy a vlastní hráč na počítači používají jemnější verze týchž postav (`web/d<typ>.json`, `d<typ>.webp`, `d<typ>n.webp`, dohromady 7,4 MB). Vznikly z týchž balíčků MakeHuman jako ostatní postavy příkazem `DETAIL=1 python modely/postavy.py …` a stahují se jen po jedné, až když jsou potřeba.
 
+Radnice zvenku (`src/radvenek.js`) a křižovatka u zmrzliny (`src/rohzmr.js`): půdorysy ČÚZK (CC BY 4.0), vzhled podle Mapy.com Panoramy ze všech směrů. Cihelna (`src/areal.js`, `src/panely.js`), hřiště na Chlumu (`src/chlum.js`) průmyslová zóna (`src/vychod.js`, `src/sedacky.js`), hala se svitky (`src/svitky.js`) a vlaková zastávka s vlečkou (`src/zastavka.js`): rozměry z ortofota ČÚZK (CC BY 4.0), vzhled podle fotek od zadavatele a Panoramy ze silnice I/16. Snímky a fotky sloužily jen jako předloha pro oči, v repozitáři ani ve hře nejsou. Znaky firem, jména a tváře taky ne; bannery, čísla dílů a výsledek na tabuli jsou vymyšlené.
+
 Stánek Zmrzlina Řepov (`src/zmrzlina.js`): poloha a rozměr z ortofota (ČÚZK, CC BY 4.0), provozní doba z cedule na Mapy.com Panoramě, sortiment podle fotek od zadavatele. Snímky sloužily jen jako předloha, kresba na štítu je vlastní, ceny jsou vymyšlené.
 
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.
+
+Haly v průmyslové zóně jsou postavené podle fotek od zadavatele (sedačky, svitky, vlaková zastávka, regál se závažíčky na montáži kol, přístřešek s paletami disků) a podle fotek na webech schedl.de, preymesser.de a magna-automotive.jobs.cz (žluté stroje, zakladač, ovíječka). Fotky byly jen předloha, v repozitáři ani ve hře nejsou. Vlaky, vozy a lokomotiva jsou vlastní modely, žádný cizí model se nepoužil.
 
 Průčelí a ploty ostatních domů (`src/detaily.js`) a domy čp. 120, 126, 66 a 252 (`src/domy4.js`) jsou podle pohledů z ulice v Mapy.com. Snímky byly jen předloha, neukládají se ani nezobrazují.
 

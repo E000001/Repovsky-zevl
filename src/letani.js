@@ -31,6 +31,7 @@ function strecha(x, z) {
   }
   const i = Math.floor(x + D.W / 2),
     j = Math.floor(z + D.H / 2);
+  if (i >= D.W) return vyDum(x, z);
   return i < 0 || j < 0 || i >= D.W || j >= D.H ? 0 : strM[j * D.W + i] / 4;
 }
 const uVody = (x, z) =>
@@ -134,9 +135,11 @@ function letKrok(dt) {
     x += c * L.v * dt;
     z += n * L.v * dt;
     const mX = D.W / 2 - 8,
-      mZ = D.H / 2 - 8;
-    if ((Math.abs(x) > mX || Math.abs(z) > mZ) && h.zt <= 0) zprava('Dál už model nesahá', 1.5);
-    x = clamp(x, -mX, mX);
+      mZ = D.H / 2 - 8,
+      vy_ = naVychode(Math.max(x, D.W / 2), z);
+    if (((vy_ ? x < -mX : Math.abs(x) > mX) || Math.abs(z) > mZ) && h.zt <= 0) zprava('Dál už model nesahá', 1.5);
+    if (!vy_ && h.px > mX) z = h.pz;
+    else x = clamp(x, -mX, vy_ ? VY.x1 - 9 : mX);
     z = clamp(z, -mZ, mZ);
     // stěna domu zastaví, přes hranu střechy se přehoupneš
     const st = (a, b) => strecha(a, b) - L.y > 1.6;
