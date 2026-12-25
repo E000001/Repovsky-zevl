@@ -23,14 +23,18 @@ console.log('role',await p.evaluate(()=>{const A=sim.recApi;return sim.lide.slic
 const q=await b.newPage();await q.goto('http://localhost:'+PORT+'/hlasy.json'); // prázdná stránka bez hry, ta by dekódování brzdila
 console.log('dekodovani',await q.evaluate(async()=>{const I=await(await fetch('hlasy.json')).json(),B=await(await fetch('hlasy.mp3')).arrayBuffer(),c=new OfflineAudioContext(1,1,24000),V=Object.keys(I).flatMap(r=>Object.entries(I[r]).map(([t,k])=>[r+' '+t,...k]));
  const sp=(await Promise.all(V.map(async([n,o,l,ms])=>{const b=await c.decodeAudioData(B.slice(o,o+l)),d=b.getChannelData(0);let e=0,m=0;for(const v of d){e+=v*v;m=Math.max(m,Math.abs(v))}const db=10*Math.log10(e/d.length);return Math.abs(b.duration*1000-ms)>120||db<-32||m>1?n+' '+Math.round(b.duration*1000)+'/'+ms+' '+db.toFixed(0)+' dB':''}))).filter(v=>v);return V.length+' vadnych '+sp.length+' '+sp.join(' | ')}));await q.close();
-// poslech ve hře: špička na sběrnici světa
-await p.evaluate(()=>{const z=sim.zvukApi.z,a=window.an=z.ctx.createAnalyser();a.fftSize=2048;window.zh=sim.recApi;
- window.mer=async(f,ms=900)=>{f();let m=0;const x=new Float32Array(2048),k=performance.now()+ms;while(performance.now()<k){if(zh.h){if(window.an.z!==zh.h){window.an.z=zh.h;zh.h.g.connect(a)}a.getFloatTimeDomainData(x);for(const v of x)m=Math.max(m,Math.abs(v))}await new Promise(r=>setTimeout(r,25))}return+m.toFixed(3)}});
+// poslech ve hře: špička hlasu změřená souvisle ve zvukovém vlákně (dotazování po 25 ms na vytíženém stroji špičku míjelo)
+await p.evaluate(async()=>{const z=sim.zvukApi.z,c=z.ctx;window.zh=sim.recApi;
+ await c.audioWorklet.addModule(URL.createObjectURL(new Blob(["registerProcessor('spicka',class extends AudioWorkletProcessor{constructor(){super();this.m=0;this.port.onmessage=()=>{this.port.postMessage(this.m);this.m=0}}process(i){for(const k of i[0])for(const v of k)this.m=Math.max(this.m,Math.abs(v));return true}})"],{type:'text/javascript'})));
+ const w=new AudioWorkletNode(c,'spicka',{numberOfInputs:1,numberOfOutputs:0}),cti=()=>new Promise(r=>{w.port.onmessage=e=>r(e.data);w.port.postMessage(0)});
+ // napojí se hned při spuštění hlasu, dřív než zazní první vzorek
+ const st0=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){st0.apply(this,a);queueMicrotask(()=>{if(zh.h?.s.includes(this))zh.h.g.connect(w)})};
+ window.mer=async(f,s=1.2)=>{await cti();f();const k=c.currentTime+s,t=performance.now()+8000;while(c.currentTime<k&&performance.now()<t)await new Promise(r=>setTimeout(r,25));return+(await cti()).toFixed(3)}});
 const pos=await p.evaluate(async()=>{const h=sim.hra,l=sim.lide[2],o={};await new Promise(r=>setTimeout(r,300));const x=sim.hra.px,z=sim.hra.pz;
  o.blizko=await mer(()=>zh.rekni('Čau!',l,x+2,z));o.dal=await mer(()=>zh.rekni('Čau!',l,x+25,z));o.pryc=await mer(()=>zh.rekni('Čau!',l,x+80,z));
  o.delka=zh.rekni('Mamka říkala, ať s cizíma nikam nechodím.',sim.lide[1],x+2,z);
  const I=zh.i;zh.i=null;o.brble=await mer(()=>zh.rekni('Tohle nikdo nenamluvil.',l,x+2,z));zh.i=I;
- document.getElementById('hzv').click();const n=()=>sim.zvukApi.z.on;while(n())document.getElementById('hzv').click();o.ticho=await mer(()=>zh.rekni('Čau!',l,x+2,z),500);while(!n())document.getElementById('hzv').click();
+ document.getElementById('hzv').click();const n=()=>sim.zvukApi.z.on;while(n())document.getElementById('hzv').click();o.ticho=await mer(()=>zh.rekni('Čau!',l,x+2,z),.6);while(!n())document.getElementById('hzv').click();
  zh.rekni('Tady dřív byl jen asfalt.',l,x+2,z);await new Promise(r=>setTimeout(r,300));const hral=!!zh.h;sim.pauzaDej(true);o.pauza=hral&&!zh.h;return o});
 console.log('hlasitost',JSON.stringify(pos));
 console.log('slysitelne',pos.blizko>.05,'slabne',pos.dal<pos.blizko*.6&&pos.dal>0,'daleko ticho',pos.pryc===0,'brble',pos.brble>.02,'vypnuto',pos.ticho===0,'pauza utne',pos.pauza,'delka',pos.delka>1.5);
