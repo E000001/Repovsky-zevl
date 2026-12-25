@@ -48,8 +48,7 @@ function postupZmena(pred) {
   postup.uloz();
   let t = '';
   if (c > a) {
-    hra.pen += 100 * c;
-    uloz('kc', hra.pen);
+    penize(100 * c, 'Nová úroveň: ' + UROVNE[c][1]);
     t = 'Nová úroveň: ' + UROVNE[c][1] + ', +' + kc(100 * c) + '. ';
     zv('cil');
   }
@@ -169,8 +168,7 @@ function mistaKrok(dt, X, Z) {
   const b = povest();
   postup.mista[bl] = n;
   if (n === 3) {
-    hra.pen += 30;
-    uloz('kc', hra.pen);
+    penize(30, 'Razítko: ' + MISTA[bl][0]);
     zv('cil');
     const t = postupZmena(b);
     zprava('Razítko ' + razitka() + ' z 9: ' + MISTA[bl][0] + ', +30 Kč. ' + t, 5);

@@ -40,7 +40,7 @@ function radaUkolu(X, Z) {
   if (!m || h.akt || h.let || dum) return '';
   if (!h.au && vAute(m)) {
     // autem se jede dál jen z auta, tak ať je jasné, jak zpátky
-    if (nejblizsi()) return (mysl() ? 'E' : 'Akce') + ': nastoupit a jet dál';
+    if (nejblizsi()) return tlAkce('nastoupit a jet dál');
     return k2(X, Z, moje.position.x, moje.position.z) > 9 ? autoSem() : '';
   }
   const R = RADA_U[m.i];

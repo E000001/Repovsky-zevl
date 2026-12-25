@@ -170,8 +170,6 @@ function hraciPostav(h) {
 function hraciZahod(h) {
   const i = hraciL.indexOf(h);
   if (i >= 0) hraciL.splice(i, 1);
-  h.pivo?.removeFromParent();
-  h.pivo = null;
   if (h.g) {
     // vozík ze skladu má každý svůj
     h.g.vozik?.traverse(m => {
@@ -280,7 +278,7 @@ function hraciKresli(h, dt) {
       h.a,
       hlava(h.be, h.hl),
       Math.sin(hraciT * 1.7 + G.s),
-      h.ge || (h.drzi > 2 && h.stav == 'pesky' ? ZMRG : null),
+      h.ge || (h.drzi > 2 && h.stav == 'pesky' ? ZMRG : h.drzi == 2 && !auto ? (h.a < -0.5 ? PIVS : PIVG) : null),
       nohyN(h.nohy, h.x, h.z, h.r, G.scale.x, h.stav != 'pesky'),
     );
   }
@@ -343,15 +341,11 @@ function hraciJmenaKrok(dt) {
 // co drží: půllitr na dosah ruky, cigareta je vidět podle obláčku kouře
 function hraciDrzi(h, auto) {
   const dosp = !avDite(h.avatar?.t), // dítěti se nevěří ani pivo, ani cigáro
-    p = dosp && h.drzi == 2 && !auto,
     k = dosp && h.drzi == 1 && !auto;
   zmrzVRuce(h.g, h.drzi - 3, h.drzi > 2 && !auto && !h.ge && h.stav == 'pesky');
-  if (p && !h.pivo) h.g.add((h.pivo = vec('pullitr')));
-  if (h.pivo) {
-    h.pivo.visible = p;
-    if (h.a < -0.5) h.pivo.position.set(0.42, 1.177, 0.12);
-    else h.pivo.position.set(0.3, 1.02, 0.2);
-  }
+  pivoVRuce(h.g, h.drzi == 2 && !auto && !h.ge, !dosp);
+  // vsedě stojí půllitr na stole, dokud si nepřihne
+  if (h.a < -0.5 && lok(h.g.s) < 0.3) (h.g.piv?.visible ? h.g.piv : h.g.kof)?.position.set(0.42, 1.177, 0.12);
   if (k && !h.kour && kour[0]) {
     h.kour = hraciSprite((hraciKour ??= kour[0].material.map));
     h.kour.material.fog = true;

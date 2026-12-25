@@ -9,17 +9,21 @@ function panel(on, t) {
   for (const k in kl) delete kl[k];
   $('pt').textContent = t || 'Projeď se Řepovem';
   $('ph').hidden = !!t;
+  // po dokončené práci je první tlačítko zpět do volného pohybu, přesně tam, kde hráč stojí
+  const konec = hra && !hra.mise && t,
+    volne = `<button data-u="v"${konec ? ' class="zn"' : ''}><b>${konec ? 'Zpět do volného pohybu' : 'Volně po obci'}</b><span>${konec ? 'Zůstaneš tam, kde jsi.' : 'Bez úkolu, kam chceš.'}</span></button>`;
   $('pu').innerHTML =
+    (konec ? volne : '') +
     (hra?.mise
       ? '<button data-u="x"><b>Zrušit úkol</b></button>'
       : hra?.posl && t
-        ? `<button data-u="${hra.posl[1]}" class="zn"><b>${hra.posl[0] ? 'Ještě jednou' : 'Zkusit znovu'}</b></button>`
+        ? `<button data-u="${hra.posl[1]}"><b>${hra.posl[0] ? 'Ještě jednou' : 'Zkusit znovu'}</b></button>`
         : '') +
     // po úkolu daleko od obce se dá vrátit i s autem
     (hra && !hra.mise && k2(hra.au ? hra.x : hra.px, hra.au ? hra.z : hra.pz, 118, 14) > 250
       ? '<button data-u="n"><b>Zpátky na náves</b><span>I s autem.</span></button>'
       : '') +
-    '<button data-u="v"><b>Volně po obci</b><span>Bez úkolu, kam chceš.</span></button>' +
+    (konec ? '' : volne) +
     ukolySeznam() +
     (hra
       ? '<h3>Volný čas</h3><div class="ka">' +
@@ -51,8 +55,8 @@ function hraHud(dt = 0, X = 0, Z = 0) {
   if (!p && !h.au && !h.akt && !h.let) {
     const q = h.prom > 0.05 ? null : nejblizsi(),
       b = bodBlizko();
-    if (b && !q) p = (mysl() ? 'E' : 'Akce') + ': ' + b[3];
-    else if (q) p = (mysl() ? 'E' : 'Akce') + ': nastoupit';
+    if (b && !q) p = tlAkce(b[3]);
+    else if (q) p = tlAkce('nastoupit');
   }
   if (!p && h.au && !m && h.kam && h.kam[1] > -500 && k2(X, Z, ...h.kam) < 28)
     p = 'Zaparkuj, vystup' + (mysl() ? ' (E)' : '') + ' a vejdi do kruhu';

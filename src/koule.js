@@ -99,7 +99,7 @@ function kouleInit() {
 
 // ---------- čtyři tlačítka do kosočtverce pro pravý palec ----------
 // Co dělají, záleží na tom, jestli hráč jde, hraje, řídí nebo letí. Držení tlačítka drží klávesu.
-const kos = { drzi: {}, beh: 0, rez: '' };
+const kos = { drzi: {}, beh: 0, at: 0, rez: '' };
 const klavesa = (n, k, dal) => ({ n, on: () => ((kl[k] = 1), dal?.()), off: () => delete kl[k] }),
   KOS = {
     pe: () => ({
@@ -111,7 +111,7 @@ const klavesa = (n, k, dal) => ({ n, on: () => ((kl[k] = 1), dal?.()), off: () =
         off: tuk => (tuk && kos.t < 0.35 && !kos.bylo ? (kos.beh = 1) : delete kl.ShiftLeft),
       },
       p: klavesa(tlSk, 'Space'),
-      d: { n: 'Akce', on: () => akce() },
+      d: { n: '', on: () => akceTed()?.[1]() },
     }),
     hraje: () => ({
       l: klavesa('Běh', 'ShiftLeft'),
@@ -146,10 +146,23 @@ function kosKrok(dt) {
   if (z !== kos.rez) {
     kosVse();
     kos.rez = z;
+    kos.at = 0;
     kos.A = KOS[r]();
     for (const e of $('kos').children) {
       e.textContent = kos.A[e.dataset.s]?.n || '';
       e.hidden = !kos.A[e.dataset.s];
+      e.classList.remove('dl', 'nic');
+    }
+  }
+  // spodní tlačítko pěšky vždy říká, co zrovna udělá
+  if (r == 'pe' && (kos.at -= dt) < 0) {
+    kos.at = 0.15;
+    const n = akceTed()?.[0] || '',
+      e = $('kos').querySelector('[data-s=d]');
+    if (e.textContent !== n) {
+      e.textContent = n;
+      e.classList.toggle('dl', n.length > 7);
+      e.classList.toggle('nic', !n);
     }
   }
   if (!$('pan').hidden) kosVse();

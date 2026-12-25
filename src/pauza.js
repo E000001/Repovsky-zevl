@@ -42,6 +42,7 @@ function pauzaInit() {
     if (!p || !hra) return;
     if (p != 'nove') pauzaNove = 0;
     if (p == 'dal') return pauzaDej(false);
+    if (p == 'vypis') return (pauzaDej(false), vypis());
     if (p == 'ukoly') return (pauzaDej(false), panel(true));
     if (p == 'cesta') return (pauzaDej(false), navrat());
     if (p == 'konec') return hraKonec();

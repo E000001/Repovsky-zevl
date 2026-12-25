@@ -843,13 +843,15 @@ function rdVen() {
   pesPostav();
 }
 const rdVse = () => [...rd.lidi.filter(p => p.visible), ...rd.parta];
+const rdPije = p => (p === pan ? !hra.ge && lok(pan.s) > 0.3 : p.ge?.k == 'pije' && p.ge.t > 0.25 && p.ge.t < p.ge.T - 0.3);
 function rdPulky() {
   if (dum?.hala) return;
   let n = 0;
   const dej = (x, y, z, r) => rd.pul.setMatrixAt(n++, new THREE.Matrix4().makeRotationY(r).setPosition(x, y, z));
-  for (const p of rdVse()) dej(p.zid.x + 0.16, 0.777, RDS[p.zid.s][1] + (p.zid.i < 2 ? -0.24 : 0.24), p.zid.i);
+  for (const p of rdVse()) if (!rdPije(p)) dej(p.zid.x + 0.16, 0.777, RDS[p.zid.s][1] + (p.zid.i < 2 ? -0.24 : 0.24), p.zid.i);
   const h = hra;
-  if (h.pul) h.sed ? dej(h.sed.x + 0.14, 0.777, RDS[h.sed.s][1] + (h.sed.i < 2 ? -0.22 : 0.22), 1) : dej(5.3, 1.13, 2.15, 1);
+  // stojící hráč má svůj v ruce
+  if (h.pul == 1 && h.sed && !rdPije(pan)) dej(h.sed.x + 0.14, 0.777, RDS[h.sed.s][1] + (h.sed.i < 2 ? -0.22 : 0.22), 1);
   rd.pul.count = n;
   rd.pul.instanceMatrix.needsUpdate = true;
 }
@@ -919,7 +921,14 @@ function rdKrok(dt) {
     else {
       h.v = h.pa = 0;
       h.dech = (h.dech || 0) + dt;
-      pan.hyb(0, -1, hlava(0, clamp(uhel(h.cr + h.co - h.pr), -1, 1)), Math.sin(h.dech * 1.7), h.ge);
+      pan.hyb(0, -1, hlava(0, clamp(uhel(h.cr + h.co - h.pr), -1, 1)), Math.sin(h.dech * 1.7), neseG(h));
+      pivoVRuce(pan, h.pul && !h.ge && (h.pul == 2 || rdPije(pan)), h.pul == 2);
+      if (h.pul == 2 && pan.kof && !rdPije(pan)) {
+        // kofola není mezi půllitry na stolech, stojí před hráčem
+        pan.kof.visible = true;
+        pan.updateMatrixWorld();
+        pan.worldToLocal(pan.kof.position.set(h.px + 0.14, d.y + 0.777, d.oz + RDS[h.sed.s][1] + (h.sed.i < 2 ? -0.22 : 0.22)));
+      }
       pan.position.set(h.px, d.y - 0.4, h.pz);
       pan.rotation.set(0, h.pr, 0);
     }
@@ -956,7 +965,10 @@ function rdKrok(dt) {
       c = Math.abs(u) < 1.9 && k2(x, z, p.position.x, p.position.z) < 3 ? clamp(u, -1.1, 1.1) : 0;
     p.hl = (p.hl || 0) + (c - (p.hl || 0)) * Math.min(1, dt * 4);
     p.hyb(0, -1, hlava(0, p.hl), Math.sin((h.dech || 0) * 1.5 + p.s), p.ge);
+    pivoVRuce(p, rdPije(p));
   }
+  const kp = [...rdVse(), pan].map(p => +rdPije(p)).join('');
+  if (kp != d.kp) ((d.kp = kp), rdPulky());
   // hostinská popochází za pultem, k hráči u výčepu přijde
   const o = d.hosp;
   geKrok(o, dt);
@@ -965,6 +977,7 @@ function rdKrok(dt) {
     d.ht = 4 + Math.random() * 6;
     d.hc = 2.6 + Math.random() * 3.8;
   }
+  if (h.pod) d.hc = clamp(h.pod.cil[0] - d.ox, 2.4, 6.6);
   const e = d.hc - d.hx,
     v = Math.abs(e) > 0.12 ? 1.1 : 0;
   d.hx += Math.sign(e) * Math.min(Math.abs(e), v * dt);
@@ -973,6 +986,7 @@ function rdKrok(dt) {
   o.f = (o.f || 0) + dt * krokFaze(v, v ? 0.75 : 0, 0, o.m);
   o.am = (o.am || 0) + ((v ? 0.75 : 0) - (o.am || 0)) * Math.min(1, dt * 8);
   o.position.x = d.hx;
+  o.position.z = 1.2 + (h.pod ? 0.2 * hla(h.pod.t / 0.8) * hla((2.7 - h.pod.t) / 0.5) : 0);
   o.hyb(o.f, o.am, 0, Math.sin((h.dech || 0) * 1.6), o.ge);
 }
 // gesta uvnitř: odpoví nejbližší host nebo hostinská

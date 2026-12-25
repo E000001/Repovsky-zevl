@@ -315,10 +315,11 @@ function pesPostav(ruce) {
     ruce || (vz ? 5 : h.pa),
     hlava(h.pb, h.oth),
     Math.sin(h.dech * 1.7),
-    h.ge || (h.zmr > 0 && !dum && !h.akt ? ZMRG : null),
+    neseG(h),
     nohyN(nohy, h.px, h.pz, h.pr, pan.scale.x, h.vys > 0.02 || h.pel),
   );
   zmrzVRuce(pan, h.zmD, h.zmr > 0 && !h.ge && !dum && !h.akt);
+  pivoVRuce(pan, dum && h.pul && !h.ge, h.pul == 2);
   pan.position.set(
     h.px,
     (dum ? dum.y : vyska(h.px, h.pz)) + (navrh && !dum && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) + h.vys,

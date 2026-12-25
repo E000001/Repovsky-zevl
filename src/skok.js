@@ -120,7 +120,7 @@ ZAK[SKOK_I] = {
   rada() {
     const h = hra,
       m = h.mise;
-    if (!h.au) return (mysl() ? 'E' : 'Akce') + ': nastup zpátky do auta';
+    if (!h.au) return tlAkce('nastoupit zpátky do auta');
     if (m.fa != 'start' || h.sk) return '';
     if (Math.abs(h.v) < 2)
       return mysl() ? 'Drž W, most je rovně před tebou. R vrátí na start' : 'Drž kouli nahoru, most je rovně před tebou';

@@ -7,7 +7,7 @@ require('./pomoc.cjs')(async (p, sn) => {
     const n = document.querySelectorAll('#pu [data-n]').length;
     V.nab = [n == 7 && Math.hypot(h.px - B[0], h.pz - B[1]) < 1.7, n];
     tl(0).click(); V.nak = [h.pen == 165 && h.zmr > 50, h.pen, h.zmr]; tl('x').click();
-    st(0.5); const vid = () => { const L = []; sim.scene.traverse(q => { if (q.zmr) L.push(q.zmr.filter(e => e?.visible).length); }); return L; };
+    st(1.5); const vid = () => { const L = []; sim.scene.traverse(q => { if (q.zmr) L.push(q.zmr.filter(e => e?.visible).length); }); return L; };
     const a = vid(); V.ruka = [a.length == 1 && a[0] == 1, a];
     st(61); V.doj = [h.zmr <= 0 && vid()[0] == 0, h.zmr];
     h.pen = 10; sim.akce(); tl(3).click(); V.pen = [h.pen == 10 && !(h.zmr > 0), h.pen]; tl('x').click();

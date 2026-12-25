@@ -409,8 +409,7 @@ const zaplat = c => {
     nabZprava('Na to nemáš, chybí ti ' + kc(c - hra.pen) + '. Vydělej si úkolem, basketem nebo fotbálkem.');
     return false;
   }
-  hra.pen -= c;
-  uloz('kc', hra.pen);
+  penize(-c, nabCo || 'Nákup');
   return true;
 };
 let nabT = '';
@@ -442,7 +441,9 @@ function nabidka(t, L) {
     nabT = '';
     const q = L()[+b];
     if (!q) return;
+    nabCo = q[0].replace(/, \d+ Kč$/, '');
     q[2]();
+    nabCo = '';
     ulozInv();
     if (hra?.nab) kr();
   };
@@ -531,6 +532,21 @@ const RECI = [
   '„U Preymesseru se dá v neděli krásně driftovat.“',
   '„Auto nech stát, jo?“',
 ];
+// 1 pivo, 2 kofola; uvnitř ho hostinská podá přes pult
+function naCepu(k, txt) {
+  if (!dum) return nabZprava(txt);
+  hra.pul = k;
+  rdPulky();
+  const x = clamp(hra.px - dum.ox, 2.6, 6.4);
+  podej({
+    kdo: dum.hosp,
+    druh: 'pullitr',
+    cil: [dum.ox + x, dum.oz + 2.72],
+    uh: -0.8,
+    vec: () => (k == 2 ? pan.kof : pan.piv),
+    txt,
+  });
+}
 function hospoda() {
   if (jsemDite())
     return nabidka('Restaurace Radnice', () => [
@@ -538,7 +554,7 @@ function hospoda() {
         'Točená kofola, 30 Kč',
         'Studená, s pěnou.',
         () => {
-          if (zaplat(30)) nabZprava('Ta bodla.');
+          if (zaplat(30)) naCepu(2, 'Ta bodla.');
         },
       ],
       [
@@ -561,11 +577,7 @@ function hospoda() {
       () => {
         if (zaplat(55)) {
           napij(0.25);
-          if (dum) {
-            hra.pul = 1;
-            rdPulky();
-          }
-          nabZprava('Štamgast: ' + RECI[(Math.random() * RECI.length) | 0]);
+          naCepu(1, 'Štamgast: ' + RECI[(Math.random() * RECI.length) | 0]);
         }
       },
     ],
@@ -661,12 +673,11 @@ function konecAkt(t) {
     h.posl = null;
     h.znovu = a.znovu;
     panel(true, t);
-    if (a.znovu) $('pu').insertAdjacentHTML('afterbegin', '<button data-z="1" class="zn"><b>Ještě jednou</b></button>');
+    if (a.znovu) $('pu').firstElementChild.insertAdjacentHTML('afterend', '<button data-z="1"><b>Ještě jednou</b></button>');
   } else a.nedohral?.();
 }
-function odmena(k) {
-  hra.pen += k;
-  uloz('kc', hra.pen);
+function odmena(k, co) {
+  penize(k, 'Výhra: ' + co);
   return k ? ' +' + kc(k) : '';
 }
 function houpani(i) {
@@ -844,7 +855,7 @@ function baba() {
                 Math.floor(t) +
                 ' s! Děti chtějí odvetu.' +
                 zapisRekord('baba', Math.floor(t)) +
-                odmena(hra.babT > 0 ? 10 : 50) +
+                odmena(hra.babT > 0 ? 10 : 50, 'na babu s dětmi') +
                 ((hra.babT = 180), '')
             : 'Děti vyhrály, chytil jsi ' + n + ' z 5.',
         );
@@ -887,9 +898,10 @@ function basket() {
     mic: 1,
     znovu: basket,
     nedohral() {
-      zprava('Basket skončil, ' + body + ' bodů' + odmena(body * 5), 4);
+      zprava('Basket skončil, ' + body + ' bodů' + odmena(body * 5, 'basket'), 4);
     },
-    rada: () => (mysl() ? 'Podrž mezerník' : 'Podrž Střela') + ' a pusť v zeleném poli. ' + (mysl() ? 'E' : 'Akce') + ' končí.',
+    rada: () =>
+      (mysl() ? 'Podrž mezerník' : 'Podrž Střela') + ' a pusť v zeleném poli. ' + (mysl() ? 'E' : 'Tlačítko Konec') + ' končí.',
     krok(dt) {
       t -= dt;
       for (const q of KU.kose) {
@@ -1017,7 +1029,7 @@ function basket() {
             nejs +
             '.' +
             zapisRekord('basket', body) +
-            odmena(body * 5),
+            odmena(body * 5, 'basket'),
         );
     },
   });
@@ -1078,7 +1090,7 @@ function fotbal() {
       'Míč vedeš tělem, ' +
       (mysl() ? 'podrž mezerník a pusť' : 'podrž Střelu a pusť') +
       ', čím déle, tím větší rána. ' +
-      (mysl() ? 'E' : 'Akce') +
+      (mysl() ? 'E' : 'Tlačítko Konec') +
       ' končí.',
     krok(dt) {
       pau -= dt;
@@ -1267,7 +1279,7 @@ function fotbal() {
             sk.join(':') +
             (w ? ', výhra!' : sk[0] == sk[1] ? ', remíza.' : ', prohra.') +
             zapisRekord('fotbal', sk[0]) +
-            odmena(sk[0] * 30 + (w ? 150 : 0)),
+            odmena(sk[0] * 30 + (w ? 150 : 0), 'fotbálek'),
         );
       }
     },

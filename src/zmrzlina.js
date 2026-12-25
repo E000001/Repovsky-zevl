@@ -289,7 +289,16 @@ function zmrzlinar() {
             h.zmr = ZMRT;
             h.zmD = i;
             h.sil = Math.max(h.sil, 60);
-            nabZprava(ZMRD[i][4]);
+            if (zmrzP)
+              podej({
+                kdo: zmrzP,
+                druh: ZMRD[i][3],
+                cil: zmrzB(0.78, 0.92),
+                uh: -0.95,
+                vec: () => pan.zmr?.[i],
+                txt: ZMRD[i][4],
+              });
+            else nabZprava(ZMRD[i][4]);
           },
         ])
       : [
@@ -318,8 +327,7 @@ function zmrzVRuce(g, druh, je) {
   }
   g.zmr.forEach((q, i) => {
     q.visible = !!je && i == druh;
-    const w = zmrzLiz(poT);
-    q.position.set(0.4 - 0.12 * w, 1.42 + 0.09 * w, 0.17 - 0.07 * w);
+    if (q.visible) doRuky(g, q, ZMRD[i][3]);
   });
 }
 function zmrzKrok(dt, X, Z) {
@@ -327,7 +335,7 @@ function zmrzKrok(dt, X, Z) {
     blizko = k2(X, Z, ZMR.x, ZMR.z) < 70 && zmrzOtevreno();
   if (blizko && !zmrzP) {
     zmrzP = postava(1, '#27406e', '#2b3a55', '#3b2a1f', '#e6bc9f');
-    const [x, z] = zmrzB(0.78, -0.52);
+    const [x, z] = zmrzB(0.78, -0.4);
     zmrzP.position.set(x, ZMR.y, z);
     zmrzP.rotation.y = ZMR.r - Math.PI / 2;
     scene.add(zmrzP);

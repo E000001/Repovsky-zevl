@@ -441,7 +441,7 @@ const VECI = {
     k(0.082, 0.009, '#3a231b', 1.04);
     S.d(new THREE.ConeGeometry(0.014, 0.026, 8), '#d3262c', 0.6, 0.028, 0.099, 0);
   },
-  pullitr(S) {
+  pullitr(S, b = '#d98e1c') {
     const st = 28;
     // silné dno, pivo, pěna a okraj skla; vše neprůhledné, ať nestojí nic navíc
     S.d(
@@ -468,7 +468,7 @@ const VECI = {
         ],
         st,
       ),
-      '#d98e1c',
+      b,
       0.97,
     );
     S.d(
@@ -516,7 +516,7 @@ const VECI = {
       if (Math.cos(a) > 0.9) continue;
       S.d(
         new THREE.SphereGeometry(1, 8, 6),
-        '#eba736',
+        b == '#d98e1c' ? '#eba736' : '#5a3020',
         0.98,
         Math.cos(a) * 0.0365,
         0.062,

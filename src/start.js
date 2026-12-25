@@ -318,6 +318,8 @@ async function start() {
     KRAMB,
     HOSP,
     ZMRB,
+    dlan,
+    konecUkolu,
     vec,
     get lide() {
       return lide;

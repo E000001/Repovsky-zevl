@@ -263,8 +263,7 @@ function konecUkolu(ok, t) {
   h.zt = 0;
   h.mise = h.cil = h.nav = null;
   if (ok) {
-    h.pen += m.vyd;
-    uloz('kc', h.pen);
+    penize(m.vyd, 'Úkol: ' + UKOLY[m.i][0]);
     h.hotovo = (h.hotovo || 0) + 1;
     const hv = m.hv ?? hvezdy(m, h.nar || 0),
       n = hv > (postup.hv[m.i] || 0);

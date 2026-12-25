@@ -22,7 +22,7 @@ require('./pomoc.cjs')(async (p, sn) => {
       if (sim.hra.au && i != 5) { sim.akce(); const h = sim.hra; for (const [x, z] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) if (sim.volno(h.px + x, h.pz + z)) { h.px += x; h.pz += z; break; } st(3.2); ob(); c = rad(); k.push(kryje()); $_('hzpr').click(); if (/Klepni/.test(c)) { st(3.2); const q = sim.stoji.find(q => q.userData.moje); c += Math.hypot(q.position.x - h.px, q.position.z - h.pz) < 60 ? ' přijelo' : ' nepřijelo'; } }
       return { a, b, c, k: k.filter(Boolean).join() };
     }, i);
-    if (o.a.length < 15 || o.b.length < 15 || o.k || !/pěšky|přijelo|nastup|dveř/.test(o.c) || /nepřijelo/.test(o.c)) spatne.push([i, o]);
+    if (o.a.length < 15 || o.b.length < 15 || o.k || !/pěšky|přijelo|nastup|nastoup|dveř/i.test(o.c) || /nepřijelo/.test(o.c)) spatne.push([i, o]);
   }
   console.log('zadání jasné ' + !spatne.length, JSON.stringify(spatne));
   // uvízlý hráč dostane radu znovu
@@ -42,6 +42,6 @@ require('./pomoc.cjs')(async (p, sn) => {
     return o;
   });
   // uvnitř haly se napoví cesta ven, při rozjeté směně ne (klepnutí by ji zrušilo)
-  console.log('haly ' + (await e(() => { const o = []; for (const i of [11, 12, 13]) { sim.ukol(i); const [x, z] = sim.hra.cil; if (sim.hra.au) sim.akce(); sim.hra.px = x; sim.hra.pz = z; st(0.5); ob(); o.push(!!sim.dum?.hala && !/jsi venku/.test(rad())); if (sim.hra.mise) { for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: 'KeyR', bubbles: true })) } st(7); sim.hra.px = sim.dum.ox + sim.dum.start[0]; sim.hra.pz = sim.dum.oz + sim.dum.start[1]; st(0.5); ob(); o.push(/Klepni sem a jsi venku|Akce: .*ven/.test(rad()) || rad()); $_('hzpr').click(); st(0.3); o.push(!sim.dum || 'uvnitř') } return o.every(q => q === true) || JSON.stringify(o) })));
+  console.log('haly ' + (await e(() => { const o = []; for (const i of [11, 12, 13]) { sim.ukol(i); const [x, z] = sim.hra.cil; if (sim.hra.au) sim.akce(); sim.hra.px = x; sim.hra.pz = z; st(0.5); ob(); o.push(!!sim.dum?.hala && !/jsi venku/.test(rad())); if (sim.hra.mise) { for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: 'KeyR', bubbles: true })) } st(7); sim.hra.px = sim.dum.ox + sim.dum.start[0]; sim.hra.pz = sim.dum.oz + sim.dum.start[1]; st(0.5); ob(); o.push(/Klepni sem a jsi venku|^Ven z haly/.test(rad()) || rad()); $_('hzpr').click(); st(0.3); o.push(!sim.dum || 'uvnitř') } return o.every(q => q === true) || JSON.stringify(o) })));
   console.log('okna mají zpět ' + Object.values(okna).every(Boolean), JSON.stringify(okna));
 }, { mob: 1, w: 740, h: 360 });

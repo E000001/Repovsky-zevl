@@ -399,7 +399,7 @@ function zpetDoHry() {
   panel(false);
 }
 function akce() {
-  if (!hra) return;
+  if (!hra || hra.pod) return;
   if (dum) return rdBod()?.[4]();
   if (hra.let) return letat();
   if (hra.akt) return konecAkt();
@@ -453,7 +453,7 @@ function hraFyz(dt) {
   h.nt = (h.nt || 0) - dt;
   gestaKrok(dt);
   popKrok(dt); // i z hospody a z letu, ať se nezastaví ve vzduchu
-  if (dum) return rdKrok(dt);
+  if (dum) return (rdKrok(dt), podejKrok(dt));
   if (h.let) return letKrok(dt);
   if (h.au) autoKrok(dt);
   else if (!h.akt?.vl) pesKrok(dt);
@@ -461,6 +461,7 @@ function hraFyz(dt) {
   if (!hra) return;
   vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   zmrzKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
+  podejKrok(dt);
   const X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
   // vlak má přednost
@@ -491,8 +492,7 @@ function hraFyz(dt) {
   if (h.au && h.rad < 0 && Math.abs(h.v) * 3.6 > 58 && naCeste(X, Z) && Math.hypot(X - 118, Z - 15) < 35) {
     h.rad = 25;
     h.blesk = 1;
-    h.pen = Math.max(0, h.pen - 200);
-    uloz('kc', h.pen);
+    penize(-200, 'Pokuta z radaru na návsi');
     zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
   }
 }
@@ -574,7 +574,11 @@ function hraOvladani() {
   $('hzpr').onclick = () => {
     const t = $('hzpr').textContent;
     if (hra && !hra.au && /Klepni sem/.test(t)) navrat();
-    else if (hra && /E:|Akce:/.test(t)) akce();
+    else if (hra && t && t == vyzva) akce();
+  };
+  $('hkc').onclick = () => hra && !hra.akt && !hra.pauza && vypis();
+  $('hkc').onkeydown = e => {
+    if (e.code == 'Enter' || e.code == 'Space') (e.preventDefault(), e.stopPropagation(), $('hkc').click());
   };
   $('ubtn').onclick = () => {
     hra.nab = null;

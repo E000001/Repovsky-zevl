@@ -6,8 +6,8 @@ let poT = 0; // čas pro dýchání a přenášení váhy
 const mez = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
   hla = x => ((x = mez(x)), x * x * (3 - 2 * x));
 // délka dvojkroku a podíl opory podle rozsahu chůze a běhu
-const dvojkrok = (am, be) => (am < 0.45 ? Math.max(0.15, am * 1.11) : 0.5 + 1.8 * (am - 0.45)) + 1.4 * be,
-  opora = be => 0.62 - 0.28 * hla(be * 1.6) - 0.05 * be;
+const dvojkrok = (am, be) => (am < 0.45 ? Math.max(0.15, am * 1.11) : 0.5 + 1.8 * (am - 0.45)) + 1.85 * be,
+  opora = be => 0.62 - 0.28 * hla(be * 1.6) - 0.08 * be;
 // jak se drží paže, když se stojí: [rameno L,P, loket L,P, odtažení L,P, vtočení L,P]
 const PAZE = [
   [0.05, -0.02, 0.32, 0.38, 0.2, 0.22, 0.4, 0.34], // volně podél těla
@@ -165,7 +165,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
           : (xs - D) * (2 * q3 - 3 * q2 + 1) +
             t * qe * (0.8 - 0.5 * be) * (q3 - 2 * q2 + q1) +
             x1 * (3 * q2 - 2 * q3) +
-            t * qe * (0.5 + 0.5 * bh) * (q3 - q2);
+            t * qe * (0.5 + 0.35 * bh * (1 - be)) * (1 - 0.62 * be) * (q3 - q2);
       w =
         -Wt * hla(0.5 / 0.62) * 1.12 * (1 - hla(q / 0.62)) +
         W0 * hla((q - 0.45) / 0.55) -
@@ -174,7 +174,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
         g *
         m *
         ((0.03 + 0.03 * am) * Math.sin(Math.PI * q) * (1 - bh * 0.5) +
-          (0.1 * bh + 0.27 * be) * Math.sin(Math.PI * Math.pow(q, 0.72)) +
+          (0.1 * bh + 0.36 * be) * Math.sin(Math.PI * Math.pow(q, 0.8 - 0.06 * bh)) +
           0.1 * be * Math.sin(Math.PI * q) ** 2);
     }
     // stoj: chodidla nejsou vedle sebe jako u figuríny
@@ -319,6 +319,24 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
       const q = zmrzLiz(poT);
       R(1, gw, 0.72 + 0.15 * q, 1.75 + 0.25 * q, 0.16, 0.5 + 0.2 * q);
       hy2 = -0.12 * q * gw;
+    }
+    // nese půllitr; vsedě ho zvedá jen k napití
+    if (ge.k == 'pivko') {
+      const q = lok(s);
+      if (!ge.sed) R(1, gw, 0.3, 1.42, 0.14, 0.45);
+      R(1, gw * q, 1.2, 1.95, 0.24, 0.85);
+      hy2 = 0.2 * q * gw;
+    }
+    // podává přes pult a bere si
+    if (ge.k == 'poda') {
+      const q = hla((gt - 0.75) / 0.6);
+      R(1, gw, 0.45 + 0.85 * q, 1.15 - 0.95 * q + (1 - q) * 0.2 * S(gt * 9), 0.05, 0.3 - 0.25 * q);
+      hy2 = -0.25 * (1 - q) * gw;
+    }
+    if (ge.k == 'bere') {
+      const q = ge.q;
+      if (gt < 1.5) R(1, q, 1.25, 0.2, 0.02, 0.1);
+      else (R(1, 1, 0.4, 1.5, 0.15, 0.45), R(1, q, 1.25, 0.2, 0.02, 0.1));
     }
     // u stolu si přihne z půllitru
     if (ge.k == 'pije') {
