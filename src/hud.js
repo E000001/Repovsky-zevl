@@ -4,7 +4,11 @@ function panel(on, t) {
   $('pan').hidden = !on;
   $('pan').classList.remove('ceka');
   $('ubtn').setAttribute('aria-expanded', on);
-  if (!on) return;
+  if (!on) {
+    // zavřená nabídka krámu nesmí dál poslouchat číslice
+    if (hra) hra.nab = null;
+    return;
+  }
   kou.pust?.();
   for (const k in kl) delete kl[k];
   $('pt').textContent = t || 'Projeď se Řepovem';
