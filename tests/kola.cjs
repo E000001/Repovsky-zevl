@@ -96,13 +96,15 @@ require('./pomoc.cjs')(
       );
     }
     console.log(
-      await ev(() => {
+      await ev(async () => {
         const h = sim.hra,
           o = [],
           ok = (t, b) => o.push(t + ' ' + !!b),
           text = () => document.querySelector('#pt').textContent;
         hraj(90);
         ok('výplata ' + text(), /Hotovo.*kol.*Kč/.test(text()));
+        for (let i = 1; i < 7; i++) zmac('Digit' + i);
+        ok('stisk z práce nic nezvolí', sim.dum?.id == 'kola' && !h.mise && !document.querySelector('#pan').hidden);
         ok('hvězdy ' + sim.postup.hv[12] + ' rekord ' + sim.postup.rek.kola, sim.postup.hv[12] == 3 && sim.postup.rek.kola > 25);
         sim.ukol(12);
         st(1);
@@ -128,6 +130,9 @@ require('./pomoc.cjs')(
         }
         st(8);
         ok('exkurze ' + text(), /Exkurze/.test(text()));
+        ok('výsledek chvíli čeká', document.querySelector('#pan').classList.contains('ceka'));
+        await new Promise(r => setTimeout(r, 1200));
+        ok('pak zas volí', !document.querySelector('#pan').classList.contains('ceka'));
         document.querySelector('#pu [data-u=v]').click();
         sim.rdVen();
         st(0.3);

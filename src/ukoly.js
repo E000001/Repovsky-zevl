@@ -251,6 +251,7 @@ function ukolKrok(dt, X, Z) {
   }
 }
 
+let vysCeka;
 function konecUkolu(ok, t) {
   const h = hra,
     m = h.mise,
@@ -278,6 +279,10 @@ function konecUkolu(ok, t) {
   zakUklid();
   h.posl = [ok, m.i];
   panel(true, (ok ? 'Hotovo. ' : 'Nevyšlo to. ') + t + (ok && m.vyd ? ' +' + kc(m.vyd) : ''));
+  // stisk z rozjeté práce (čísla disků, ťukání) nesmí na výsledku nic zvolit
+  $('pan').classList.add('ceka');
+  clearTimeout(vysCeka);
+  vysCeka = setTimeout(() => $('pan').classList.remove('ceka'), 900);
   if (t2) $('pu').insertAdjacentHTML('afterbegin', t2);
   if (m.al) doplnAlbum();
 }

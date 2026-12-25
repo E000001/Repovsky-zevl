@@ -629,6 +629,7 @@ function hraOvladani() {
     const k = e.code;
     if (k == 'Escape') return ((hra.nab = null), $('pan').hidden ? pauzaDej(true) : panel(false));
     if (!$('pan').hidden) {
+      if ($('pan').classList.contains('ceka')) return;
       const n = +(/^(?:Digit|Numpad)(\d)$/.exec(k)?.[1] ?? e.key); // česká klávesnice má na číslech písmena
       if (n >= 1 && n <= 9)
         hra.nab

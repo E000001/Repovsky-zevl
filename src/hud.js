@@ -2,6 +2,7 @@
 // ---- ovládací prvky a mapka
 function panel(on, t) {
   $('pan').hidden = !on;
+  $('pan').classList.remove('ceka');
   $('ubtn').setAttribute('aria-expanded', on);
   if (!on) return;
   kou.pust?.();
