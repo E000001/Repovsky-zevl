@@ -696,6 +696,7 @@ function konecAkt(t) {
     h.posl = null;
     h.znovu = a.znovu;
     panel(true, t);
+    panelCeka();
     if (a.znovu) $('pu').firstElementChild.insertAdjacentHTML('afterend', '<button data-z="1"><b>Ještě jednou</b></button>');
   } else a.nedohral?.();
 }
