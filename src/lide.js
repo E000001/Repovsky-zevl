@@ -5,7 +5,9 @@ const DAV = [0, 1, 2, 3, 5, 6, 7, 9], // typy v davu; 4 hráč, 8 fotbalista, 10
   POSTAVY = DAV.length,
   postM = {},
   postD = {},
-  postS = [];
+  postS = [],
+  postDn = {}, // jemné postavy pro editor a vlastního hráče: typ -> {b, o, h, map, nm}
+  postK = (typ, lod, o = 0) => (lod == 2 ? 1000 + 24 * o + typ : 24 * o + typ * 2 + lod); // místo v postS
 let postH, postB;
 function postavyNacti(b, obr) {
   postB = b;
@@ -18,26 +20,28 @@ function postavyNacti(b, obr) {
 const BOTY_J = [0.2, 0.005, 0.07, 0.28, 0.13, 0.145, 0.067, 0.005, 0.135, 0.21];
 const TYPY = t => (t > 9 ? 10 + (t % 2) : t);
 function postavaG(typ, lod) {
-  const o = postH[typ].l[lod],
-    k = postS.o,
+  const J = lod == 2 && postDn[typ],
+    o = J ? J.h : postH[typ].l[lod],
+    postB_ = J ? J.b : postB,
+    k = J ? J.o : postS.o,
     g = new THREE.BufferGeometry(),
     a = (j, A, n, d, r) =>
       g.setAttribute(
         j,
-        new THREE.BufferAttribute(r(new A(postB.slice(k + o[n], k + o[n] + o.n * d * A.BYTES_PER_ELEMENT))), d, true),
+        new THREE.BufferAttribute(r(new A(postB_.slice(k + o[n], k + o[n] + o.n * d * A.BYTES_PER_ELEMENT))), d, true),
       );
   const x = q => q;
-  const p = new Int16Array(postB.slice(k + o.p, k + o.p + o.n * 8)),
+  const p = new Int16Array(postB_.slice(k + o.p, k + o.p + o.n * 8)),
     P = new Float32Array(o.n * 3);
   for (let i = 0; i < o.n; i++) for (let j = 0; j < 3; j++) P[i * 3 + j] = p[i * 4 + j] / 16000;
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   a('normal', Int8Array, 'no', 4, x);
   a('uv', Uint16Array, 'uv', 2, x);
-  const w = new Uint8Array(postB.slice(k + o.w, k + o.w + o.n * 8)),
+  const w = new Uint8Array(postB_.slice(k + o.w, k + o.w + o.n * 8)),
     b = new THREE.InterleavedBuffer(w, 8);
   g.setAttribute('va', new THREE.InterleavedBufferAttribute(b, 4, 0, true));
   g.setAttribute('vb', new THREE.InterleavedBufferAttribute(b, 4, 4, true));
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(postB.slice(k + o.i, k + o.i + o.t * 6)), 1));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(postB_.slice(k + o.i, k + o.i + o.t * 6)), 1));
   return g;
 }
 // iA–iF: jedna póza z postoj.js; va: noha, bérec, chodidlo, hlava; vb: paže, předloktí, materiál, sukně
@@ -76,24 +80,30 @@ function klouby(typ) {
   k.ez = st(i => b.getY(i)) || 0.22;
   return k;
 }
+let postDet = 0; // 1 = jemná postava, pokud je načtená
 function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
   typ = TYPY(typ);
-  if (mobil || kvL % 3 == 0) lod = 1;
+  if (postDet && postDn[typ]) lod = 2;
+  else if (mobil || kvL % 3 == 0) lod = 1;
   const kl = (postH[typ].k ??= klouby(typ)),
     kk = { value: [0, 1, 2, 3, 4, 5].map(i => new THREE.Vector2(kl[i * 2], kl[i * 2 + 1])) },
     kz = { value: new THREE.Vector3(kl.hz, kl.sz, kl.ez) };
-  const M = (postM[typ] ??= (() => {
+  const M = (postM[lod == 2 ? 'd' + typ : typ] ??= (() => {
       const m = new THREE.MeshStandardMaterial({
-        map: postH[typ].map,
+        map: lod == 2 ? postDn[typ].map : postH[typ].map,
         roughness: 0.8,
         envMapIntensity: 0.85,
         alphaTest: 0.4,
         side: THREE.DoubleSide,
-        normalMap: postH[typ].nm || null, // záhyby má jen hráč
+        normalMap: (lod == 2 ? postDn[typ].nm : postH[typ].nm) || null, // záhyby má jen hráč
       });
       m.onBeforeCompile = q => {
         q.uniforms.kk = kk;
         q.uniforms.kz = kz;
+        // střed a poloměr duhovky v textuře
+        q.uniforms.oc = {
+          value: lod == 2 ? new THREE.Vector4(0.625, 0.875, 0.0547, 0.0547) : new THREE.Vector4(0.90625, 0.5625, 0.0137, 0.0273),
+        };
         q.uniforms.bo = { value: BOTY_J[typ] || 0.33 };
         q.vertexShader = q.vertexShader
           .replace(
@@ -104,14 +114,18 @@ function postavyIm(typ, n, lod = n > 1 ? 1 : 0) {
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 pp=position;postoj(pp,objectNormal);')
           .replace(
             '#include <begin_vertex>',
-            'vec3 transformed=pp;vV=vec2(position.y/kk[4].y,cA.x<-1.5&&vb.x<.3?1.:0.);float mt=floor(vb.z*255.+.5);vM=mt;vT=mt>10.5?(mt<11.5?cB(cA.w)*vec3(.88,.8,.75):mt<13.5?cB(cA.x<-1.5?-cA.x-2.:cA.x):iF.w<0.?vec3(.62):cB(iF.w)):mt<.5?vec3(1.):mt<1.5?(cA.x<-1.5?(vb.x<.3?cB(-cA.x-2.):vec3(.05,.075,.11)):cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?(iF.w<0.?cB(-iF.w):vec3(1.)):mt<6.5?vec3(.045,.12,.115):mt<7.5?(iF.w<0.?vec3(.6):cB(iF.w)):cB(floor(uv.x*65535.+.5)*256.+floor(uv.y*65535.+.5)/256.);if(mt>7.5&&mt!=12.)vUv=vec2(0.);if(mt>10.5)vM=mt==12.&&cA.x>-1.5?20.+position.y:8.;if(mt>4.5&&mt<5.5&&iF.w<0.)vM=10.;',
+            'vec3 transformed=pp;vV=vec2(position.y/kk[4].y,cA.x<-1.5&&vb.x<.3?1.:0.);float mt=floor(vb.z*255.+.5);vM=mt;vT=mt>10.5?(mt<11.5?cB(cA.w)*vec3(.88,.8,.75):mt<13.5?cB(cA.x<-1.5?-cA.x-2.:cA.x):iF.w<0.?vec3(.62):cB(iF.w)):mt<.5?vec3(1.):mt<1.5?(cA.x<-1.5?(vb.x<.3?cB(-cA.x-2.):vec3(.05,.075,.11)):cA.x<0.?mix(vec3(.62,.015,.03),vec3(.82),step(0.,position.z)):cB(cA.x)):mt<2.5?cB(cA.y):mt<3.5?cB(cA.w):mt<4.5?cB(cA.z):mt<5.5?(iF.w<0.?cB(-iF.w):vec3(1.)):mt<6.5?vec3(.045,.12,.115):mt<7.5?(iF.w<0.?vec3(.6):cB(iF.w)):cB(floor(uv.x*65535.+.5)*256.+floor(uv.y*65535.+.5)/256.);if(mt>7.5&&mt!=12.)vUv=vec2(0.);if(mt>10.5)vM=mt==12.&&cA.x>-1.5?20.+position.y:8.;if(mt>4.5&&mt<5.5&&iF.w<0.)vM=10.;if(mt>29.){vM=mt;vUv=uv;vT=mt<30.5?vec3(.1,.043,.016):mt<31.5?vec3(.024,.0095,.005):mt<32.5?vec3(.25,.145,.036):mt<33.5?vec3(.075,.195,.06):mt<34.5?vec3(.05,.19,.44):vec3(.2,.26,.31);}',
           );
         q.fragmentShader = q.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vT;varying float vM;varying vec2 vV;uniform float bo;')
+          .replace(
+            '#include <common>',
+            '#include <common>\nvarying vec3 vT;varying float vM;varying vec2 vV;uniform float bo;uniform vec4 oc;',
+          )
           .replace(
             '#include <map_fragment>',
             `vec4 tx=texture2D(map,vUv);
-if(vM>19.)diffuseColor=vec4(mix(vT,vec3(.8),smoothstep(-.12,.12,sin(vM*105.)-.25))*min(tx.r*2.9,2.2),1.);
+if(vM>29.){float q=length((vUv-oc.xy)/oc.zw),l=dot(tx.rgb,vec3(.333));diffuseColor=vec4(q<1.&&q>.4&&l<.55?vT*mix(.3,1.,smoothstep(1.,.84,q))*(.8+3.*l):tx.rgb,1.);}
+else if(vM>19.)diffuseColor=vec4(mix(vT,vec3(.8),smoothstep(-.12,.12,sin(vM*105.)-.25))*min(tx.r*2.9,2.2),1.);
 else if(vM>7.5)diffuseColor=vec4(vM>9.5?vT*clamp(dot(tx.rgb,vec3(.333))/bo,.35,1.3):vT,1.);
 else if(vM>.5&&vM<2.5||vM>6.5)diffuseColor=vec4(vT*min(tx.r*2.9,2.2),1.);
 else if(vM>3.5&&vM<4.5)diffuseColor=vec4(vT*min(tx.r*3.6,3.),tx.a);
@@ -122,10 +136,10 @@ if(vV.y>.5&&vM>.5&&vM<1.5&&(abs(vV.x-.79)<.018||abs(vV.x-.9)<.018))diffuseColor=
           )
           .replace(
             '#include <roughnessmap_fragment>',
-            'float roughnessFactor=vM<.5||vM>8.5&&vM<9.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
+            'float roughnessFactor=vM<.5||vM>29.||vM>8.5&&vM<9.5?.12:vM>2.5&&vM<3.5?.68:vM>3.5&&vM<4.5?.5:.86;',
           );
       };
-      m.customProgramCacheKey = () => 'postava10';
+      m.customProgramCacheKey = () => 'postava11';
       return m;
     })()),
     D_ = (postD[typ] ??= (() => {
@@ -140,7 +154,7 @@ if(vV.y>.5&&vM>.5&&vM<1.5&&(abs(vV.x-.79)<.018||abs(vV.x-.9)<.018))diffuseColor=
       m.customProgramCacheKey = () => 'postavaD7';
       return m;
     })());
-  const z = (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
+  const z = (postS[postK(typ, lod)] ??= postavaG(typ, lod)),
     g = new THREE.BufferGeometry();
   for (const k in z.attributes) g.setAttribute(k, z.attributes[k]);
   g.setIndex(z.index);
@@ -154,6 +168,7 @@ if(vV.y>.5&&vM>.5&&vM<1.5&&(abs(vV.x-.79)<.018||abs(vV.x-.9)<.018))diffuseColor=
   m.cA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   g.setAttribute('cA', m.cA);
   m.kl = kl;
+  m.lod = lod;
   m.poS = [];
   m.customDepthMaterial = D_;
   m.castShadow = m.receiveShadow = true;

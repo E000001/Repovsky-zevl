@@ -185,11 +185,11 @@ function pesKrok(dt) {
     h.vys += h.vy * dt;
     if (h.vys <= 0) {
       zv('dopad', -h.vy);
+      dosed(h, -h.vy);
       h.vys = h.vy = 0;
-      h.dop = 0.16;
     }
   }
-  h.dop = Math.max(0, (h.dop || 0) - dt);
+  dosedKrok(h, dt);
   let zb = h.pv * dt,
     usel = 0;
   while (zb > 1e-5) {
@@ -247,6 +247,16 @@ function pesPosun(k) {
   }
   return 0;
 }
+// dosednutí: kolena pérují, tělo se do země nezaboří
+function dosed(h, v) {
+  h.drv = (h.drv || 0) + Math.min(5, v) * 0.95;
+}
+function dosedKrok(h, dt) {
+  h.dr ??= 0;
+  h.drv ??= 0;
+  h.drv += (-170 * h.dr - 19 * h.drv) * dt;
+  h.dr = clamp(h.dr + h.drv * dt, -0.02, 0.24);
+}
 function prelezStart([x, z, v]) {
   const h = hra;
   h.pel = { t: 0, T: v > 1 ? 0.85 : 0.5, a: h.px, b: h.pz, x, z, v };
@@ -266,11 +276,12 @@ function prelezKrok(dt) {
   h.pa = 0.9;
   h.pb = 0.8;
   h.faze += dt * 5;
-  pesPostav(p.v > 1 && p.t < 0.45 ? 2 : 0);
+  dosedKrok(h, dt);
+  pesPostav(p.v > 1 && p.t < 0.3 ? 2 : 5);
   if (p.t >= 1) {
     h.pel = null;
     h.vys = 0;
-    h.dop = 0.12;
+    dosed(h, 2.2);
     zv('dopad', 2.5);
   }
 }
@@ -293,11 +304,15 @@ function pesPostav(ruce) {
     vz = h.vys > 0.08,
     y = h.v < 0.3 && !h.akt ? uhel(h.cr + h.co - h.pr) : 0;
   h.oth = (h.oth || 0) + ((Math.abs(y) < 2 ? clamp(y, -1, 1) : 0) - (h.oth || 0)) * 0.12;
+  nohy.dr = h.dr || 0;
+  nohy.sk = h.pel ? Math.cos(Math.PI * h.pel.t) : clamp((h.vy || 0) / 3.4, -1, 1);
+  nohy.vp = h.pel ? 0.35 : hla((h.v - 1) / 3);
+  nohy.op = !!h.pel;
   nohy.np = h.npr || 0;
   nohy.nk = h.nkl || 0;
   pan.hyb(
     h.faze,
-    ruce || (vz && !h.pel ? 5 : h.pa),
+    ruce || (vz ? 5 : h.pa),
     hlava(h.pb, h.oth),
     Math.sin(h.dech * 1.7),
     h.ge || (h.zmr > 0 && !dum && !h.akt ? ZMRG : null),
@@ -306,10 +321,7 @@ function pesPostav(ruce) {
   zmrzVRuce(pan, h.zmD, h.zmr > 0 && !h.ge && !dum && !h.akt);
   pan.position.set(
     h.px,
-    (dum ? dum.y : vyska(h.px, h.pz)) +
-      (navrh && !dum && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) +
-      h.vys -
-      Math.sin((h.dop / 0.16) * Math.PI) * 0.07,
+    (dum ? dum.y : vyska(h.px, h.pz)) + (navrh && !dum && Math.hypot(h.px - 124, h.pz - 22) < 20 ? 0.1 : 0) + h.vys,
     h.pz,
   );
   // do zatáčky se nakloní, při rozběhu a brzdění přenese váhu

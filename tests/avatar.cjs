@@ -1,4 +1,5 @@
 // vlastní postava: zlomyslná data, editor klávesnicí i dotykem, výměna postavy za běhu, uložení a paměť grafiky
+const karta = require('./_avatar.cjs');
 const tela = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const zlo = p =>
   p.evaluate(tela => {
@@ -15,17 +16,19 @@ const zlo = p =>
         { t: 13, m: NaN, h: 1.5, g: -1, u: '1', z: Infinity, s: '#c30f71;x:y', k: ['#ffffff'] },
         { t: '4', m: -Infinity, h: null, s: '#ABCDEF', n: 7 }, { t: 4.5, m: '1', n: [] },
         JSON.parse('{"__proto__":{"t":10,"n":"zlo"},"constructor":1,"n":"<img src=x onerror=alert(1)>"}'),
+        { f: 'zzzzzzzzzzzz', y: 9 }, { f: 'kkkkkkkkkkkk0', y: '1' }, { f: ['a'], y: -1 }, { f: 'k0k0k0k0k0k0', y: 5, t: 11 },
         Object.freeze({ n: 'Zmrzlík', t: 9, h: 4, g: 2, u: 3, z: 1, m: 1.08 }),
       ];
     const chyby = [];
     L.forEach((o, i) => {
       try {
         const a = sim.avatarOver(o), j = JSON.stringify(a), hex = /^#[0-9a-f]{6}$/;
-        if (Object.keys(a).join() != 'v,n,t,s,k,l,p,b,d,m,h,g,u,z,o') chyby.push(i + ' klíče');
+        if (Object.keys(a).join() != 'v,n,t,s,k,l,p,b,d,m,h,g,u,z,o,f,y') chyby.push(i + ' klíče');
         if (!Number.isInteger(a.o) || a.o < 0 || a.o > 6 || (a.t < 10 && a.o)) chyby.push(i + ' střih');
         if (a.v !== 1 || !tela.includes(a.t) || !(a.m >= 0.92 && a.m <= 1.08)) chyby.push(i + ' rozsah');
         if (!['s', 'k', 'l', 'p', 'b', 'd'].every(k => hex.test(a[k]))) chyby.push(i + ' barva');
         if (![['h', 5], ['g', 3], ['u', 4], ['z', 2]].every(([k, n]) => Number.isInteger(a[k]) && a[k] >= 0 && a[k] < n)) chyby.push(i + ' volba');
+        if (!/^[0-9a-k]{12}$/.test(a.f) || !Number.isInteger(a.y) || a.y < 0 || a.y > 5) chyby.push(i + ' rysy');
         if (typeof a.n != 'string' || [...a.n].length > 16) chyby.push(i + ' jméno');
         if (new TextEncoder().encode(j).length > 300) chyby.push(i + ' délka');
         if (JSON.stringify(sim.avatarOver(JSON.parse(j))) != j) chyby.push(i + ' není stálý');
@@ -86,16 +89,20 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
         return b == [h.px, h.pz, h.dech, h.let, h.au].join() && !Object.keys(sim.kl).length && !h.ge && !document.fullscreenElement && $_('avn').value == 'Wasd Egon lrbo 1';
       }, pred)),
   );
-  // jen klávesnicí: tabulátorem k postavě, šipkou dál
-  for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); // pohlaví, věk, oblečení
+  // jen klávesnicí: tabulátorem k výšce, šipkami mezi kartami a volbami
+  for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); // pohlaví, věk, výška
   await p.keyboard.press('ArrowRight');
-  await p.keyboard.press('Tab');
+  await p.focus('[data-karta="0"]');
+  await p.keyboard.press('ArrowRight');
+  const kk = await e(() => document.activeElement.dataset.karta + sim.avE.karta);
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+  await p.focus('[name=av_t]:checked');
   await p.keyboard.press('ArrowRight');
   const kl = await e(() => [sim.avE.a.t, sim.avE.a.m]);
   await p.focus('#avs');
   await p.keyboard.press('ArrowRight');
   await snimky();
-  console.log('klávesnice ' + (kl[0] === 0 && kl[1] === 1.01 && (await e(() => sim.avE.cil > -0.4))), kl.join());
+  console.log('klávesnice ' + (kk == '11' && kl[0] === 0 && kl[1] === 1.01 && (await e(() => sim.avE.cil > -0.4))), kl.join());
   // náhled je vidět a tažením se otáčí
   const obr = () => p.screenshot({ clip: { x: 120, y: 60, width: 300, height: 460 }, type: 'png' });
   const A = await obr();
@@ -103,21 +110,43 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
   await p.mouse.move(200, 300); await p.mouse.down(); await p.mouse.move(330, 300, { steps: 4 }); await p.mouse.up();
   await snimky(8);
   console.log('tažení otáčí ' + (!A.equals(await obr()) && (await e(c => sim.avE.cil - c > 1, cil))));
+  await karta(p, 'h');
   await p.click('#avatar .avc:has([name=av_h][value="3"])');
+  await karta(p, 's');
   await p.click('#avatar .avb:has([name=av_s][value="#4d7a4a"])');
+  await karta(p, 'g');
   await p.click('#avatar .avc:has([name=av_g][value="1"])');
+  await karta(p, 'u');
   await p.click('#avatar .avc:has([name=av_u][value="3"])');
+  await karta(p, 'z');
   await p.click('#avatar .avc:has([name=av_z][value="1"])');
   await snimky(10);
   await sn('avatar_pc');
+  // rysy obličeje: posuvník změní síť i brýle, krok zpět vrátí vzhled, záběr přiblíží upravovanou část
+  await p.waitForFunction(() => sim.postDn[sim.avE.a.t] && sim.avE.g.children[0].lod == 2, null, { timeout: 20000 });
+  await karta(p, 'f0');
+  await snimky(4);
+  const sit = () => e(() => { const P = sim.avE.g.children[0].geometry.attributes.position.array; let s = 0; for (let i = 0; i < P.length; i++) s += Math.abs(P[i]) * ((i % 97) + 1); return [P.length, s, P.every(Number.isFinite)] });
+  const s0 = await sit(), a0 = await e(() => JSON.stringify(sim.avE.a)), h0 = await e(() => sim.avE.hist.length);
+  await p.focus('[data-s=f0] input');
+  for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight');
+  await snimky(4);
+  const s1 = await sit(), f1 = await e(() => sim.avE.a.f);
+  while ((await e(() => sim.avE.hist.length)) > h0) await p.click('[data-av=zpet]');
+  await snimky(4);
+  const s2 = await sit();
+  console.log('rysy a krok zpět ' + (f1 == 'eaaaaaaaaaaa' && s1[2] && s1[0] === s0[0] && Math.abs(s1[1] - s0[1]) > 1 && s2[1] === s0[1] && (await e(() => JSON.stringify(sim.avE.a))) === a0));
   await p.keyboard.press('Escape');
   console.log('Esc zahodí ' + (await e(() => $_('avatar').hidden && !sim.hra.pauza && sim.avatarMuj().n === '' && sim.pan.avatar.t === 4)));
   // uložení vymění postavu a řekne to ostatním, vadný posluchač nevadí
   await e(() => { window.zm = []; sim.avatarZmena.push(() => { throw Error('vadný') }, a => zm.push(a)); $_('ubtn').click(); $_('avpan').click(); window.stara = sim.pan });
   await p.fill('#avn', '\u202eEvil\u0007 Pepa');
   await p.click('#avatar .avc:has([name=av_x][value="1"])');
+  await karta(p, 't');
   await p.click('#avatar .avc:has([name=av_t][value="1"])');
+  await karta(p, 'h');
   await p.click('#avatar .avc:has([name=av_h][value="4"])');
+  await karta(p, 'n');
   await p.focus('#avn');
   await p.keyboard.press('Enter');
   await e(() => st(0.3));
@@ -158,6 +187,8 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
         return o.every(Boolean) || o.join();
       })),
   );
+  // jemné postavy se dotáhnou předem, ať se během měření nic nemění
+  await e(async () => { for (const t of [4, 1, 3, 7, 5]) await sim.nactiDetail(t) });
   // opakovaná výměna nesmí hromadit paměť grafiky
   console.log(
     'paměť drží ' +
@@ -187,13 +218,28 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
   const b0 = await e(() => JSON.stringify(sim.avE.a));
   await p.click('[data-av=nahodne]');
   console.log('náhodně ' + (await e(b => JSON.stringify(sim.avE.a) != b && Array.from({ length: 300 }, () => sim.avatarNahodne({ n: 'Já' })).every(a => a.t < 10 && a.n == 'Já' && a.m >= 0.92 && a.m <= 1.08), b0)));
+  const zabery = [];
   await e(() => document.body.classList.add('dotyk', 'navysku'));
   for (const [w, h, n] of [[390, 844, 'vyska'], [844, 390, 'sirka'], [740, 340, 'mala'], [360, 640, 'uzky']]) {
     await p.setViewportSize({ width: w, height: h });
     await snimky(8);
     await sn('avatar_' + n);
     okna.push(...(await okno(p)).map(q => n + ' ' + q));
+    // upravovaná část je vždy vidět uvnitř náhledu a obličej je přiblížený
+    for (const k of Object.keys(karta.KDE).filter(k => !['x', 'e', 'm', 'o', 's', 'u', 'd', 'f4'].includes(k))) {
+      await karta(p, k);
+      await e(() => { sim.avE.z = null; sim.avE.r = sim.avE.cil });
+      await snimky(2);
+      const v = await e(k => {
+        const E = sim.avE, a = E.a, S = document.querySelector('#avs').getBoundingClientRect(), O = document.querySelector('#avo').getBoundingClientRect(), V = E.cam.position.clone();
+        E.cam.updateMatrixWorld();
+        const y = E.z[0], pr = h => { V.set(E.z[4] * Math.cos(E.r), h, -E.z[4] * Math.sin(E.r)).project(E.cam); return [((V.x + 1) / 2) * innerWidth, ((1 - V.y) / 2) * innerHeight] }, c = pr(y), d = pr(y + 0.1), mm = Math.abs(c[1] - d[1]) * 10;
+        return [c[0] > S.left && c[0] < S.right && c[1] > S.top && c[1] < O.top, ((O.top - S.top) / mm).toFixed(2), 'pyflugh'.includes(k[0])];
+      }, k);
+      if (!v[0] || (v[2] && v[1] > (k == 'l' ? 0.6 : 0.5)) || (k == 'n' && v[1] < 1.7)) zabery.push(n + ' ' + k + ' ' + v.join());
+    }
   }
+  console.log('záběry ' + (zabery.length ? zabery.join('; ') : true));
   console.log('okno ' + (okna.length ? okna.join('; ') : true));
   await p.click('[data-av=zrus]');
   console.log('zrušit ' + (await e(() => $_('avatar').hidden && !document.body.classList.contains('avedit') && sim.avatarMuj().t === 4)));

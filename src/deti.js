@@ -9,8 +9,8 @@ const DET_STRIHY = [0, 1, 2, 3, 4, 5, 6].map(o => ({
   raglan: o == 6,
 }));
 function detStrih(typ, lod, o) {
-  return (postS[24 * o + typ * 2 + lod] ??= (() => {
-    const z = (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
+  return (postS[postK(typ, lod, o)] ??= (() => {
+    const z = (postS[postK(typ, lod)] ??= postavaG(typ, lod)),
       s = DET_STRIHY[o],
       kl_ = postH[typ].kl,
       p = [...z.attributes.position.array],
@@ -210,7 +210,7 @@ function detOblec(g, o) {
   const m = g.children[0],
     t = TYPY(g.typ),
     G = m.geometry,
-    z = detStrih(t, G.index === postS[t * 2]?.index ? 0 : 1, o);
+    z = detStrih(t, m.lod, o);
   for (const k in z.attributes) G.setAttribute(k, z.attributes[k]);
   G.setIndex(z.index);
   return g;

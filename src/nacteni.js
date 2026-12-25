@@ -81,43 +81,82 @@ async function stahniObec(b) {
   t.needsUpdate = true;
   return [JSON.parse(await b[0].text()), tex];
 }
+// textura postavy nebo vozidla; chybějící obrázek nahradí šedá plocha
+async function obrPostavy(x, lin, zmensit = mobil) {
+  x ??= await new Promise(ok => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 2;
+    c.getContext('2d').fillStyle = lin ? '#000' : '#8a8a8a';
+    c.getContext('2d').fillRect(0, 0, 2, 2);
+    c.toBlob(ok);
+  });
+  const im = await createImageBitmap(x, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  let z = im;
+  if (zmensit) {
+    z = document.createElement('canvas');
+    z.width = im.width / 2;
+    z.height = im.height / 2;
+    z.getContext('2d').drawImage(im, 0, 0, z.width, z.height);
+  }
+  const t = new THREE.Texture(z);
+  t.flipY = false;
+  if (!lin) t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy());
+  t.needsUpdate = true;
+  return t;
+}
+// jemná postava typu t: síť, textura a záhyby; vrátí true, když je připravená
+const detCeka = {};
+function nactiDetail(t) {
+  return (detCeka[t] ??= (async () => {
+    try {
+      const [a, m, n] = await Promise.all(
+        ['.json', '.webp', 'n.webp'].map(async e => {
+          const r = await fetch('d' + t + e);
+          if (!r.ok) throw Error('d' + t + e + ' ' + r.status);
+          return r.blob();
+        }),
+      );
+      const b = rozbal(JSON.parse(await a.text())),
+        k = new DataView(b).getUint32(0, true),
+        h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, k)))[t].l[0];
+      postDn[t] = { b, o: 4 + k, h, map: await obrPostavy(m, 0, false), nm: await obrPostavy(n, 1, false) };
+      return true;
+    } catch (e) {
+      // bez ní zůstane běžná postava, příště se to zkusí znovu
+      delete detCeka[t];
+      return false;
+    }
+  })());
+}
+// telefon po zavření editoru jemné postavy pustí z paměti
+function zahodDetail() {
+  for (const t in postDn) {
+    const q = postDn[t];
+    q.map.dispose();
+    q.nm.dispose();
+    postM['d' + t]?.dispose();
+    delete postM['d' + t];
+    delete postDn[t];
+    delete detCeka[t];
+  }
+  postS.length = Math.min(postS.length, 1000);
+  for (const k in avTela) if (k >= 1000) delete avTela[k];
+}
 async function stahniLidi(slib) {
   const b = await slib;
-  const kr = async (x, lin) => {
-    x ??= await new Promise(ok => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 2;
-      c.getContext('2d').fillStyle = lin ? '#000' : '#8a8a8a';
-      c.getContext('2d').fillRect(0, 0, 2, 2);
-      c.toBlob(ok);
-    });
-    const im = await createImageBitmap(x, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    let z = im;
-    if (mobil) {
-      z = document.createElement('canvas');
-      z.width = im.width / 2;
-      z.height = im.height / 2;
-      z.getContext('2d').drawImage(im, 0, 0, z.width, z.height);
-    }
-    const t = new THREE.Texture(z);
-    t.flipY = false;
-    if (!lin) t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy());
-    t.needsUpdate = true;
-    return t;
-  };
   const dej = n => b[SOUB[1].indexOf(n)],
     po = {},
     vt = {},
     vm = {};
   await Promise.all([
-    ...POSTAV_T.map(async t => (po[t] = await kr(dej('t' + t + '.webp')))),
+    ...POSTAV_T.map(async t => (po[t] = await obrPostavy(dej('t' + t + '.webp')))),
     ...VOZY_A.map(async a => {
-      vt[a] = await kr(dej('vozy' + a + '.webp'));
-      vm[a] = await kr(dej('vozy' + a + '_m.webp'), 1);
+      vt[a] = await obrPostavy(dej('vozy' + a + '.webp'));
+      vm[a] = await obrPostavy(dej('vozy' + a + '_m.webp'), 1);
     }),
   ]);
-  po['4n'] = await kr(dej('t4n.webp'), 1); // záhyby hráčova oblečení
+  po['4n'] = await obrPostavy(dej('t4n.webp'), 1); // záhyby hráčova oblečení
   const bin = async x => rozbal(JSON.parse(await x.text()));
   postavyNacti(await bin(dej('postavy.json')), po);
   await dech(74);

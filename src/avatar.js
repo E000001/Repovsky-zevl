@@ -1,7 +1,7 @@
 // ---------- vlastní postava hráče: vzhled, doplňky a editor ----------
 // avatarMuj() vrátí uložený vzhled, avatarOver(o) udělá platný z čehokoli, avatarPostava(a) postaví skupinu jako postava(),
 // avatarUvolni(g) ji odebere i z grafiky, avatarOtevri() otevře editor, avatarZmena = funkce volané po uložení.
-// Klíče: n jméno, t typ těla, s vršek, k kalhoty, l vlasy, p pleť, b boty, d barva doplňků, m výška, h na hlavě, g brýle, u vousy, z batoh
+// Klíče: n jméno, t typ těla, s vršek, k kalhoty, l vlasy, p pleť, b boty, d barva doplňků, m výška, h na hlavě, g brýle, u vousy, z batoh, f rysy obličeje, y barva očí
 const AV_TYPY = [
     [4, 'Košile'],
     [0, 'Tričko'],
@@ -77,6 +77,29 @@ const AV_TYPY = [
     z: ['Bez batohu', 'S batohem'],
     o: ['Triko', 'Proužky', 'Triko a kraťasy', 'Mikina s kapucí', 'Šaty', 'Proužky a kraťasy', 'Dvoubarevné'], // jen děti
   },
+  // rysy obličeje: každý je jeden znak 0 až k v řetězci f, prostřední 'a' je obličej beze změny
+  AV_RYSY = [
+    'Šířka obličeje',
+    'Tváře',
+    'Šířka čelisti',
+    'Brada',
+    'Velikost očí',
+    'Rozestup očí',
+    'Délka nosu',
+    'Šířka nosu',
+    'Špička nosu',
+    'Šířka úst',
+    'Plnost rtů',
+    'Odstávání uší',
+  ],
+  AV_OCI = [
+    ['#5a3a22', 'hnědé'],
+    ['#2b1a12', 'tmavě hnědé'],
+    ['#8a6a35', 'oříškové'],
+    ['#4d7a45', 'zelené'],
+    ['#3f78b0', 'modré'],
+    ['#7b8b96', 'šedé'],
+  ],
   AV_VYSKA = [0.92, 1.08],
   AV_DITE = 0.72, // model dítěte je velký jako dospělý
   AV_ZAKLAD = {
@@ -95,6 +118,8 @@ const AV_TYPY = [
     u: 0,
     z: 0,
     o: 0,
+    f: 'a'.repeat(AV_RYSY.length),
+    y: 0,
   },
   avatarZmena = [];
 // pohlaví a věk určuje typ těla, zvlášť se neukládají
@@ -134,6 +159,8 @@ function avatarOver(o) {
   cti('p', v => (AV_BARVY.p.some(q => q[0] === v) ? v : undefined));
   cti('m', v => (Number.isFinite(v) ? Math.round(clamp(v, ...AV_VYSKA) * 100) / 100 : undefined));
   for (const k in AV_VOLBY) cti(k, v => (Number.isInteger(v) && v >= 0 && v < AV_VOLBY[k].length ? v : undefined));
+  cti('f', v => (typeof v == 'string' && v.length == AV_RYSY.length && /^[0-9a-k]+$/.test(v) ? v : undefined));
+  cti('y', v => (Number.isInteger(v) && v >= 0 && v < AV_OCI.length ? v : undefined));
   if (avDite(a.t)) a.u = 0;
   else a.o = 0;
   if (a.o == 4 && !avZena(a.t)) a.o = 0;
@@ -182,8 +209,8 @@ function avPaprsek(S, T, o, d) {
 // rozbor těla: trojúhelníky pleti na hlavě, vlasů a trupu, poloha očí a střed lebky
 const avTela = {};
 function avTelo(typ, lod, o = 0) {
-  return (avTela[24 * o + typ * 2 + lod] ??= (() => {
-    const z = o ? detStrih(typ, lod, o) : (postS[typ * 2 + lod] ??= postavaG(typ, lod)),
+  return (avTela[postK(typ, lod, o)] ??= (() => {
+    const z = o ? detStrih(typ, lod, o) : (postS[postK(typ, lod)] ??= postavaG(typ, lod)),
       P = z.attributes.position.array,
       W = z.attributes.va.data.array,
       I = z.index.array,
@@ -597,9 +624,80 @@ const avDoplnek = (typ, lod, k, v, o) => {
 // co má tělo samo (čepice, batoh), ustoupí volbě hráče
 const avSvuj = (typ, w, i) =>
   w[i * 8 + 6] == 6 || ((typ == 2 || typ == 6) && w[i * 8 + 6] < 3 && w[i * 8 + 6] > 0 && w[i * 8 + 3] > 200);
+// Rysy posunou vrcholy hlavy kolem očí, nosu, úst a čelisti; stejnou funkcí projdou i brýle a vousy, takže dál sedí.
+// S.oko = [nejpřednější bod oka, výška, vzdálenost od osy], míry jsou pro dospělou hlavu a s očima se zvětší.
+function avRysy(S, f) {
+  const v = [...f].map(q => (parseInt(q, 36) - 10) / 10),
+    [ex, ey, ez] = S.oko,
+    k = ez / 0.032,
+    zv = (d, r) => Math.exp(-((d / r) ** 2));
+  return (o, x, y, z) => {
+    const s = z < 0 ? -1 : 1;
+    let X = (x - ex) / k,
+      Y = (y - ey) / k,
+      Z = (z * s) / k;
+    const vp = hla((X + 0.075) / 0.05), // 1 obličej, 0 temeno a týl
+      nos = zv(Z, 0.016) * zv(Y + 0.038, 0.02) * hla((X + 0.004) / 0.016),
+      rty = zv(Y + 0.071, 0.012) * hla((X + 0.02) / 0.015),
+      tv = zv(Y + 0.045, 0.026) * zv(Z - 0.047, 0.024) * vp,
+      br = zv(Y + 0.108, 0.02) * zv(Z, 0.028) * vp,
+      oc = zv(Math.hypot(Y, Z - ez / k), 0.021) * hla((X + 0.045) / 0.02),
+      uch = hla((Z - 0.066) / 0.014) * zv(Y + 0.012, 0.034) * zv(X + 0.095, 0.035);
+    const dx = 0.004 * v[1] * tv + 0.009 * v[3] * br + 0.01 * v[6] * nos + 0.0045 * v[10] * rty * zv(Z, 0.022),
+      dy = -0.007 * v[3] * br + 0.007 * v[8] * nos + v[4] * 0.17 * oc * Y + 0.4 * v[10] * rty * zv(Z, 0.024) * (Y + 0.071);
+    let dz =
+      0.0075 * v[1] * tv +
+      v[4] * 0.17 * oc * (Z - ez / k) +
+      0.0045 * v[5] * zv(Y, 0.024) * zv(Z - ez / k, 0.024) * vp +
+      0.36 * v[7] * Z * zv(Z, 0.02) * zv(Y + 0.043, 0.016) * hla((X + 0.012) / 0.014) +
+      0.24 * v[9] * Z * zv(Z, 0.032) * rty +
+      0.014 * v[11] * uch;
+    dz += Z * (0.1 * v[0] * hla((Y + 0.16) / 0.06) + 0.14 * v[2] * zv(Y + 0.085, 0.036) * hla((X + 0.1) / 0.05));
+    o[0] = x + dx * k;
+    o[1] = y + dy * k;
+    o[2] = z + dz * k * s;
+  };
+}
+function avTvaruj(S, f, P, N, W, n) {
+  const r = avRysy(S, f),
+    a = [0, 0, 0],
+    b = [0, 0, 0],
+    J = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+    h = 0.0015;
+  for (let i = 0; i < n; i++) {
+    const w = W[i * 8 + 3] / 255,
+      p = i * 3;
+    if (w < 0.02) continue;
+    const c = [P[p], P[p + 1], P[p + 2]];
+    r(a, ...c);
+    if (Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) + Math.abs(a[2] - c[2]) < 2e-5) continue;
+    // normála: nový povrch napnou posunuté sousední body (kofaktory Jacobiho matice)
+    for (let j = 0; j < 3; j++) {
+      const q = c.slice();
+      q[j] += h;
+      r(b, ...q);
+      for (let e = 0; e < 3; e++) J[j][e] = (b[e] - a[e]) / h;
+    }
+    const [u, v, t] = J,
+      kr = (A, B) => [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]],
+      K = [kr(v, t), kr(t, u), kr(u, v)],
+      m = [0, 1, 2].map(e => K[0][e] * N[i * 4] + K[1][e] * N[i * 4 + 1] + K[2][e] * N[i * 4 + 2]),
+      l = Math.hypot(...m) || 1;
+    for (let e = 0; e < 3; e++) {
+      N[i * 4 + e] = Math.round((m[e] / l) * 127);
+      P[p + e] = c[e] + (a[e] - c[e]) * w;
+    }
+  }
+}
 function avSloz(m, a, lod) {
   const D_ = ['h', 'g', 'u', 'z'].filter(k => a[k]).map(k => avDoplnek(a.t, lod, k, a[k], a.o));
-  if (!D_.length && !a.o && ![2, 3, 6].includes(a.t)) return;
+  const rysy = a.f && a.f != AV_ZAKLAD.f,
+    oci = a.y || (a.y === 0 && a.t % 2); // liché typy mají v textuře modré oči, nabídka začíná hnědými
+  if (!D_.length && !a.o && !rysy && !oci && ![2, 3, 6].includes(a.t)) return;
   const S = avTelo(a.t, lod, a.o),
     A = S.z.attributes,
     n0 = A.position.count,
@@ -659,6 +757,9 @@ function avSloz(m, a, lod) {
     for (const i of g.i) I.push(i + o);
     o += g.c.length;
   }
+  if (rysy) avTvaruj(S, a.f, P, N, W, n);
+  // obarvené oči mají vlastní číslo povrchu, viz lide.js
+  if (oci) for (let i = 0; i < n0; i++) if (W[i * 8 + 6] == 0) W[i * 8 + 6] = 30 + a.y;
   const G = m.geometry,
     b = new THREE.InterleavedBuffer(W, 8);
   G.setAttribute('position', new THREE.BufferAttribute(P, 3));
@@ -669,16 +770,18 @@ function avSloz(m, a, lod) {
   G.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1));
 }
 // odev: hráč v hale dostane přilbu a vestu v barvě svého trička
-function avatarPostava(x, odev) {
+function avatarPostava(x, odev, det) {
   const a = avatarOver(x);
   if (odev) Object.assign(a, { h: 5, d: '#f2f2ee', z: 0, s: 'vesta' + a.s });
+  postDet = det;
   const g = postava(a.t, a.s, a.k, a.l, a.p, a.b),
     m = g.children[0],
-    lod = m.geometry.index === postS[a.t * 2]?.index ? 0 : 1,
+    lod = m.lod,
     hyb = g.hyb,
     M = m.material,
     n = KV[kvL].niz || 0,
     on = n && (n > 1 || !M.normalMap) ? n : 0;
+  postDet = 0;
   avSloz(m, a, lod);
   // záporná pátá barva znamená obarvené boty
   m.poz.array[23] = -Math.max(1, m.poz.array[23]);
@@ -721,7 +824,11 @@ function avatarUvolni(g) {
 // vymění postavu hráče za běhu; hra na ni sahá vždy přes proměnnou pan
 function avatarPan() {
   if (!pan) return;
-  const n = avatarPostava(avatarMuj(), dum?.hala),
+  // na počítači nosí hráč stejně jemnou postavu, jakou viděl v editoru
+  const a = avatarMuj(),
+    jemne = !mobil && kvL > 0 && !usetri();
+  if (jemne && !postDn[a.t]) nactiDetail(a.t).then(ok => ok && avatarMuj().t == a.t && !avE && avatarPan());
+  const n = avatarPostava(a, dum?.hala, jemne),
     p = pan;
   n.s = p.s;
   n.position.copy(p.position);
@@ -766,25 +873,83 @@ function avatarUloz(a) {
 
 // ---- editor: náhled kreslí hlavní plátno, druhý WebGL kontext by na mobilu nemusel vyjít
 let avE = null;
-const AV_SKUP = [
-  // klíč, nadpis, 1 = přiblížit hlavu
-  ['x', 'Pohlaví', 0],
-  ['e', 'Věk', 0],
-  ['t', 'Oblečení a účes', 0],
-  ['o', 'Oblečení', 0],
-  ['m', 'Výška', 0],
-  ['s', 'Vršek', 0],
-  ['k', 'Kalhoty nebo sukně', 0],
-  ['b', 'Boty', 0],
-  ['p', 'Pleť', 1],
-  ['l', 'Vlasy a vousy', 1],
-  ['h', 'Na hlavě', 1],
-  ['g', 'Brýle', 1],
-  ['u', 'Vousy', 1],
-  ['z', 'Na zádech', 2],
-  ['d', 'Barva čepice a batohu', 0],
-];
+// záběry: [odkud se měří výška (o oči, 0 země, r rameno), posun, výška výřezu, šířka výřezu, natočení, nadhled, kam na hlavě: 0 osa, 1 obličej]
+const AV_ZABER = {
+    telo: [0, 0.97, 2.2, 1.15, -0.5, 0.05],
+    trup: ['r', -0.2, 1.05, 0.95, -0.4, 0.05],
+    nohy: [0, 0.52, 1.3, 0.85, -0.5, 0.06],
+    boty: [0, 0.1, 0.42, 0.5, -0.85, 0.3],
+    zada: ['r', -0.2, 1.05, 0.95, 2.35, 0.08],
+    hlava: ['o', 0.015, 0.36, 0.32, -0.45, 0.03, 0.3],
+    tvar: ['o', -0.025, 0.25, 0.21, -0.35, 0, 0.3],
+    oci: ['o', 0.004, 0.11, 0.135, -0.12, 0, 1],
+    nos: ['o', -0.035, 0.13, 0.14, -0.85, 0, 1],
+    usta: ['o', -0.075, 0.12, 0.13, -0.25, 0, 1],
+    usi: ['o', -0.015, 0.22, 0.2, -1.25, 0],
+  },
+  AV_NAZVY = {
+    x: 'Pohlaví',
+    e: 'Věk',
+    t: 'Střih a účes',
+    o: 'Střih',
+    m: 'Výška',
+    s: 'Barva',
+    k: 'Kalhoty nebo sukně',
+    b: 'Boty',
+    p: 'Pleť',
+    l: 'Vlasy a vousy',
+    h: 'Na hlavě',
+    g: 'Brýle',
+    u: 'Vousy',
+    z: 'Na zádech',
+    d: 'Barva čepice a batohu',
+    y: 'Barva očí',
+  },
+  // karty: [nadpis, obrázek, [[část, volby, záběr], …]]; f a číslo je rys obličeje
+  AV_KARTY = [
+    ['Já', 'M12 4a4 4 0 1 0 .1 0M4 21c0-5 3-8 8-8s8 3 8 8', [['', ['n', 'x', 'e', 'm'], 'telo']]],
+    [
+      'Obličej',
+      'M12 3c5 0 7 3 7 8s-3 10-7 10-7-5-7-10 2-8 7-8M9 10v1M15 10v1M9 16c2 1.6 4 1.6 6 0',
+      [
+        ['Tvar', ['f0', 'f1', 'f2', 'f3'], 'tvar'],
+        ['Pleť', ['p'], 'hlava'],
+        ['Oči', ['y', 'f4', 'f5'], 'oci'],
+        ['Nos', ['f6', 'f7', 'f8'], 'nos'],
+        ['Ústa', ['f9', 'f10'], 'usta'],
+        ['Uši', ['f11'], 'usi'],
+      ],
+    ],
+    ['Vlasy', 'M5 14V11c0-5 3-8 7-8s7 3 7 8v3M5 11c5 0 8-1 10-4 1 2 2 3 4 4', [['', ['l', 'u'], 'hlava']]],
+    [
+      'Oblečení',
+      'M9 4l-6 3 2 5 2-1v9h10v-9l2 1 2-5-6-3c-1 2-5 2-6 0',
+      [
+        ['Vršek', ['t', 'o', 's'], 'trup'],
+        ['Spodek', ['k'], 'nohy'],
+        ['Boty', ['b'], 'boty'],
+      ],
+    ],
+    [
+      'Doplňky',
+      'M4 15c0-6 3-9 8-9s7 3 7 8l3 2H4zM12 6V4',
+      [
+        ['Na hlavu', ['h', 'd'], 'hlava'],
+        ['Brýle', ['g'], 'tvar'],
+        ['Batoh', ['z', 'd'], 'zada'],
+      ],
+    ],
+  ],
+  avKde = k => {
+    for (const [i, q] of AV_KARTY.entries()) for (const [j, c] of q[2].entries()) if (c[1].includes(k)) return [i, j];
+  },
+  avCast = () => AV_KARTY[avE.karta][2][avE.cast];
 const AV_PTA = { x: ['Muž, kluk', 'Žena, holka'], e: ['Dospělý člověk', 'Dítě'] };
+// krajní rysy jsou vzácné, většina obličejů je blízko středu
+const avNahObl = () => ({
+  f: AV_RYSY.map(() => Math.round((Math.random() + Math.random()) * 10).toString(36)).join(''),
+  y: Math.floor(Math.random() * AV_OCI.length),
+});
 function avatarNahodne(a) {
   const R = L => L[Math.floor(Math.random() * L.length)],
     j = avatarOver(a).t, // pohlaví a věk si hráč vybral, ty zůstanou
@@ -799,50 +964,65 @@ function avatarNahodne(a) {
   o.g = R([0, 0, 1, 2]);
   o.u = avZena(o.t) ? 0 : R([0, 0, 1, 2, 3]);
   o.z = R([0, 0, 1]);
+  Object.assign(o, avNahObl());
   o.o = R(avZena(o.t) ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 5, 6]);
   return avatarOver(o);
 }
 function avStranka() {
   const e = $('avatar'),
-    skup = ([k, t]) =>
-      k == 'm'
-        ? `<label class="avl">${t}: <span id="avm"></span><input type="range" name="av_m" min="${AV_VYSKA[0]}" max="${AV_VYSKA[1]}" step="0.01"></label>`
-        : `<fieldset data-s="${k}"><legend>${t}</legend>` +
-          (AV_BARVY[k]
-            ? AV_BARVY[k]
-                .map(
-                  ([h, n]) =>
-                    `<label class="avb" title="${n}"><input type="radio" name="av_${k}" value="${h}" aria-label="${n}"><i style="background:${h}"></i></label>`,
-                )
-                .join('') +
-              (k == 'p'
-                ? ''
-                : `<label class="avb avj" title="Jiná barva"><input type="color" name="av_${k}_" aria-label="Jiná barva, ${t}"><i>+</i></label>`)
-            : (k == 't' ? AV_TYPY : (AV_PTA[k] || AV_VOLBY[k]).map((n, i) => [i, n]))
-                .map(([i, n]) => `<label class="avc"><input type="radio" name="av_${k}" value="${i}"><i>${n}</i></label>`)
-                .join('')) +
-          '</fieldset>';
+    barvy = (k, L, h) =>
+      L.map(
+        ([b, n], i) =>
+          `<label class="avb" title="${n}"><input type="radio" name="av_${k}" value="${h ? i : b}" aria-label="${n}"><i style="background:${b}"></i></label>`,
+      ).join(''),
+    skup = k =>
+      k == 'n'
+        ? `<label class="avl" data-s="n">Jméno<input id="avn" type="text" maxlength="32" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Jak ti říkají"></label>`
+        : k == 'm'
+          ? `<label class="avr" data-s="m"><span>Výška <span id="avm"></span></span><input type="range" name="av_m" min="${AV_VYSKA[0]}" max="${AV_VYSKA[1]}" step="0.01"></label>`
+          : k[0] == 'f'
+            ? `<label class="avr" data-s="${k}"><span>${AV_RYSY[k.slice(1)]}</span><input type="range" name="av_f" data-i="${k.slice(1)}" min="0" max="20" step="1"></label>`
+            : `<fieldset data-s="${k}"><legend>${AV_NAZVY[k]}</legend>` +
+              (k == 'y'
+                ? barvy(k, AV_OCI, 1)
+                : AV_BARVY[k]
+                  ? barvy(k, AV_BARVY[k]) +
+                    (k == 'p'
+                      ? ''
+                      : `<label class="avb avj" title="Jiná barva"><input type="color" name="av_${k}_" aria-label="Jiná barva, ${AV_NAZVY[k]}"><i>+</i></label>`)
+                  : (k == 't' ? AV_TYPY : (AV_PTA[k] || AV_VOLBY[k]).map((n, i) => [i, n]))
+                      .map(([i, n]) => `<label class="avc"><input type="radio" name="av_${k}" value="${i}"><i>${n}</i></label>`)
+                      .join('')) +
+              '</fieldset>';
   e.innerHTML =
     `<div id="avs" tabindex="0" role="slider" aria-label="Natočení postavy" aria-valuemin="0" aria-valuemax="359"></div>
-<div id="avo"><button data-av="vlevo" aria-label="Otočit vlevo">↺</button><button data-av="jdi" aria-pressed="false">Chůze</button><button data-av="hlava" aria-pressed="false">Hlava</button><button data-av="vpravo" aria-label="Otočit vpravo">↻</button></div>
-<div id="avp"><h2 id="avt">Moje postava</h2><div id="avf"><label class="avl">Jméno<input id="avn" type="text" maxlength="32" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Jak ti říkají"></label>` +
-    AV_SKUP.map(skup).join('') +
-    '</div><div id="avk"><button data-av="nahodne">Náhodně</button><button data-av="zrus">Zrušit</button><button data-av="uloz" class="zn">Uložit</button></div></div>';
-  const zmen = q => {
-      const { t } = avE.a;
+<div id="avo"><button data-av="zpet" aria-label="Vrátit poslední změnu" title="Vrátit poslední změnu">↶</button><button data-av="vlevo" aria-label="Otočit vlevo">↺</button><button data-av="cela" aria-pressed="false">Celá postava</button><button data-av="jdi" aria-pressed="false">Chůze</button><button data-av="vpravo" aria-label="Otočit vpravo">↻</button></div>
+<div id="avp"><h2 id="avt">Moje postava</h2><div id="avk1" role="tablist" aria-label="Co upravit">` +
+    AV_KARTY.map(
+      ([n, d], i) =>
+        `<button role="tab" data-karta="${i}" aria-controls="avf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${n}</button>`,
+    ).join('') +
+    '</div><div id="avk2" role="tablist" aria-label="Část"></div><div id="avf" role="tabpanel">' +
+    [...new Set(AV_KARTY.flatMap(q => q[2].flatMap(c => c[1])))].map(skup).join('') +
+    '<button data-av="stred">Vrátit rysy na střed</button></div><div id="avk"><button data-av="nahodne">Náhodně</button><button data-av="zrus">Zrušit</button><button data-av="uloz" class="zn">Uložit</button></div></div>';
+  const zmen = (q, co) => {
+      const { t } = avE.a,
+        j = JSON.stringify(avE.a);
       if ('x' in q || 'e' in q) q = { t: avTyp(t, 'x' in q ? !!q.x : avZena(t), 'e' in q ? !!q.e : avDite(t)) };
       // k jinému tělu vousy samy nepřejdou
       if ('t' in q && !('u' in q) && avZena(q.t) != avZena(t)) q.u = 0;
       Object.assign(avE.a, avatarOver({ ...avE.a, ...q }));
+      if (JSON.stringify(avE.a) == j) return;
+      // jeden tah posuvníkem je jeden krok zpět
+      if (!co || avE.co != co) avE.hist.push(j);
+      if (avE.hist.length > 60) avE.hist.shift();
+      avE.co = co;
       avE.nova = 1;
       avPopis();
     },
-    zamer = k => {
-      const z = AV_SKUP.find(q => q[0] == k)?.[2];
-      if (z === undefined) return;
-      avE.hl = z == 1;
-      avE.cil = z == 2 ? 2.5 : avE.hl ? -0.45 : avE.cil;
-      avPopis();
+    // změna z klávesnice nebo dotyku vždy ukáže upravovanou část, i když si ji hráč předtím oddálil
+    ukaz = () => {
+      if (avE.cela && avCast()[2] != 'telo') avZaber();
     };
   e.addEventListener('input', ev => {
     const i = ev.target,
@@ -851,44 +1031,152 @@ function avStranka() {
       if (!ev.isComposing && [...i.value].length > 16) i.value = [...i.value].slice(0, 16).join('');
       avE.a.n = avatarJmeno(i.value);
     } else if (k) {
-      zmen({ [k]: i.type == 'range' || (i.type == 'radio' && !AV_BARVY[k]) ? +i.value : i.value });
-      if (i.type != 'range') zamer(k);
+      ukaz();
+      if (k == 'f') {
+        const f = [...avE.a.f];
+        f[i.dataset.i] = (+i.value).toString(36);
+        zmen({ f: f.join('') }, 'f' + i.dataset.i);
+      } else
+        zmen(
+          { [k]: i.type == 'range' || (i.type == 'radio' && !AV_BARVY[k]) ? +i.value : i.value },
+          i.type == 'radio' ? 0 : i.name,
+        );
     }
   });
-  e.addEventListener('focusin', ev => ev.target.name?.[3] && ev.target.matches(':focus-visible') && zamer(ev.target.name[3]));
+  e.addEventListener('change', () => avE && (avE.co = 0));
   e.addEventListener('click', ev => {
-    const p = ev.target.closest('[data-av]')?.dataset.av;
-    if (!p) return; // přepsat přepínač uvnitř kliknutí by zrušilo jeho událost input
+    const b = ev.target.closest('button');
+    if (!b) return; // přepsat přepínač uvnitř kliknutí by zrušilo jeho událost input
+    const p = b.dataset.av;
+    if (b.dataset.karta) avKarta(+b.dataset.karta, 0);
+    if (b.dataset.cast) avKarta(avE.karta, +b.dataset.cast);
     if (p == 'uloz') avatarZavri(true);
     if (p == 'zrus') avatarZavri(false);
-    if (p == 'nahodne') zmen(avatarNahodne(avE.a));
+    if (p == 'nahodne')
+      zmen(
+        avE.karta == 1
+          ? { ...avNahObl(), p: AV_BARVY.p[Math.floor(Math.random() * AV_BARVY.p.length)][0] }
+          : avatarNahodne(avE.a),
+      );
+    if (p == 'stred') zmen({ f: AV_ZAKLAD.f });
+    if (p == 'zpet' && avE.hist.length) {
+      avE.a = { ...JSON.parse(avE.hist.pop()), n: avE.a.n };
+      avE.nova = 1;
+      avE.co = 0;
+    }
     if (p == 'vlevo' || p == 'vpravo') avE.cil += p == 'vlevo' ? -0.785 : 0.785;
-    if (p == 'jdi') avE.jde = !avE.jde;
-    if (p == 'hlava') avE.hl = !avE.hl;
+    if (p == 'jdi') {
+      avE.jde = !avE.jde;
+      if (avE.jde) avZaber('telo');
+    }
+    if (p == 'cela') avZaber(avE.cela ? null : 'telo');
     if (avE) avPopis();
   });
-  const s = $('avs');
+  // jedním prstem se otáčí a posouvá nahoru a dolů, dvěma nebo kolečkem přibližuje
+  const s = $('avs'),
+    P = new Map(),
+    roz = () => {
+      const [a, b] = [...P.values()];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    };
   s.onpointerdown = ev => {
-    s.setPointerCapture(ev.pointerId);
-    avE.tah = [ev.pointerId, ev.clientX];
+    try {
+      s.setPointerCapture(ev.pointerId);
+    } catch (e) {}
+    P.set(ev.pointerId, [ev.clientX, ev.clientY]);
   };
   s.onpointermove = ev => {
-    if (avE.tah?.[0] !== ev.pointerId) return;
-    avE.cil += (ev.clientX - avE.tah[1]) * 0.012;
-    avE.r = avE.cil;
-    avE.tah[1] = ev.clientX;
+    const q = P.get(ev.pointerId);
+    if (!q || !avE) return;
+    if (P.size == 1) {
+      avE.cil += (ev.clientX - q[0]) * 0.012;
+      avE.r = avE.cil;
+      avE.py = clamp(avE.py + ((ev.clientY - q[1]) / s.clientHeight) * avVysek(), -1.4, 1.4);
+    }
+    const r = P.size == 2 && roz();
+    q[0] = ev.clientX;
+    q[1] = ev.clientY;
+    if (r) avLupa(r / Math.max(20, roz()));
   };
-  s.onpointerup = s.onpointercancel = () => (avE && (avE.tah = null), avE && avPopis());
+  s.onpointerup = s.onpointercancel = ev => {
+    P.delete(ev.pointerId);
+    if (avE) avPopis();
+  };
+  s.addEventListener(
+    'wheel',
+    ev => {
+      ev.preventDefault();
+      avLupa(Math.exp(clamp(ev.deltaY, -120, 120) * 0.0016));
+    },
+    { passive: false },
+  );
+  // klávesnice telefonu: zbyde postava a jméno
+  visualViewport?.addEventListener('resize', avKlav);
+}
+function avKlav() {
+  const e = $('avatar'),
+    v = visualViewport,
+    k = !!avE && document.activeElement?.id == 'avn' && !!v && v.height < innerHeight * 0.78 && v.scale < 1.05;
+  e.classList.toggle('klav', k);
+  e.style.height = k ? v.height + 'px' : '';
+  e.style.top = k ? v.offsetTop + 'px' : '';
+}
+// výška výřezu záběru včetně ruční lupy
+const avVysek = () => AV_ZABER[avE.zab][2] * avE.lupa;
+function avLupa(k) {
+  const z = AV_ZABER[avE.zab][2];
+  avE.lupa = clamp(avE.lupa * k, 0.12 / z, 2.4 / z);
+}
+// záběr na část, která se právě upravuje; jmeno = jiný záběr
+function avZaber(jmeno) {
+  const E = avE,
+    z = jmeno || avCast()[2],
+    r = AV_ZABER[z][4];
+  if (jmeno && E.cela) return;
+  E.cela = z == 'telo';
+  if (z != 'telo') E.jde = false;
+  E.zab = z;
+  E.lupa = 1;
+  E.py = 0;
+  // nejkratší cestou k natočení, ze kterého je část vidět; celá postava zůstane, jak je
+  if (!jmeno) E.cil += Math.atan2(Math.sin(r - E.cil), Math.cos(r - E.cil));
+}
+function avKarta(i, j) {
+  avE.karta = i;
+  avE.cast = j;
+  avE.cela = false;
+  avZaber();
+  avPopis();
+  $('avf').scrollTop = 0;
 }
 // stav editoru do ovládacích prvků
 function avPopis() {
-  const { a, cil, jde, hl } = avE,
-    e = $('avatar');
+  const { a, cil, jde, karta, cast } = avE,
+    e = $('avatar'),
+    casti = AV_KARTY[karta][2],
+    K = casti[cast][1],
+    zn = (b, v) => {
+      b.setAttribute('aria-selected', v);
+      b.tabIndex = v ? 0 : -1;
+    };
+  for (const b of $('avk1').children) zn(b, b.dataset.karta == karta);
+  const k2_ = $('avk2');
+  if (k2_.dataset.k != karta) {
+    k2_.dataset.k = karta;
+    k2_.innerHTML = casti[1]
+      ? casti.map((c, i) => `<button role="tab" data-cast="${i}" aria-controls="avf">${c[0]}</button>`).join('')
+      : '';
+  }
+  k2_.hidden = !casti[1];
+  for (const b of k2_.children) zn(b, b.dataset.cast == cast);
   for (const i of e.querySelectorAll('input[name]')) {
     const k = i.name[3];
     if (k == 't') i.parentNode.hidden = avZena(+i.value) != avZena(a.t) || avDite(+i.value) != avDite(a.t);
     if (k == 'x' || k == 'e') i.checked = +i.value == +(k == 'x' ? avZena : avDite)(a.t);
-    else if (i.type == 'radio') i.checked = i.value == a[k];
+    else if (k == 'f') {
+      i.value = parseInt(a.f[i.dataset.i], 36);
+      i.setAttribute('aria-valuetext', i.value == 10 ? 'střed' : (i.value > 10 ? '+' : '') + (i.value - 10));
+    } else if (i.type == 'radio') i.checked = i.value == a[k];
     else if (i.type == 'range') i.value = a[k];
     else {
       i.value = a[k];
@@ -897,14 +1185,21 @@ function avPopis() {
       i.nextSibling.style.background = vl ? a[k] : '';
     }
   }
-  // dítě má vlastní oblečení a žádné vousy
-  for (const k of 'tu') e.querySelector(`[data-s=${k}]`).hidden = avDite(a.t);
-  e.querySelector('[data-s=o]').hidden = !avDite(a.t);
+  for (const q of e.querySelectorAll('[data-s]')) {
+    const k = q.dataset.s;
+    // dítě má vlastní oblečení a žádné vousy
+    q.hidden = !K.includes(k) || ((k == 't' || k == 'u') && avDite(a.t)) || (k == 'o' && !avDite(a.t));
+  }
+  e.querySelector('[data-av=stred]').hidden = K[0][0] != 'f' && K[1]?.[0] != 'f';
+  e.querySelector('[data-av=nahodne]').textContent = karta == 1 ? 'Náhodný obličej' : 'Náhodně';
+  e.querySelector('[data-av=zpet]').disabled = !avE.hist.length;
   e.querySelector('[name=av_o][value="4"]').parentNode.hidden = !avZena(a.t);
   $('avm').textContent = Math.round((avDite(a.t) ? 172 : postH[a.t].kl[9] > 1.35 ? 178 : 168) * avMer(a)) + ' cm';
   $('avs').setAttribute('aria-valuenow', Math.round((((cil * 57.2958) % 360) + 360) % 360) % 360);
   e.querySelector('[data-av=jdi]').setAttribute('aria-pressed', !!jde);
-  e.querySelector('[data-av=hlava]').setAttribute('aria-pressed', !!hl);
+  const c = e.querySelector('[data-av=cela]');
+  c.setAttribute('aria-pressed', !!avE.cela);
+  c.disabled = avCast()[2] == 'telo';
 }
 function avatarOtevri() {
   if (avE || !postB) return;
@@ -935,13 +1230,20 @@ function avatarOtevri() {
     a: avatarMuj(),
     sc,
     zem,
-    cam: new THREE.PerspectiveCamera(26, 1, 0.1, 30),
+    cam: new THREE.PerspectiveCamera(26, 1, 0.05, 30),
     g: null,
     nova: 1,
     r: -0.5,
     cil: -0.5,
-    p: 0,
-    hl: false,
+    karta: 0,
+    cast: 0,
+    zab: 'telo',
+    cela: true,
+    lupa: 1,
+    py: 0,
+    z: null, // plynulý záběr [výška středu, výška výřezu, šířka, nadhled]
+    hist: [],
+    kl: 0,
     jde: false,
     t: 0,
     f: 0,
@@ -965,18 +1267,20 @@ function avatarOtevri() {
   e.hidden = false;
   document.body.classList.add('avedit');
   $('avf').scrollTop = 0;
-  avPopis();
+  avKarta(0, 0);
   // na dotyku by jméno hned vytáhlo klávesnici přes náhled
-  (mysl() ? $('avn') : e.querySelector('[data-av=nahodne]')).focus({ preventScroll: true });
+  (mysl() ? $('avn') : $('avk1').firstChild).focus({ preventScroll: true });
 }
 function avatarZavri(ulozit) {
   const E = avE;
   if (!E) return;
   avE = null;
   $('avatar').hidden = true;
+  avKlav();
   document.body.classList.remove('avedit');
   ren.setPixelRatio(E.pr);
   avatarUvolni(E.g);
+  if (mobil) zahodDetail();
   E.zem.geometry.dispose();
   E.zem.material.map.dispose();
   E.zem.material.dispose();
@@ -1005,7 +1309,8 @@ function avatarSnimek(ms) {
   }
   if (E.nova) {
     avatarUvolni(E.g);
-    E.g = avatarPostava(E.a);
+    if (!postDn[E.a.t]) nactiDetail(E.a.t).then(ok => ok && avE && (avE.nova = 1));
+    E.g = avatarPostava(E.a, 0, 1);
     E.g.s = -1;
     E.sc.add(E.g);
     E.nova = 0;
@@ -1013,13 +1318,16 @@ function avatarSnimek(ms) {
   const k = klid ? 1 : 1 - Math.exp(-dt * 9);
   E.t += dt;
   E.r += (E.cil - E.r) * k;
-  E.p += ((E.hl ? 1 : 0) - E.p) * k;
   E.am += ((E.jde ? 1 : 0) - E.am) * k;
   E.f += dt * krokFaze(1.45 * E.am, E.am, 0, E.g.m);
   const cas0 = poT;
   poT = E.t;
   E.g.hyb(E.f, E.am, 0, Math.sin(E.t * 1.7));
   poT = cas0;
+  // v detailu hlava stojí rovně, jinak by ze záběru uhýbala
+  E.kl += ((AV_ZABER[E.zab][0] == 'o' ? 1 : 0) - E.kl) * k;
+  const A = E.g.children[0].poz.array;
+  for (const i of [16, 17, 18, 19, 21, 22]) A[i] *= 1 - E.kl;
   E.g.rotation.y = E.r;
   // postava se vejde do plochy, kterou nezakrývá panel
   const c = ren.domElement,
@@ -1028,15 +1336,27 @@ function avatarSnimek(ms) {
     b = $('avs').getBoundingClientRect(),
     bh = Math.max(60, $('avo').getBoundingClientRect().top - b.top), // nohy nad tlačítky
     C = E.cam,
-    tg = Math.tan((C.fov * Math.PI) / 360),
     v = avMer(E.a),
-    dal = (vy, si) => Math.max((vy * h) / bh, (si * h) / (b.width || w)) / (2 * tg),
-    y = (0.97 + (1.62 - 0.97) * E.p) * v,
-    d = (dal(2.2, 1.15) * (1 - E.p) + dal(0.62, 0.5) * E.p) * v;
+    T = avTelo(E.a.t, 1, E.a.o),
+    Z = AV_ZABER[E.zab],
+    N = [
+      ((Z[0] == 'o' ? T.oko[1] : Z[0] == 'r' ? postH[E.a.t].kl[9] : 0) + Z[1]) * v + E.py,
+      Z[2] * E.lupa * v,
+      Z[3] * E.lupa * v,
+      Z[5],
+      Z[0] == 'o' ? (T.cx + (T.oko[0] - T.cx) * (Z[6] || 0)) * v : 0,
+      Z[0] == 'o' ? 13 : 26,
+    ];
+  E.z = E.z ? E.z.map((q, i) => q + (N[i] - q) * k) : N;
+  const [y, vy, si, nad, cx, uh] = E.z,
+    tg = Math.tan((uh * Math.PI) / 360),
+    d = Math.max((vy * h) / bh, (si * h) / (b.width || w)) / (2 * tg);
+  C.fov = uh;
   C.aspect = w / h;
   C.setViewOffset(w, h, w / 2 - (b.left + b.width / 2), h / 2 - (b.top + bh / 2), w, h);
-  C.position.set(d, y + d * 0.05, 0);
-  C.lookAt(0, y, 0);
+  // kamera se dívá na osu hlavy, i když je postava natočená
+  C.position.set(cx * Math.cos(E.r) + d, y + d * nad, -cx * Math.sin(E.r));
+  C.lookAt(cx * Math.cos(E.r), y, -cx * Math.sin(E.r));
   ren.render(E.sc, C);
   return true;
 }
@@ -1059,8 +1379,19 @@ addEventListener(
     } else if (e.key == 'Enter' && e.target.id == 'avn') {
       e.preventDefault();
       avatarZavri(true);
+    } else if (e.target.role == 'tab' && /^Arrow(Left|Right)$/.test(e.code)) {
+      const L = [...e.target.parentNode.children],
+        n = L[(L.indexOf(e.target) + (e.code == 'ArrowLeft' ? L.length - 1 : 1)) % L.length];
+      n.click();
+      n.focus();
+      e.preventDefault();
+    } else if ((e.ctrlKey || e.metaKey) && e.code == 'KeyZ' && e.target.id != 'avn') {
+      e.preventDefault();
+      $('avatar').querySelector('[data-av=zpet]').click();
     } else if (e.code == 'Tab') {
-      const L = [...$('avatar').querySelectorAll('#avs,button,input')].filter(q => q.type != 'radio' || q.checked),
+      const L = [...$('avatar').querySelectorAll('#avs,button,input')].filter(
+          q => q.offsetParent && !q.disabled && q.tabIndex >= 0 && (q.type != 'radio' || q.checked),
+        ),
         k = e.shiftKey ? L[0] : L[L.length - 1];
       if (e.target === k || !$('avatar').contains(e.target)) {
         (e.shiftKey ? L[L.length - 1] : L[0]).focus();

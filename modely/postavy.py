@@ -2,6 +2,7 @@
 # python postavy.py <data 1.3.2> <data 1.1.1> <výstup> <složka s node_modules/meshoptimizer> [typ,typ]
 # <data 1.3.2> = makehuman/data z balíčku makehuman 1.3.2 na PyPI (jen targets.npz, tvary těl)
 # <data 1.1.1> = usr/share/makehuman/data z makehuman-data_1.1.1-1_all.deb (archive.ubuntu.com, pool/universe/m/makehuman)
+# DETAIL=1 python postavy.py … dá d<typ>.json a d<typ>.webp (a d<typ>n.webp se záhyby) pro editor postavy
 import sys,json,re,os,subprocess
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageFont
@@ -81,7 +82,7 @@ def oblek(B,druh,n):
     ix=r[:,:3].astype(int);v=(B[ix]*r[:,3:6,None]).sum(1)+r[:,6:9]*sc
     vah={k:(a[ix]*r[:,3:6]).sum(1) for k,a in R.items()}
     nf=len(m['fvert']);assert len(v)==len(m['coord']),(n,len(v),len(m['coord']))
-    tex=[q for q in os.listdir(d) if 'diffuse' in q and q.endswith('png')][0]
+    tex=sorted((q for q in os.listdir(d) if q.endswith('png')),key=lambda q:'diffuse' not in q)[0]
     return dict(v=v,f=m['fvert'].astype(int),fu=m['fuvs'].astype(int),uv=m['texco'],w=vah,tex=d+tex,sm=sm_)
 def obr(p):return Image.open(p).convert('RGBA')
 def komp(f,n):
@@ -93,13 +94,15 @@ def komp(f,n):
         r=naj(a[0])
         for b in a[1:]:q[naj(b)]=r
     return np.array([naj(i) for i in range(n)])
-AT=(2048,1024)
+# DETAIL=1: jemná hlava a dvojnásobná textura pro editor postavy (d<typ>.*), jiné rozložení listu; do hry jde běžná verze
+DET=bool(os.environ.get('DETAIL'));AT=(2048,2048) if DET else (2048,1024)
+KAM={(1024,0,512,768):(1024,0,1024,1536),(1536,0,512,512):(0,1024,1024,768),(1024,768,512,256):(0,1792,512,256),(1536,768,256,256):(512,1792,256,256),(1536,512,256,256):(768,1792,256,256),(1792,640,256,64):(1536,1536,512,128)} if DET else {}
 def postav(typ,c):
     B=telo(c['p'],c['v'],c.get('sval',0),c.get('vaha',0),c.get('cil',{}));dite=c['v']<0
     sat=oblek(B,'clothes',c['sat']);bo=oblek(B,'clothes',c['boty']);vl=oblek(B,'hair',c['vlas'])
-    try:ob=oblek(B,'eyebrows',c.get('oboci','eyebrow001'))
-    except Exception as e:ob=None
-    oblmt=None;at=Image.new('RGBA',AT,(128,128,128,255));C=[]   # části: v,uv(px),f,fu,w,mt
+    # obočí má jen jemná verze, na postavě v obci by nebylo vidět
+    ob=oblek(B,'eyebrows','eyebrow0'+{0:'01',2:'09',3:'10',4:'08',5:'12',6:'09',7:'11',8:'04',9:'12',10:'01'}.get(typ,'10')) if DET else None
+    oblmt=None;bila=(1920,1900) if DET else (1920,860);at=Image.new('RGBA',AT,(128,128,128,255));C=[]   # části: v,uv(px),f,fu,w,mt
     jm=lambda n:np.array([B[i] for i in S['joints'][n]]).mean(0)
     def vloz(o,rect,mt,maska=None,uprav=None,okraj=8):
         F,U=o['f'],o['fu']
@@ -107,8 +110,8 @@ def postav(typ,c):
         im=o['tex'] if isinstance(o['tex'],Image.Image) else obr(o['tex']);uv=o['uv'].copy();uv[:,1]=1-uv[:,1];uz=np.unique(U);lo=np.clip(uv[uz].min(0)-.004,0,1);hi=np.clip(uv[uz].max(0)+.004,0,1)
         if uprav:im=uprav(im,F,U,uv)
         W_,H_=im.size;k=im.crop((int(lo[0]*W_),int(lo[1]*H_),int(hi[0]*W_),int(hi[1]*H_)))
-        x,y,w,h=rect;k=k.resize((w,h),Image.LANCZOS)
-        if c.get('zahyby') and mt is oblmt:nm=Image.open(o['tex'].replace('_diffuse','_normal')).convert('RGB').resize((W_,H_)).crop((int(lo[0]*W_),int(lo[1]*H_),int(hi[0]*W_),int(hi[1]*H_))).resize((w,h),Image.LANCZOS);nm=np.asarray(nm).copy();nm[:,:,1]=255-nm[:,:,1];q=Image.new('RGB',AT,(128,128,255));q.paste(Image.fromarray(nm),(x,y));q.resize((1024,512),Image.LANCZOS).save(f'{OUT}/t{typ}n.webp',quality=88,method=5)
+        x,y,w,h=KAM.get(rect,rect);k=k.resize((w,h),Image.LANCZOS)
+        if (c.get('zahyby') or DET) and mt is oblmt and os.path.exists(o['tex'].replace('_diffuse','_normal')):nm=Image.open(o['tex'].replace('_diffuse','_normal')).convert('RGB').resize((W_,H_)).crop((int(lo[0]*W_),int(lo[1]*H_),int(hi[0]*W_),int(hi[1]*H_))).resize((w,h),Image.LANCZOS);nm=np.asarray(nm).copy();nm[:,:,1]=255-nm[:,:,1];q=Image.new('RGB',AT,(128,128,255));q.paste(Image.fromarray(nm),(x,y));q.resize((1024,1024) if DET else (1024,512),Image.LANCZOS).save(f'{OUT}/{"d" if DET else "t"}{typ}n.webp',quality=88,method=5)
         at.paste(k,(x,y));p=(uv-lo)/(hi-lo)*[w-1,h-1]+[x+.5,y+.5];C.append(dict(v=o['v'],uv=p,f=F,fu=U,w=o['w'],mt=np.broadcast_to(mt,len(p)).astype(float)))
     # --- oblečení: horní díl a kalhoty přebarvitelné
     # díly poznáme podle švů ve střihu (ostrovy textury) a podle spojených částí sítě
@@ -197,7 +200,7 @@ def postav(typ,c):
             if m.any():vloz(T,q,3,m,podle_tvare)
     if c.get('dres'):   # štulpny z těla, o kousek silnější
         an,ky=jm('foot.L____head')[1],jm('lowerleg01.L____head')[1];q=bf&(B[F0][:,:,1].max(1)<ky-.35)&(B[F0][:,:,1].min(1)>an-.1);e=np.cross(B[F0[:,2]]-B[F0[:,0]],B[F0[:,3]]-B[F0[:,1]]);nn_=np.zeros_like(B);[np.add.at(nn_,F0[:,i],e) for i in range(4)];nn_/=np.linalg.norm(nn_,axis=1)[:,None]+1e-9
-        C.append(dict(v=B+nn_*.07,uv=np.tile((1920,860),(len(B),1)).astype(float),f=F0[q],fu=F0[q],w=R,mt=np.full(len(B),1.)))
+        C.append(dict(v=B+nn_*.07,uv=np.tile(bila,(len(B),1)).astype(float),f=F0[q],fu=F0[q],w=R,mt=np.full(len(B),1.)))
     # --- vlasy
     if c.get('cepice'):
         cel=jm('head____tail')[1] if 'head____tail' in S['joints'] else 0
@@ -211,12 +214,19 @@ def postav(typ,c):
     vloz(bo,(1536,512,256,256),5,None if 'elegant' in c['sat'] and c['p']=='female' else bo['v'][bo['f']][:,:,1].max(1)<jm('foot.L____head')[1]+.35)
     # --- oči: pomocné koule z těla
     oc=obr(DEB+'/eyes/materials/'+c.get('oci','brown_eye')+'.png').crop((0,512,512,1024)) if 0 else None
-    pl=Image.new('RGBA',(128,128),(214,208,200,255));d=ImageDraw.Draw(pl);b={'m':(74,104,130),'h':(92,64,40)}['m' if typ%2 else 'h'];d.ellipse((36,36,92,92),fill=tuple(int(q*.45) for q in b));d.ellipse((40,40,88,88),fill=b);d.ellipse((53,53,75,75),fill=(12,10,10));d.ellipse((68,46,78,56),fill=(235,238,240));at.paste(pl.filter(ImageFilter.GaussianBlur(1)),(1792,512))
+    ZN=4 if DET else 1;OX,OY=(1024,1536) if DET else (1792,512)   # duhovka
+    pl=Image.new('RGBA',(128*ZN,128*ZN),(214,208,200,255));d=ImageDraw.Draw(pl);b={'m':(74,104,130),'h':(92,64,40)}['m' if typ%2 else 'h'];el=lambda q,f:d.ellipse(tuple(v*ZN for v in q),fill=f)
+    el((36,36,92,92),tuple(int(q*.45) for q in b));el((40,40,88,88),b)
+    if DET:   # paprsky duhovky
+        rg=np.random.default_rng(3)
+        for a in rg.uniform(0,6.2832,260):
+            r0,r1=rg.uniform(11,15),rg.uniform(17,23);t=rg.uniform(.75,1.45);d.line([((64+r*np.cos(a))*ZN,(64+r*np.sin(a))*ZN) for r in(r0,r1)],fill=tuple(int(min(255,q*t)) for q in b),width=2)
+    el((53,53,75,75),(12,10,10));el((68,46,78,56),(235,238,240));at.paste(pl.filter(ImageFilter.GaussianBlur(1)),(OX,OY))
     for s in 'lr':
-        q=FG=='helper-'+s+'-eye';ix=np.unique(F0[q]);ce=B[ix].mean(0);ra=(B[ix].max(0)-B[ix].min(0))[1]/2;p=np.full((len(B),2),0.);p[:]=(B[:,:2]-ce[:2])/ra*[1,-1]*64*.98+[1856,576]
+        q=FG=='helper-'+s+'-eye';ix=np.unique(F0[q]);ce=B[ix].mean(0);ra=(B[ix].max(0)-B[ix].min(0))[1]/2;p=np.full((len(B),2),0.);p[:]=(B[:,:2]-ce[:2])/ra*[1,-1]*64*ZN*.98+[OX+64*ZN,OY+64*ZN]
         C.append(dict(v=B,uv=p,f=F0[q],fu=F0[q],w=R,mt=np.zeros(len(B)),))
     if ob:vloz(ob,(1792,640,256,64),4,uprav=sv)
-    ImageDraw.Draw(at).rectangle((1792,704,2047,1023),fill=(200,200,200,255));bila=(1920,860)
+    ImageDraw.Draw(at).rectangle((1536,1700,2047,2047) if DET else (1792,704,2047,1023),fill=(200,200,200,255));pass
     # --- čepice a batoh
     if c.get('cepice'):
         h=B[np.unique(F0[bf&hlu])];zem=oci[1]+.40;s=h[h[:,1]>zem-.05];cx=0;cz=(s[:,2].max()+s[:,2].min())/2;rx=(s[:,0].max()-s[:,0].min())/2+.12;rz=(s[:,2].max()-s[:,2].min())/2+.12;top=h[:,1].max()+.07-zem
@@ -308,7 +318,7 @@ def postav(typ,c):
         f=q['f'];n=np.zeros((N,3));p=A[:,:3];e=np.cross(p[f[:,2]]-p[f[:,0]],p[f[:,3]]-p[f[:,1]]);[np.add.at(n,f[:,i],e) for i in range(4)];n/=np.linalg.norm(n,axis=1)[:,None]+1e-12
         VV.append(np.c_[A[a],q['uv'][b]/AT,n[a],q['mt'][b]]);t=np.r_[iv[:,[0,1,2]],iv[:,[0,2,3]]];t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])];II.append(t+o);o+=len(u)
     VV=np.concatenate(VV).astype('<f4');II=np.concatenate(II).astype('<u4')
-    b=f'{OUT}/t{typ}';VV.tofile(b+'.v');II.tofile(b+'.i');at=at.resize((1024,1024 if typ==4 else 512),Image.LANCZOS);json.dump(dict(kl=kl,tri=c['tri'],n=len(VV)),open(b+'.json','w'));at.save(b+'.webp',quality=86,alpha_quality=80,method=5);at.convert('RGB').save(b+'_n.jpg')
+    b=f'{OUT}/{"d" if DET else "t"}{typ}';VV.tofile(b+'.v');II.tofile(b+'.i');at=at if DET else at.resize((1024,1024 if typ==4 else 512),Image.LANCZOS);json.dump(dict(kl=kl,tri=c['tri'],n=len(VV)),open(b+'.json','w'));at.save(b+'.webp',quality=82 if DET else 86,alpha_quality=80,method=5);at.convert('RGB').save(b+'_n.jpg')
     print(typ,'vrcholů',len(VV),'troj',len(II),'klouby',[round(q,2) for q in kl],os.path.getsize(b+'.webp')//1024,'kB')
 _ao={}
 def c_ao(n,s):
@@ -319,4 +329,4 @@ def c_ao(n,s):
         q=np.asarray(Image.open(p).convert('RGB').resize(s).filter(ImageFilter.GaussianBlur(20 if n[-2:] in('02','04','06') or n=='female_casualsuit01' else 0)))/127.5-1;o=o*np.clip(1+.55*(q[:,:,1])+.25*q[:,:,0]-.6*(1-np.clip(q[:,:,2],0,1)),.35,1.35)
     return o
 for t,c in TYP.items():postav(t,c)
-if len(sys.argv)<7:subprocess.run(['node',os.path.join(NOD,'zmensi.mjs'),OUT,','.join(map(str,TYP))],check=True)
+if len(sys.argv)<7:subprocess.run(['node',os.path.join(NOD,'zmensi_detail.mjs' if DET else 'zmensi.mjs'),OUT,','.join(map(str,TYP))],check=True)

@@ -12,7 +12,7 @@ const T={
  multi_mobil:[390,360,844,667].flatMap(w=>[new RegExp(w+' ukol prekryv zadny'),new RegExp(w+' chuze prekryv zadny'),new RegExp(w+' seznam true'),new RegExp(w+' poslano true')]),
  detaily:[/značky na stěně true/,/ve vozovce 0 /,/ve vzduchu 0 /,/mimo stěnu 0 /,/před vchodem 0 /,/okna přes sebe 0 /,/domy s pohledem true .* ploty true/,/popis chybějících true/,/čtyři domy true/],
  stavby:[/ve zdech 0 true/,/čekárna průchozí true/,/zadní stěna drží true/,/stáří domů true/,/volání .* true/],
- avatar:[/zlomyslná data true/,/výchozí postava true/,/hra stojí true/,/jméno nehýbe hrou true/,/klávesnice true/,/tažení otáčí true/,/Esc zahodí true/,/vymění postavu true/,/auto, let, Radnice true/,/paměť drží true/,/po načtení zůstane true/,/nechá postavu true/,/vadný zápis true/,/z nabídky true/,/náhodně true/,/^okno true/m,/zrušit true/],
+ avatar:[/zlomyslná data true/,/výchozí postava true/,/hra stojí true/,/jméno nehýbe hrou true/,/klávesnice true/,/tažení otáčí true/,/krok zpět true/,/záběry true/,/Esc zahodí true/,/vymění postavu true/,/auto, let, Radnice true/,/paměť drží true/,/po načtení zůstane true/,/nechá postavu true/,/vadný zápis true/,/z nabídky true/,/náhodně true/,/^okno true/m,/zrušit true/],
  bourani:[/ťuknutí nic true/,/čelo true druhé auto bok true vlastní materiál true/,/víc true nejvíc 0,5 m true/,/R opraví true/,/vrak nejede true \(po [5-9] ranách\)/,/vrak má hlášku true, brzdí true, vystoupit true/,/R vrak spraví true/],
  zmrzlina:[/nabídka true/,/nákup true/,/v ruce true/,/dojedeno true/,/bez peněz true/,/zavřeno true/,/dítě true/,/tvary true/,/plot true/,/provoz jezdí true/],
  narozi:[/ploty na nárožích true/,/nic ve vozovce true/,/zvonička true/,/socha true/,/ulicemi se projede true/],

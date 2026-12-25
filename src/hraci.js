@@ -264,6 +264,17 @@ function hraciKresli(h, dt) {
     h.nohy ??= { n: [], x: 0, z: 0, r: 0 };
     h.nohy.dt = dt;
     h.nohy.st = h.vk < 0.7;
+    // skok a dosednutí spoluhráče se poznají ze svislé rychlosti
+    const vs = dt > 0 ? (h.y - (h.yp ?? h.y)) / dt : 0,
+      letel = h.a > 4.5 && h.a < 5.5;
+    h.yp = h.y;
+    h.vsv = (h.vsv || 0) + (vs - (h.vsv || 0)) * Math.min(1, dt * 14);
+    if (h.letel && !letel && h.stav == 'pesky') dosed(h, 3);
+    h.letel = letel;
+    dosedKrok(h, Math.min(dt, 0.03));
+    h.nohy.sk = clamp(h.vsv / 3.4, -1, 1);
+    h.nohy.vp = hla((h.vk - 1) / 3);
+    h.nohy.dr = h.dr;
     G.hyb(
       h.fz,
       h.a,

@@ -125,6 +125,8 @@ async function start() {
     pauzaDej,
     avatarMuj,
     avatarOver,
+    nactiDetail,
+    postDn,
     avatarPostava,
     avatarUvolni,
     avatarOtevri,

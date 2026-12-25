@@ -7,15 +7,36 @@ const mez = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
   hla = x => ((x = mez(x)), x * x * (3 - 2 * x));
 // délka dvojkroku a podíl opory podle rozsahu chůze a běhu
 const dvojkrok = (am, be) => (am < 0.45 ? Math.max(0.15, am * 1.11) : 0.5 + 1.8 * (am - 0.45)) + 1.4 * be,
-  opora = be => 0.62 - 0.3 * hla(be * 1.6);
+  opora = be => 0.62 - 0.28 * hla(be * 1.6) - 0.05 * be;
 // jak se drží paže, když se stojí: [rameno L,P, loket L,P, odtažení L,P, vtočení L,P]
 const PAZE = [
-  [0.05, -0.02, 0.3, 0.36, 0.15, 0.17, 0.4, 0.34], // volně podél těla
+  [0.05, -0.02, 0.32, 0.38, 0.2, 0.22, 0.4, 0.34], // volně podél těla
   [0.2, 0.2, 0.62, 0.66, 0.04, 0.04, 0.95, 0.95], // ruce spojené vpředu
   [-0.02, -0.3, 0.24, 1.25, 0.05, 0.62, 0.4, 0.75], // ruka v bok
   [-0.42, -0.42, 0.75, 0.75, 0.12, 0.12, 1.5, 1.5], // ruce za zády
   [0.3, 0.22, 1.42, 1.5, 0.05, 0.05, 1.28, 1.35], // založené
 ];
+// Skok podle toho, jak rychle tělo letí: [odraz, vrchol, dopad], zvlášť s rozběhem a z místa.
+// [kyčel L,P, koleno L,P, kotník L,P | rameno L,P, loket L,P, odtažení L,P, vtočení L,P | předklon]
+const SKOK = [
+    [
+      [0.95, -0.42, 1.15, 0.45, -0.25, -0.75, -0.55, 0.95, 1.05, 1.3, 0.25, 0.25, 0.2, 0.2, -0.16],
+      [0.92, 0.0, 1.2, 1.05, -0.2, -0.65, -0.1, 0.6, 0.95, 1.05, 0.55, 0.55, 0.2, 0.2, -0.2],
+      [0.5, -0.12, 0.4, 0.5, 0.0, -0.45, 0.35, 0.25, 0.7, 0.75, 0.75, 0.75, 0.2, 0.2, -0.1],
+    ],
+    [
+      [0.02, -0.04, 0.14, 0.18, -0.75, -0.8, 1.5, 1.4, 0.75, 0.8, 0.3, 0.3, 0.15, 0.15, 0.02],
+      [0.62, 0.5, 1.12, 1.02, -0.3, -0.35, 0.55, 0.6, 0.75, 0.85, 0.65, 0.65, 0.2, 0.2, -0.16],
+      [0.3, 0.2, 0.42, 0.38, -0.12, -0.16, 0.25, 0.2, 0.55, 0.6, 0.8, 0.8, 0.2, 0.2, -0.08],
+    ],
+  ],
+  // přelézání: ruce se opřou o překážku a odtlačí
+  OPORA = [
+    [1.45, 1.35, 0.7, 0.8, 0.12, 0.12, 0.35, 0.35],
+    [0.55, 0.45, 0.35, 0.4, 0.2, 0.2, 0.5, 0.5],
+    [-0.15, 0.1, 0.6, 0.7, 0.5, 0.5, 0.3, 0.3],
+  ],
+  tri = (K, s, j) => (s > 0 ? K[1][j] + (K[0][j] - K[1][j]) * hla(s) : K[1][j] + (K[2][j] - K[1][j]) * hla(-s));
 const _p = new Float32Array(POZ),
   _x = [0, 0],
   _y = [0, 0],
@@ -117,7 +138,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     ry = Math.PI * 1.9 * gt;
   // chodidla
   const D = op * Lk,
-    xs = D * (0.47 - 0.05 * be),
+    xs = D * (0.47 - 0.09 * be),
     W0 = 0.33 * g * (1 - 0.75 * bh) * Math.min(1, am * 1.1),
     Wt = g * (0.35 + 0.55 * Math.min(1, am) + 0.12 * bh);
   for (let i = 0; i < 2; i++) {
@@ -132,7 +153,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     } else {
       const q = (u - op) / (1 - op),
         // v běhu jede noha už kousek před dopadem rychlostí země, jinak by podjela
-        qe = 1 - 0.14 * bh,
+        qe = 1 - 0.09 * bh,
         q1 = Math.min(1, q / qe),
         q2 = q1 * q1,
         q3 = q2 * q1,
@@ -142,7 +163,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
         q > qe
           ? xs - t * (1 - q)
           : (xs - D) * (2 * q3 - 3 * q2 + 1) +
-            t * qe * 0.8 * (q3 - 2 * q2 + q1) +
+            t * qe * (0.8 - 0.5 * be) * (q3 - 2 * q2 + q1) +
             x1 * (3 * q2 - 2 * q3) +
             t * qe * (0.5 + 0.5 * bh) * (q3 - q2);
       w =
@@ -153,10 +174,11 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
         g *
         m *
         ((0.03 + 0.03 * am) * Math.sin(Math.PI * q) * (1 - bh * 0.5) +
-          (0.1 * bh + 0.27 * be) * Math.sin(Math.PI * Math.pow(q, 0.72)));
+          (0.1 * bh + 0.27 * be) * Math.sin(Math.PI * Math.pow(q, 0.72)) +
+          0.1 * be * Math.sin(Math.PI * q) ** 2);
     }
     // stoj: chodidla nejsou vedle sebe jako u figuríny
-    x += st * m * (i ? -1 : 1) * 0.07 * Math.sin(s * 1.7 + 0.9);
+    x += st * m * (i ? -1 : 1) * 0.09 * Math.sin(s * 1.7 + 0.9);
     // sezení: chodidla vpředu na zemi pod lavicí
     x += se * m * (0.4 + (i ? 0.07 : -0.05) * Math.sin(s * 2.3));
     y += se * 0.42;
@@ -173,11 +195,11 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
   // pánev: co nejvýš, ale tak, aby na zem dosáhla noha v opoře
   const Lm = (l1 + l2) * 0.998,
     sk = va * 0.055 - g * am * 0.05 * (1 - 0.3 * be) * Math.cos(stoj);
-  // na šířku ramen, žena v sukni o něco užší; při chůzi blíž k ose
+  // rozkročený postoj, žena v sukni o něco užší; při chůzi blíž k ose
   const dz = m * (va * 0.05 - g * 0.03 * Math.cos(stoj) * (1 - 0.6 * be) + tw * 0.07 * Math.sin(ry)),
     _z = [-1, 1].map(
       z =>
-        z * m * (g * (0.075 - 0.03 * be) + (1 - g) * ((kl.su ? 0.115 : 0.165) + 0.02 * Math.sin(s * 5.3)) + se * 0.01) -
+        z * m * (g * (0.1 - 0.035 * be) + (1 - g) * ((kl.su ? 0.15 : 0.235) + 0.025 * Math.sin(s * 5.3)) + se * 0.01) -
         dz -
         z * kl.hz,
     );
@@ -202,7 +224,8 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
           0.01,
       );
     }
-    hip = hh - 0.01 * Math.log(v) - tw * m * (0.04 + 0.03 * Math.cos(2 * ry));
+    // po doskoku se pokrčí v kolenou
+    hip = hh - 0.01 * Math.log(v) - (N?.dr || 0) * m - tw * m * (0.04 + 0.03 * Math.cos(2 * ry));
   }
   for (let i = 0; i < 2; i++) {
     const z = i ? 1 : -1,
@@ -219,7 +242,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     o[6 + i] = Math.atan2(_z[i], hip - _y[i]) - sk;
   }
   // paže: protipohyb k noze na stejné straně, loket se zpožďuje
-  const rz = Math.min(1, am) * (0.36 - 0.02 * bh) + 0.3 * be;
+  const rz = Math.min(1, am) * (0.4 - 0.04 * bh) + 0.34 * be;
   let k0 = 0,
     P = PAZE[0],
     Q = P;
@@ -236,10 +259,11 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     const c = i ? -c0 : c0,
       l = Math.cos(2 * Math.PI * U[i] - 0.5),
       z = j => P[j + i] + (Q[j + i] - P[j + i]) * k0;
-    o[8 + i] = st * (z(0) + di) + g * (-rz * c + 0.02 - 0.1 * be) + se * (0.27 + 0.06 * i);
-    o[10 + i] = st * z(2) + g * (0.06 + 0.1 * am + 0.12 * bh + 0.85 * bh * (0.4 + 0.6 * be) - (0.16 + 0.12 * be) * l) + se * 0.5;
-    o[12 + i] = st * (z(4) + di * 0.5) + g * (0.1 + 0.07 * be) + se * 0.06;
-    o[14 + i] = st * z(6) + g * (0.16 + 0.16 * bh) + se * 0.35;
+    o[8 + i] = st * (z(0) + di) + g * (-rz * c - 0.03 - 0.06 * be) + se * (0.27 + 0.06 * i);
+    o[10 + i] =
+      st * z(2) + g * (0.02 + 0.05 * am + 0.17 * bh + 1.15 * bh * (0.45 + 0.55 * be) - (0.17 + 0.16 * be) * l) + se * 0.5;
+    o[12 + i] = st * (z(4) + di * 0.5) + g * (0.15 + 0.06 * be) + se * 0.06;
+    o[14 + i] = st * z(6) + g * (0.07 + 0.1 * bh) + se * 0.35;
   }
   if (ruce)
     for (let i = 0; i < 2; i++) ((o[8 + i] = 2.65 - 0.08 * i), (o[10 + i] = 0.35), (o[12 + i] = -0.02), (o[14 + i] = 0.2));
@@ -249,17 +273,23 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     o[12] = -0.38 - 0.2 * Math.sin(poT * 7 + s + 0.6);
     o[14] = -0.5;
   }
+  const sko = j => {
+    const s = N?.sk ?? 0,
+      a = tri(SKOK[0], s, j);
+    return a + (tri(SKOK[1], s, j) - a) * (1 - mez(N?.vp ?? 1));
+  };
   if (vzd) {
     const v = vzd == 2,
       k = v ? 0.06 * Math.sin(poT * 1.3) : 0;
-    [o[0], o[1], o[2], o[3], o[4], o[5]] = v
-      ? [0.12 + k, -0.12 - k, 0.35 + k, 0.2 - k, -0.6, -0.65]
-      : [0.95, 0.05, 1.25, 0.75, -0.35, -0.6];
+    if (v) [o[0], o[1], o[2], o[3], o[4], o[5]] = [0.12 + k, -0.12 - k, 0.35 + k, 0.2 - k, -0.6, -0.65];
+    else for (let j = 0; j < 6; j++) o[j] = sko(j);
     if (!ruce) {
-      const q = v ? [0.15, 0.05, 0.4, 0.45, 0.42 + k, 0.42 + k, 0.3, 0.3] : [-0.45, 0.75, 0.75, 0.95, 0.3, 0.3, 0.2, 0.2];
-      for (let i = 0; i < 8; i++) o[8 + i] = q[i];
+      const q = [0.15, 0.05, 0.4, 0.45, 0.42 + k, 0.42 + k, 0.3, 0.3];
+      for (let i = 0; i < 8; i++) o[8 + i] = v ? q[i] : N?.op ? tri(OPORA, N.sk, i) : sko(6 + i);
     }
-    o[6] = o[7] = 0;
+    // ve vzduchu nohy od sebe, před dopadem víc
+    o[6] = v ? 0 : -0.1 - 0.06 * hla(-(N?.sk ?? 0));
+    o[7] = -o[6];
     hip = hh;
   }
   let hy2 = 0;
@@ -308,9 +338,11 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     }
   }
   // trup jde proti pánvi, hlava zůstává klidná
-  const tr = g * am * (0.09 + 0.05 * be) * c0,
+  const tr = g * am * (0.11 + 0.07 * be) * c0,
     pr =
-      -g * (0.035 * am + 0.13 * be) +
+      -g * (0.04 * am + 0.2 * be) -
+      (N?.dr || 0) * 1.6 * (1 - se) +
+      (vzd == 1 ? sko(14) : 0) +
       0.014 * st * Math.sin(poT * 0.7 + s) +
       0.006 * d +
       se * (0.1 + 0.05 * Math.sin(s * 4.1)) -

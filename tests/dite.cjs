@@ -1,9 +1,16 @@
 // pohlaví a věk postavy: volba v editoru, vzrůst a posed dítěte, nic pro dospělé u dítěte
+const karta = require('./_avatar.cjs');
 require('./pomoc.cjs')(async (p, sn) => {
   const e = (f, a) => p.evaluate(f, a),
     snimky = n => p.waitForFunction(n => ((window.sn_ = (window.sn_ || 0) + 1) > n ? ((window.sn_ = 0), true) : false), n || 3, { polling: 'raf' }),
-    vol = async (k, v) => { await p.click(`#avatar .avc:has([name=av_${k}][value="${v}"])`); await snimky(4) },
-    stav = () => e(() => ({ t: sim.avE.a.t, u: sim.avE.a.u, obl: [...document.querySelectorAll('[name=av_t]')].filter(q => q.offsetParent).map(q => +q.value).join(), vousy: !!document.querySelector('[data-s=u]').offsetParent, cm: parseInt($_('avm').textContent) }));
+    vol = async (k, v) => { await karta(p, k); await p.click(`#avatar .avc:has([name=av_${k}][value="${v}"])`); await snimky(4) },
+    stav = async () => {
+      await karta(p, 't');
+      const obl = await e(() => [...document.querySelectorAll('[name=av_t]')].filter(q => q.offsetParent).map(q => +q.value).join());
+      await karta(p, 'u');
+      return { ...(await stav_()), obl };
+    },
+    stav_ = () => e(() => ({ t: sim.avE.a.t, u: sim.avE.a.u, vousy: !!document.querySelector('[data-s=u]').offsetParent, cm: parseInt($_('avm').textContent) }));
   await e(() => { sim.hraStart(); volne(); st(0.5); $_('ubtn').click(); $_('avpan').click() });
   await snimky(6);
   const muz = await stav();

@@ -35,6 +35,9 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Bouračky a řízení
 - `src/bourani.js`: náraz přidá autu prohlubeň (`material.de`, nejvýš 6), zbytek dělá shader ve `vozidla.js`; síť se nemění. R auto opraví, auto v provozu se opraví při přesunu mimo záběr. Po síti jde `presence.d` v centimetrech. Škoda na tvém autě (`q.skoda`): po 110 bodech, asi sedmi ranách v 60 km/h, motor zhasne a auto jen dojede; R nebo Zpět ho spraví.
 - `src/socha.js`: Panna Maria s andílky počítaná z křivek (`plocha`, `telo`, `trubka`, `hlavaSochy`), podstavec, plůtek, kvádrová zídka, chodník a trávník kolem.
+- `src/avatar.js`, editor: karty a části jsou v `AV_KARTY`, ke každé patří záběr z `AV_ZABER` (kam se kamera přiblíží). Rysy obličeje jsou řetězec `f` (12 znaků 0 až k, `a` je střed) a barva očí `y`; `avRysy()` posouvá vrcholy hlavy i brýlí a vousů. Starší klient obě pole přeskočí.
+- Jemná postava (`postDn`, `lod == 2`): načte ji `nactiDetail(typ)`. Má jiné rozložení textury než běžná, proto má vlastní materiál. Telefon ji po zavření editoru pustí z paměti.
+- `src/postoj.js`, skok: `SKOK` má odraz, vrchol a dopad, mezi nimi se přechází podle svislé rychlosti `N.sk`. Dosednutí je pružina `dosed()` a `dosedKrok()`, pokrčí kolena přes `N.dr`.
 - `src/zmrzlina.js`: buňka s okénkem u čp. 38, nabídka (`ZMRD`), prodavačka a zmrzlina v ruce. `zmrzlinaData()` běží po `naroziData()`. Po síti jde kód věci v `i[2]` (3 až 8), starší klient ho bere jako prázdnou ruku.
 - `src/pamatky.js`: zvonička, stožár vedení, kontejner a kůlna; vše do sítě z `naves()`.
 - `src/narozi.js`: ploty na rozích u křižovatek, které v datech končí 8 m před rohem, a vzhled nárožních domů. `naroziData()` běží po `ctyriData()`.
