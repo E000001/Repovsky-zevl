@@ -196,8 +196,7 @@ function ukolKrok(dt, X, Z) {
       konecUkolu(
         m.bo >= 500,
         'Drift za ' +
-          m.bo.toLocaleString('cs') +
-          ' bodů' +
+          pocet(m.bo, 'bod', 'body', 'bodů') +
           (m.bo >= 500 ? '' : ', na hvězdu jich je potřeba 500. Rozjeď se, zatoč a podrž ruční brzdu') +
           (m.bo > r ? ', rekord.' : r ? '. Rekord ' + r.toLocaleString('cs') + '.' : '.'),
       );
@@ -251,13 +250,13 @@ function ukolKrok(dt, X, Z) {
   }
 }
 
+let vysCeka;
 // stisk z rozjeté práce nebo hry (čísla disků, střela, ťukání) nesmí na výsledku nic zvolit
 function panelCeka() {
   $('pan').classList.add('ceka');
   clearTimeout(vysCeka);
   vysCeka = setTimeout(() => $('pan').classList.remove('ceka'), 900);
 }
-let vysCeka;
 function konecUkolu(ok, t) {
   const h = hra,
     m = h.mise,

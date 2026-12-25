@@ -21,6 +21,8 @@ const UKOLY = [
 // čísla: uloz(klíč) čte, uloz(klíč, hodnota) zapíše
 const uloz = (k, v) => (v === undefined ? +sklad.syrove(k) || 0 : sklad.syrove(k, v));
 const kc = n => n.toLocaleString('cs') + ' Kč',
+  // počet se správným tvarem slova: 1 bod, 2 body, 5 bodů
+  pocet = (n, a, b, c) => n.toLocaleString('cs') + ' ' + (n == 1 ? a : n > 1 && n < 5 ? b : c),
   mmss = s => {
     s = Math.max(0, s);
     return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');

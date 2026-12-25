@@ -502,7 +502,7 @@ function kram() {
     [
       [
         'Vodka, 180 Kč',
-        'Láhev na 8 panáků. Máš ' + hra.inv.v + ' panáků.',
+        'Láhev na 8 panáků. Máš ' + pocet(hra.inv.v, 'panák', 'panáky', 'panáků') + '.',
         () => {
           if (zaplat(180)) {
             hra.inv.v += 8;
@@ -512,7 +512,7 @@ function kram() {
       ],
       [
         'Cigára, 140 Kč',
-        'Krabička. Máš ' + hra.inv.c + ' kusů.',
+        'Krabička. Máš ' + pocet(hra.inv.c, 'kus', 'kusy', 'kusů') + '.',
         () => {
           if (zaplat(140)) {
             hra.inv.c += 20;
@@ -1056,7 +1056,7 @@ function basket() {
     mic: 1,
     znovu: basket,
     nedohral() {
-      zprava('Basket skončil, ' + body + ' bodů' + odmena(body * 5, 'basket'), 4);
+      zprava('Basket skončil, ' + pocet(body, 'bod', 'body', 'bodů') + odmena(body * 5, 'basket'), 4);
     },
     rada: () =>
       (mysl() ? 'Podrž mezerník' : 'Podrž Střela') + ' a pusť v zeleném poli. ' + (mysl() ? 'E' : 'Tlačítko Konec') + ' končí.',
@@ -1180,10 +1180,10 @@ function basket() {
       if (t <= 0 || k2(h.px, h.pz, ...KU.c) > 32)
         konecAkt(
           'Basket: ' +
-            body +
-            ' bodů z ' +
-            poc +
-            ' hodů, nejdelší série ' +
+            pocet(body, 'bod', 'body', 'bodů') +
+            ' z ' +
+            pocet(poc, 'hodu', 'hodů', 'hodů') +
+            ', nejdelší série ' +
             nejs +
             '.' +
             zapisRekord('basket', body) +
@@ -1524,7 +1524,7 @@ function kamDal(i) {
 function kapsa() {
   const h = hra;
   if (jsemDite()) return '';
-  return `<div class="ka"><button data-k="v"><b>Panák vodky</b><span>${h.inv.v} v láhvi${mysl() ? ', klávesa V' : ''}</span></button><button data-k="c"><b>${h.kouri > 0 ? 'Típnout' : 'Zapálit si'}</b><span>${h.inv.c} cigaret${mysl() ? ', klávesa C' : ''}</span></button></div>`;
+  return `<div class="ka"><button data-k="v"><b>Panák vodky</b><span>${h.inv.v} v láhvi${mysl() ? ', klávesa V' : ''}</span></button><button data-k="c"><b>${h.kouri > 0 ? 'Típnout' : 'Zapálit si'}</b><span>${pocet(h.inv.c, 'cigareta', 'cigarety', 'cigaret')}${mysl() ? ', klávesa C' : ''}</span></button></div>`;
 }
 let kourT = 0;
 function zabavaKrok(dt, X, Z) {
