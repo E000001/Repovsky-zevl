@@ -50,6 +50,12 @@
   await v(b, () => sim.hraciRekni(4));
   console.log('zprava bez prava', await dokud(a, () => /Jo, jdu/.test(sim.hra.zpr)));
 
+  // zmrzlina v ruce: spoluhráč ji vidí a po dojedení zmizí
+  await v(a, () => { sim.hra.zmr = 50; sim.hra.zmD = 3 });
+  const zmV = await dokud(b, id => { const h = sim.sit.hraci.get(id); return h.drzi == 6 && h.g?.zmr?.[3]?.visible }, ma); await sn(b, 'zmrzlina');
+  await v(a, () => { sim.hra.zmr = 0.05 });
+  console.log('zmrzlina', !!zmV, await dokud(b, id => { const h = sim.sit.hraci.get(id); return h.drzi == 0 && !h.g.zmr[3].visible }, ma));
+
   m.nastav({ ztrata: 0.03 });
   // auto
   await v(a, () => { const q = sim.stoji.find(q => q.userData.moje); q.position.set(118, sim.vyska(118, 14), 14); q.rotation.set(0, 0.4, 0); dej(118 + Math.sin(0.4) * 2.1, 14 + Math.cos(0.4) * 2.1, 0) }); await cekej(500); await v(a, () => sim.akce());

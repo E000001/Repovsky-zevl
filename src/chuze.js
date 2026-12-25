@@ -300,9 +300,10 @@ function pesPostav(ruce) {
     ruce || (vz && !h.pel ? 5 : h.pa),
     hlava(h.pb, h.oth),
     Math.sin(h.dech * 1.7),
-    h.ge,
+    h.ge || (h.zmr > 0 && !dum && !h.akt ? ZMRG : null),
     nohyN(nohy, h.px, h.pz, h.pr, pan.scale.x, h.vys > 0.02 || h.pel),
   );
+  zmrzVRuce(pan, h.zmD, h.zmr > 0 && !h.ge && !dum && !h.akt);
   pan.position.set(
     h.px,
     (dum ? dum.y : vyska(h.px, h.pz)) +

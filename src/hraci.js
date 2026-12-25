@@ -269,7 +269,7 @@ function hraciKresli(h, dt) {
       h.a,
       hlava(h.be, h.hl),
       Math.sin(hraciT * 1.7 + G.s),
-      h.ge,
+      h.ge || (h.drzi > 2 && h.stav == 'pesky' ? ZMRG : null),
       nohyN(h.nohy, h.x, h.z, h.r, G.scale.x, h.stav != 'pesky'),
     );
   }
@@ -334,6 +334,7 @@ function hraciDrzi(h, auto) {
   const dosp = !avDite(h.avatar?.t), // dítěti se nevěří ani pivo, ani cigáro
     p = dosp && h.drzi == 2 && !auto,
     k = dosp && h.drzi == 1 && !auto;
+  zmrzVRuce(h.g, h.drzi - 3, h.drzi > 2 && !auto && !h.ge && h.stav == 'pesky');
   if (p && !h.pivo) h.g.add((h.pivo = vec('pullitr')));
   if (h.pivo) {
     h.pivo.visible = p;

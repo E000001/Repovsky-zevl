@@ -17,6 +17,8 @@ Stáří domů: RÚIAN, ČÚZK (`STARI` v `src/domy.js`).
 
 Poloha sochy Panny Marie je bod ze ZABAGED a průběh plotů na nárožích i parcela zvoničky jsou z katastru (ČÚZK, CC BY 4.0). Tvary a barvy v `src/pamatky.js`, `src/socha.js` a `src/narozi.js` jsou vytvořené podle pohledů z ulice na Mapy.com, ty sloužily jen jako předloha pro oči a ve hře ani v repozitáři nejsou.
 
+Stánek Zmrzlina Řepov (`src/zmrzlina.js`): poloha a rozměr z ortofota (ČÚZK, CC BY 4.0), provozní doba z cedule na Mapy.com Panoramě, sortiment podle fotek od zadavatele. Snímky sloužily jen jako předloha, kresba na štítu je vlastní, ceny jsou vymyšlené.
+
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.
 
 Průčelí a ploty ostatních domů (`src/detaily.js`) a domy čp. 120, 126, 66 a 252 (`src/domy4.js`) jsou podle pohledů z ulice v Mapy.com. Snímky byly jen předloha, neukládají se ani nezobrazují.

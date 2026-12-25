@@ -298,6 +298,8 @@ function hraStart() {
     dech: 0,
     prom: uloz('prom'),
     kouri: 0,
+    zmr: 0,
+    zmD: 0,
     sil: 0,
     tma: 0,
     inv: { v: uloz('vod'), c: uloz('cig') },
@@ -458,6 +460,7 @@ function hraFyz(dt) {
   zabavaKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   if (!hra) return;
   vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
+  zmrzKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   const X = h.au ? h.x : h.px,
     Z = h.au ? h.z : h.pz;
   // vlak má přednost

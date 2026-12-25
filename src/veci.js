@@ -20,6 +20,51 @@ function vecM() {
     return m;
   })());
 }
+// točená zmrzlina: spirálový hřeben zužující se do špičky, půlka jedné a půlka druhé barvy se stáčí nahoru
+function vecTocena2(S, a, b) {
+  S.d(
+    vecTocena(
+      [
+        [0.002, -0.075],
+        [0.017, -0.07],
+        [0.021, -0.02],
+        [0.03, -0.012],
+        [0.034, 0.022],
+        [0.029, 0.024],
+      ],
+      16,
+    ),
+    '#dcae68',
+    0.15,
+  );
+  const NU = 10,
+    NV = 34;
+  for (const s of [0, 1]) {
+    const P = [],
+      I = [];
+    for (let j = 0; j <= NV; j++)
+      for (let i = 0; i <= NU; i++) {
+        const v = j / NV,
+          u = Math.PI * (i / NU + s) + v * 2.6,
+          h = v * 4 - u / (2 * Math.PI),
+          r =
+            (0.04 * (1 - v) ** 0.75 * Math.min(1, 0.75 + v * 3) + 0.001) *
+            (0.8 + 0.24 * Math.abs(Math.sin(h * Math.PI)) * (1 - v * 0.6)),
+          k = 0.012 * v * v * v;
+        P.push(Math.sin(u) * r + k, 0.02 + v * 0.125, Math.cos(u) * r);
+      }
+    for (let j = 0; j < NV; j++)
+      for (let i = 0; i < NU; i++) {
+        const q = j * (NU + 1) + i;
+        I.push(q, q + 1, q + NU + 1, q + 1, q + NU + 2, q + NU + 1);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setIndex(I);
+    g.computeVertexNormals();
+    S.d(g, s ? b : a, 0.55);
+  }
+}
 // stavebnice: sbírá tvary s barvou a leskem do jedné sítě
 function vecStavba() {
   const p = [],
@@ -303,6 +348,98 @@ const VECI = {
       S.d(new THREE.BoxGeometry(0.012, 0.06, 0.002), '#4a3520', 0.1, x, 0.17, 0.3);
       S.d(new THREE.CylinderGeometry(0.0, 0.026, 0.032, 3, 1), '#4a3520', 0.1, x, 0.214, 0.3, [1, 1, 0.05]);
     }
+  },
+  // zmrzlina do ruky; počátek je v dlani
+  kornout: S => vecTocena2(S, '#f5ecd2', '#c4182f'),
+  kornout2: S => vecTocena2(S, '#5a3a2c', '#d81f45'),
+  nanuk(S) {
+    S.d(new THREE.BoxGeometry(0.012, 0.09, 0.004), '#e8c48e', 0.1, 0, -0.01, 0);
+    S.d(new THREE.CapsuleGeometry(0.026, 0.06, 5, 12), '#3a211a', 0.5, 0, 0.088, 0, [1, 1, 0.55]);
+    for (let i = 0; i < 6; i++)
+      S.d(
+        new THREE.TorusGeometry(0.0262, 0.0014, 4, 16),
+        i % 2 ? '#f2ebdf' : '#a5673f',
+        0.4,
+        0,
+        0.058 + i * 0.0115,
+        0,
+        [1, 0.55, 1],
+        [Math.PI / 2, i % 2 ? 0.22 : 0.12, 0],
+      );
+  },
+  srdce(S) {
+    const s = new THREE.Shape();
+    s.moveTo(0, -0.04);
+    s.bezierCurveTo(-0.055, 0, -0.05, 0.05, -0.024, 0.05);
+    s.bezierCurveTo(-0.008, 0.05, 0, 0.04, 0, 0.032);
+    s.bezierCurveTo(0, 0.04, 0.008, 0.05, 0.024, 0.05);
+    s.bezierCurveTo(0.05, 0.05, 0.055, 0, 0, -0.04);
+    S.d(new THREE.BoxGeometry(0.012, 0.1, 0.004), '#e8c48e', 0.1, 0, -0.005, 0);
+    S.d(
+      new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 3, curveSegments: 8 }),
+      '#f6f2e8',
+      0.45,
+      0,
+      0.075,
+      -0.006,
+    );
+    for (let i = 0; i < 12; i++)
+      for (const z of [-1, 1])
+        S.d(
+          new THREE.SphereGeometry(0.0034, 6, 4),
+          ['#e05a8a', '#58b06a', '#7a55a8', '#f0b43a', '#4a8fd0'][i % 5],
+          0.5,
+          Math.sin(i * 2.4) * 0.007 * Math.sqrt(i + 1),
+          0.092 + Math.cos(i * 2.4) * 0.007 * Math.sqrt(i + 1),
+          z * 0.0125,
+        );
+  },
+  trist(S) {
+    S.d(
+      vecTocena(
+        [
+          [0, -0.04],
+          [0.026, -0.04],
+          [0.036, 0.055],
+          [0.033, 0.055],
+        ],
+        14,
+      ),
+      '#e88f2a',
+      0.7,
+    );
+    S.d(new THREE.TorusGeometry(0.036, 0.002, 4, 18), '#eef2f2', 0.8, 0, 0.055, 0, 1, [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 5; i++)
+      S.d(
+        new THREE.IcosahedronGeometry(0.013, 0),
+        i % 2 ? '#ffc46a' : '#f7a63c',
+        0.7,
+        Math.sin(i * 1.26) * 0.018,
+        0.056,
+        Math.cos(i * 1.26) * 0.018,
+      );
+    S.d(new THREE.CylinderGeometry(0.004, 0.004, 0.11, 6), '#c9262b', 0.3, 0.012, 0.09, 0, 1, [0, 0, -0.2]);
+  },
+  // klín dortu na tácku: čokoláda, bílá a malinová vrstva, jahoda
+  dortik(S) {
+    const k = (y, h, b, r = 1) => {
+      const s = new THREE.Shape(
+        [
+          [-0.05, 0],
+          [0.045, -0.034],
+          [0.053, 0],
+          [0.045, 0.034],
+        ].map(q => new THREE.Vector2(q[0] * r, q[1] * r)),
+      );
+      S.d(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), b, 0.35, 0, y - h / 2, 0, 1, [-Math.PI / 2, 0, 0]);
+    };
+    S.d(new THREE.BoxGeometry(0.12, 0.006, 0.1), '#f1ede2', 0.2, 0, 0.012, 0);
+    k(0.022, 0.012, '#3a231b');
+    k(0.038, 0.02, '#f7f2e6');
+    k(0.053, 0.01, '#c4263a');
+    k(0.068, 0.02, '#f7f2e6');
+    k(0.082, 0.009, '#3a231b', 1.04);
+    S.d(new THREE.ConeGeometry(0.014, 0.026, 8), '#d3262c', 0.6, 0.028, 0.099, 0);
   },
   pullitr(S) {
     const st = 28;

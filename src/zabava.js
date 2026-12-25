@@ -29,6 +29,7 @@ const MISTA2 = [
   ['Cihelna', 'výrobní hala nad hřištěm', 51.55, 564.75],
   ['Montáž kol', 'Schedl, hala vedle parkoviště', 227.73, -521.66],
   ['Sklad', 'Preymesser, regály a rampy', 196.56, -480.13],
+  ['Zmrzlina Řepov', 'točená, nanuky, tříšť a dorty, 13 až 18 hodin', ...ZMRB],
 ];
 const uvPoly = (P, x, z) => {
   let k = false;
@@ -626,6 +627,7 @@ function zapal() {
     h.kouri = 0;
     return zprava('Típnuto');
   }
+  if (h.zmr > 0) return zprava('Nejdřív dojez zmrzlinu');
   if (!h.inv.c) return zprava('Cigára mají v krámu');
   h.inv.c--;
   h.kouri = 35;
@@ -1282,6 +1284,7 @@ function bodBlizko() {
   if (h.mise?.z) return null;
   const B = [
     [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
+    [...ZMRB, 1.6, 'koupit zmrzlinu', zmrzlinar, 1],
     h.mise ? [...HOSP, 3, 'na pivko na Radnici', hospoda, 1] : [...RADV, 1.4, 'vejít do Radnice', rdVstup, 1],
   ];
   if (!h.mise) for (const id in HALY) B.push([HALY[id].dv[0], HALY[id].dv[1], 1.4, HALY[id].vstup, () => haVstup(id), 1]);

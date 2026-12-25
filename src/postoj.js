@@ -284,6 +284,12 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
       );
       hy2 = 0.28 * vl(1.95, 0.55) * gw;
     }
+    // jí zmrzlinu: drží ji před sebou a občas si lízne
+    if (ge.k == 'zmrz') {
+      const q = zmrzLiz(poT);
+      R(1, gw, 0.72 + 0.15 * q, 1.75 + 0.25 * q, 0.16, 0.5 + 0.2 * q);
+      hy2 = -0.12 * q * gw;
+    }
     // u stolu si přihne z půllitru
     if (ge.k == 'pije') {
       R(1, gw, 1.2, 1.95, 0.24, 0.85);

@@ -185,6 +185,7 @@ function letKrok(dt) {
   zabavaKrok(dt, h.px, h.pz);
   if (!hra) return;
   vratKrok(dt, h.px, h.pz);
+  zmrzKrok(dt, h.px, h.pz);
   ukolKrok(dt, h.px, h.pz);
 }
 function letObraz(dt, X, Z) {

@@ -35,6 +35,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Bouračky a řízení
 - `src/bourani.js`: náraz přidá autu prohlubeň (`material.de`, nejvýš 6), zbytek dělá shader ve `vozidla.js`; síť se nemění. R auto opraví, auto v provozu se opraví při přesunu mimo záběr. Po síti jde `presence.d` v centimetrech. Škoda na tvém autě (`q.skoda`): po 110 bodech, asi sedmi ranách v 60 km/h, motor zhasne a auto jen dojede; R nebo Zpět ho spraví.
 - `src/socha.js`: Panna Maria s andílky počítaná z křivek (`plocha`, `telo`, `trubka`, `hlavaSochy`), podstavec, plůtek, kvádrová zídka, chodník a trávník kolem.
+- `src/zmrzlina.js`: buňka s okénkem u čp. 38, nabídka (`ZMRD`), prodavačka a zmrzlina v ruce. `zmrzlinaData()` běží po `naroziData()`. Po síti jde kód věci v `i[2]` (3 až 8), starší klient ho bere jako prázdnou ruku.
 - `src/pamatky.js`: zvonička, stožár vedení, kontejner a kůlna; vše do sítě z `naves()`.
 - `src/narozi.js`: ploty na rozích u křižovatek, které v datech končí 8 m před rohem, a vzhled nárožních domů. `naroziData()` běží po `ctyriData()`.
 - Volant: `s.zl` ve `fyzika.js` se dotáčí 0,3 s a s rychlostí má menší doraz; s ruční brzdou a ve smyku je plný a hned, na tom stojí drift.

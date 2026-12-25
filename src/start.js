@@ -52,6 +52,7 @@ async function start() {
   detailyData();
   ctyriData();
   naroziData();
+  zmrzlinaData();
   zelenData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
@@ -314,6 +315,8 @@ async function start() {
     prochazka,
     KRAMB,
     HOSP,
+    ZMRB,
+    vec,
     get lide() {
       return lide;
     },

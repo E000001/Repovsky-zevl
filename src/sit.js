@@ -144,7 +144,7 @@ function sitKrok(hned) {
       ? [
           pauza() || document.hidden ? 1 : 0,
           Math.min(3, Math.round((h.prom || 0) * 2)),
-          dum && h.pul ? 2 : h.kouri > 0 ? 1 : 0,
+          dum && h.pul ? 2 : h.kouri > 0 ? 1 : h.zmr > 0 && !dum ? 3 + h.zmD : 0,
           Math.max(0, SIT_DRUHY.indexOf(h.au?.druh_)),
           haKod(),
         ]
@@ -260,7 +260,7 @@ function sitPrijmi(q) {
   if (Array.isArray(i)) {
     h.pauza = i[0] === 1 ? 1 : 0;
     h.prom = sitCele(i[1], 4) ? i[1] : 0;
-    h.drzi = sitCele(i[2], 3) ? i[2] : 0;
+    h.drzi = sitCele(i[2], 9) ? i[2] : 0;
     h.druh = sitCele(i[3], SIT_DRUHY.length) ? i[3] : 0;
     h.uvnitr = sitCele(i[4], HA_KODY.length) ? i[4] : 0; // 1 Radnice, dál haly podle HA_KODY
   }

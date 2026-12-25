@@ -624,6 +624,7 @@ function naves() {
     }
   }
   pamatky(o);
+  zmrzlina(o, napis);
   // --- Restaurace Radnice: bílý rizalit, pergola, palisáda, slunečníky
   {
     const w = (a, b, n) => {
