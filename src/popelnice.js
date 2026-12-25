@@ -184,6 +184,9 @@ function popKrok(dt) {
     b.p.y -= pod;
     if (pod) {
       b.w.multiplyScalar(1 - 1.6 * dt);
+      // hranatá popelnice se po zemi nekutálí jako míč
+      b.v.x *= 1 - 0.6 * dt;
+      b.v.z *= 1 - 0.6 * dt;
       if (dop > 1.4) zv('popel', Math.min(12, dop * 2), b.p.x, b.p.z);
     }
     // doléhání: skoro stojící se utlumí, jinak by se na nerovné zemi klepala donekonečna
