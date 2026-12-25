@@ -642,6 +642,7 @@ function vypij() {
   const h = hra;
   if (jsemDite()) return zprava('Tohle dětem nepatří');
   if (dum?.hala) return zprava('V práci se nepije');
+  if (h.let) return zprava('Ve vzduchu ne, nejdřív přistaň');
   if (h.au) return zprava('Za volantem ne');
   if (uDeti() || h.akt) return zprava('Tady a teď ne');
   if (!h.inv.v) return zprava('Vodku mají v krámu');
@@ -655,6 +656,7 @@ function zapal() {
   if (jsemDite()) return zprava('Tohle dětem nepatří');
   if (dum) return zprava(dum.hala ? 'V hale se nekouří' : 'Uvnitř se nekouří, vyjdi na terasu');
   if (h.au) return zprava('V autě se nekouří');
+  if (h.let) return zprava('Ve vzduchu ne, nejdřív přistaň');
   if (uDeti() || h.akt) return zprava('Tady a teď ne');
   if (h.kouri > 0) {
     h.kouri = 0;
