@@ -827,6 +827,107 @@ function kolotoc() {
     },
   });
 }
+// kde může dítě stát: prolézačky mají přesné obrysy v plotM, kruhy PARKP drží odstup od houpaček a kolotoče
+const diteVolno = (x, z) => volnoZdi(x, z) && !kmen(x, z, 0.25) && parkVolno(x, z) && !plotU(x, z, 0.24);
+const DITE_U = [0, 0.4, -0.4, 0.8, -0.8, 1.25, -1.25, 1.7, -1.7];
+// jeden krok k cíli; překážku obejde, vrací skutečnou rychlost (kdo stojí, tomu nohy neběží)
+function diteKrok(p, tx, tz, s, dt, nutne) {
+  const dx = tx - p.x,
+    dz = tz - p.z,
+    l = Math.hypot(dx, dz);
+  if (!s || l < 0.3) return 0;
+  const u = Math.atan2(dz, dx),
+    d = s * dt,
+    // komu se cesta zavřela kolem něj (houpačka, auto), ten smí ven
+    venku = diteVolno(p.x, p.z);
+  let w = null;
+  if (venku) {
+    // drží stranu, kterou už překážku obchází, jinak by přešlapovalo sem a tam
+    const o = p.obch || 1;
+    for (const q of DITE_U) {
+      const a = u + q * o,
+        c = Math.cos(a),
+        n = Math.sin(a);
+      if (!diteVolno(p.x + c * d, p.z + n * d) || !diteVolno(p.x + c * (d + 0.3), p.z + n * (d + 0.3))) continue;
+      w = a;
+      if (q < 0) p.obch = -o;
+      break;
+    }
+  } else
+    for (let r = 0.3; r < 3 && w === null; r += 0.3)
+      for (let i = 0; i < 12; i++) {
+        const a = u + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.524;
+        if (diteVolno(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r)) {
+          w = a;
+          break;
+        }
+      }
+  // za dvě vteřiny musí být blíž k cíli, jinak si najde jiný
+  if (p.nej === undefined || p.nejT !== tx || l < p.nej - 0.25) {
+    p.nej = l;
+    p.nejT = tx;
+    p.nejC = 0;
+  } else p.nejC += dt;
+  if (!nutne && (w === null || p.nejC > 2)) {
+    p.t = Math.min(p.t, 0);
+    p.nej = undefined;
+    if (w === null) return 0;
+  }
+  if (w === null) return 0;
+  p.x += Math.cos(w) * d;
+  p.z += Math.sin(w) * d;
+  p.r += uhel(-w - p.r) * Math.min(1, dt * 8);
+  return s;
+}
+// auto hráče: kdo je mu v cestě nebo blízko, uteče stranou
+function diteAuto(p) {
+  const h = hra;
+  if (!h.au || Math.abs(h.x - p.x) > 12 || Math.abs(h.z - p.z) > 12) return null;
+  const [c, n] = vpred(h.r),
+    L = h.au.userData.l,
+    a = (p.x - h.x) * c + (p.z - h.z) * n,
+    b = (p.x - h.x) * n - (p.z - h.z) * c,
+    v = h.v || 0,
+    k = Math.abs(a) - L / 2;
+  if (Math.abs(b) > 2.6 || k > (Math.abs(v) < 0.5 ? 0.8 : a * v > 0 ? 9 : 1)) return null;
+  const o = b < 0 ? -1 : 1;
+  return [p.x + n * o * 4, p.z - c * o * 4, 5];
+}
+const bokem = (h, p, c, n) => ((p.x - h.x) * n - (p.z - h.z) * c > 0 ? [n, -c] : [-n, c]);
+// auto dítě nikdy nesrazí: těsně před ním zastaví, i když řidič drží plyn
+function detiAuto(h, L, dt) {
+  if (Math.abs(h.x - 90) > 60 || Math.abs(h.z + 56) > 60) return;
+  const [c, n] = vpred(h.r),
+    v = h.vx * c + h.vz * n;
+  for (const p of deti) {
+    if (!p.visible) continue;
+    const a = (p.x - h.x) * c + (p.z - h.z) * n,
+      b = Math.abs((p.x - h.x) * n - (p.z - h.z) * c),
+      k = Math.abs(a) - L / 2;
+    if (b < 1.35 && k < 0.45) {
+      // dítě hned vedle karoserie: uhne ven a auto k němu dál nejede
+      const [e, f] = k > b - 0.9 ? [c * Math.sign(a), n * Math.sign(a)] : bokem(h, p, c, n),
+        w = h.vx * e + h.vz * f;
+      if (w > 0) {
+        h.vx -= e * w;
+        h.vz -= f * w;
+      }
+      const X = p.x + e * 6 * dt,
+        Z = p.z + f * 6 * dt;
+      if (diteVolno(X, Z)) {
+        p.x = X;
+        p.z = Z;
+      } else h.w = 0;
+    }
+    if (b > 1.5 || a * v < 0 || k > 0.7 + (v * v) / 40 + Math.abs(v) * 0.12) continue;
+    const m = k < 0.7 ? 0 : Math.max(0, 1 - (30 * dt) / Math.max(0.1, Math.hypot(h.vx, h.vz)));
+    h.vx *= m;
+    h.vz *= m;
+    if (!(h.detZ > 0)) zprava('Pozor, děti!');
+    h.detZ = 4;
+  }
+  h.detZ = Math.max(0, (h.detZ || 0) - dt);
+}
 function baba() {
   if (hodina() > 20.4 || hodina() < 7.5) return zprava('Děti už spí, přijď ve dne', 3);
   let t = 50;
@@ -1397,6 +1498,8 @@ function zabavaKrok(dt, X, Z) {
       const rez = a?.baba ? null : diteRezim(p, i, dt);
       p.visible = rez !== false;
       if (!p.visible) return;
+      const x0 = p.x,
+        z0 = p.z;
       for (const q of deti)
         if (q !== p) {
           const e = k2(p.x, p.z, q.x, q.z) || 0.01;
@@ -1404,7 +1507,7 @@ function zabavaKrok(dt, X, Z) {
             const k = Math.min(0.55 - e, dt * 2) / e,
               x = p.x + (p.x - q.x) * k,
               z = p.z + (p.z - q.z) * k;
-            if (volno(x, z) && parkVolno(x, z)) {
+            if (diteVolno(x, z)) {
               p.x = x;
               p.z = z;
             }
@@ -1448,25 +1551,20 @@ function zabavaKrok(dt, X, Z) {
       }
       if (rez) [tx, tz, s] = rez;
       if (p.chyt) s = 0;
-      const dx = tx - p.x,
-        dz = tz - p.z,
-        l = Math.hypot(dx, dz),
-        v = l > 0.3 ? s : 0;
-      if (v) {
-        const x = p.x + (dx / l) * v * dt,
-          z = p.z + (dz / l) * v * dt;
-        if (volno(x, z) && !kmen(x, z, 0.25) && parkVolno(x, z)) {
-          p.x = x;
-          p.z = z;
-        } else p.t = Math.min(p.t, 0.2);
-        p.r += uhel(Math.atan2(-dz, dx) - p.r) * Math.min(1, dt * 8);
-      } else if (rez && rez[3] !== null) p.r += uhel(rez[3] - p.r) * Math.min(1, dt * 3);
+      const uh = diteAuto(p);
+      if (uh) [tx, tz, s] = uh;
+      // kdo se o někoho zastaví, tomu se nohy nepohnou
+      let v = diteKrok(p, tx, tz, s, dt, !!rez || !!uh);
+      v = Math.min(v, (k2(p.x, p.z, x0, z0) / dt) * 1.15);
+      if (v < 0.6) v = 0;
+      if (!v && rez && rez[3] !== null) p.r += uhel(rez[3] - p.r) * Math.min(1, dt * 3);
       p.am += ((v ? 1 : 0) - p.am) * Math.min(1, dt * 8);
-      p.f += dt * krokFaze(v, p.am, v > 3 ? 1 : 0, p.m * p.scale.x);
+      p.be = (p.be || 0) + (clamp((v - 1.9) / 3.2, 0, 1) - (p.be || 0)) * Math.min(1, dt * 7);
+      p.f += dt * krokFaze(v, p.am, p.be, p.m * p.scale.x);
       p.position.set(p.x, vyska(p.x, p.z) + (p.chyt ? Math.abs(Math.sin(h.dech * 5 + i)) * 0.18 : 0), p.z);
       p.rotation.y = p.r;
       geKrok(p, dt);
-      p.hyb(p.f, p.am, v > 3 ? 1 : 0, 0, p.ge?.t > 0 ? p.ge : null);
+      p.hyb(p.f, p.am, p.be, 0, p.ge?.t > 0 ? p.ge : null);
     });
   }
   if (!h.au && uDeti()) {

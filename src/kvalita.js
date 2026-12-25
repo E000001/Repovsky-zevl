@@ -254,7 +254,7 @@ function kvInit() {
       const g = q.geometry,
         n = (g.index ? g.index.count : g.attributes.position.count) / 3;
       if (!g.boundingSphere) g.computeBoundingSphere();
-      if (n > 1500 && g.boundingSphere.radius > 200) L.push(q);
+      if (n > 1500 && g.boundingSphere.radius > 200 && !q.userData.celek) L.push(q);
     }
   });
   const pohyb = new Set([...auta, ...parkuje, pan].filter(Boolean));

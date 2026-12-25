@@ -600,6 +600,19 @@ const ZVUKY = {
       if (s > 6) zvSum(H, 0.05, 0.07, 0.28, 0.05, 'highpass', 3200, 0.5);
     },
   ],
+  // auto v keři: listí a praskání větviček
+  kere: [
+    0.35,
+    0.3,
+    2,
+    'svet',
+    45,
+    (H, s) => {
+      const v = Math.min(1, s / 10);
+      zvSum(H, 0, 0.03, 0.12 + v * 0.3, 0.07, 'bandpass', 3400 * zvR(0.8, 1.25), 0.7);
+      zvSum(H, zvR(0.02, 0.07), 0, 0.08 + v * 0.16, 0.012, 'bandpass', 1500 * zvR(0.8, 1.3), 2);
+    },
+  ],
   // dutý plast: tupá rána a klapnutí víka
   popel: [
     0.7,

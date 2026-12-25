@@ -178,6 +178,7 @@ function mobiliar() {
   const o = { p: [], c: [] },
     oD = { p: [], c: [] },
     lam = [],
+    oL = [0, 1].map(() => ({ p: [], c: [] })), // lampy zvlášť, dají se ohnout
     I = new THREE.Matrix4(),
     o0 = o;
   let R = 77;
@@ -197,13 +198,27 @@ function mobiliar() {
       dn =
         [0, 1, -1, 1.7, -1.7].some(k => plM[ix(x + k, z) + 3] > 20 || plM[ix(x, z + k) + 3] > 20) ||
         D.prvky.some(p => p[0] == 'lampa' && Math.hypot(p[1] - x, p[3] - z) < 14),
-      o = dn ? oD : o0;
+      o = oL[dn ? 1 : 0],
+      od = o.p.length / 3;
     stozary.push([x, z]);
-    lam.push([new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M), dn, uh]);
     dil(o, 'v', z < -100 ? '#3f7f82' : '#8b9193', 0, 0.45, 0, 0.11, 0.9, 0.11, M);
-    dil(o, 'v', '#a7acad', 0, 3.2, 0, 0.055, 5.6, 0.055, M);
+    // dole po kouscích, ať se tam sloup může ohnout do oblouku
+    for (const [a, b] of [
+      [0.4, 0.7],
+      [0.7, 0.88],
+      [0.88, 1.06],
+      [1.06, 1.24],
+      [1.24, 1.42],
+      [1.42, 1.6],
+      [1.6, 6],
+    ])
+      dil(o, 'v', '#a7acad', 0, (a + b) / 2, 0, 0.055, b - a, 0.055, M);
     dil(o, 'k', '#a7acad', 0.55, 5.95, 0, 1.2, 0.06, 0.06, M);
     dil(o, 'k', '#8d9294', 1.15, 5.92, 0, 0.6, 0.1, 0.22, M);
+    const hl = new THREE.Vector3(1.15, 5.86, 0).applyMatrix4(M),
+      q = { x, y, z, d: dn ? 1 : 0, a: od, b: o.p.length / 3, hl, uh, u: 0 };
+    LAMPY.push(q);
+    lam.push([hl, dn, uh, q]);
   };
   // okraj návsi: poloha je odhad, na nejbližším místě mimo vozovku
   for (const [x, z] of [
@@ -360,13 +375,19 @@ function mobiliar() {
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
     if (d) jenDnes.push(m);
+    const mL = new THREE.Mesh(geo(oL[d].p, { col: oL[d].c, no: oL[d].no }), m.material);
+    mL.castShadow = mL.receiveShadow = true;
+    mL.userData.celek = 1; // kvalita.js ji nesmí rozdělit na kusy
+    scene.add(mL);
+    if (d) jenDnes.push(mL);
     const l = lam.filter(q => !!q[1] == !!d);
     if (!l.length) continue;
     const a = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.05, 0.2), matLampa, l.length),
       M = new THREE.Matrix4();
-    l.forEach(([v, , uh], i) => {
+    l.forEach(([v, , uh, q], i) => {
       a.setMatrixAt(i, M.makeRotationY(uh).setPosition(v));
-      lampaPridej(v, d);
+      const L = lampaPridej(v, d);
+      if (q) Object.assign(q, { m: mL, inst: a, ii: i, L });
     });
     a.frustumCulled = false;
     scene.add(a);

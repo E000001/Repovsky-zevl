@@ -247,6 +247,13 @@ async function start() {
     vyTvrde,
     strecha,
     popKrok,
+    LAMPY,
+    lampaNaraz,
+    lamKrok,
+    lamKresli,
+    diteVolno,
+    volnoZdi,
+    plotAuta,
     get popelnice() {
       return popel.L;
     },

@@ -73,6 +73,13 @@ const volno = (x, z) => {
     j = Math.floor(z + D.H / 2);
   return i > 2 && j > 2 && i < D.W - 3 && j < D.H - 3 && blok[(j * D.W + i) * 4 + 3] < 100 && !zabradli(x, z);
 };
+// totéž bez plotů: ty mají v rastru po metru okraj navíc, hráč a auto se jich ptají přesně (plotU, plotAuta)
+const volnoZdi = (x, z) => {
+  if (x > D.W / 2 - 4 && naVychode(x, z)) return !vyDum(x, z);
+  const i = Math.floor(x + D.W / 2),
+    j = Math.floor(z + D.H / 2);
+  return i > 2 && j > 2 && i < D.W - 3 && j < D.H - 3 && !blok[(j * D.W + i) * 4] && !zabradli(x, z);
+};
 function chuze(dt) {
   const r = (kl.ArrowLeft || 0) - (kl.ArrowRight || 0) - kou.x * 1.1,
     v = ((kl.ArrowUp || kl.KeyW || 0) - (kl.ArrowDown || kl.KeyS || 0) + kou.y * 1.5) * (kl.ShiftLeft ? 9 : 3.4) * dt,

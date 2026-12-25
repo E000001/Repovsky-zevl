@@ -83,7 +83,7 @@ function prekazka(x, z) {
   if (dum) return 9;
   let v = plotU(x, z, 0.24);
   if (v > 2) return 9;
-  if (!volno(x, z)) {
+  if (!volnoZdi(x, z)) {
     if (!v && !(nizM || chuzeInit(), nizM)[bunka(x, z)]) return 9;
     v = Math.max(v, 1.3);
   }
@@ -98,7 +98,7 @@ const PSM = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos((i * Math.PI) / 4), Math
 function pesVolno(x, z, vys = 0) {
   if (dum) return rdVolno(x, z);
   if (plotU(x, z, 0.3)) return false;
-  for (const [a, b] of PSM) if (!volno(x + a * 0.28, z + b * 0.28)) return false;
+  for (const [a, b] of PSM) if (!volnoZdi(x + a * 0.28, z + b * 0.28)) return false;
   const p = pesKmen(x, z, 0.28);
   return !(p && !(NIZKE[p[0]] < vys)) && !uvnitr(x, z);
 }

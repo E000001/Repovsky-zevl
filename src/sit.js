@@ -266,6 +266,7 @@ function sitPrijmi(q) {
   }
   h.de = P.d;
   h.o = P.o; // odkopnuté popelnice, ověřuje popOver
+  h.l = P.l; // ohnuté lampy, ověřuje lamPrijmi
   if (sitDalsi(P.g) && P.g[0] !== h.gN) {
     const G = GESTA[P.g[1]];
     if (G && !(G[1] == 'pivo' && avDite(h.avatar?.t))) h.ge = { k: G[1], T: G[2], t: 0 };

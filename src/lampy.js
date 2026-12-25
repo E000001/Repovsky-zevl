@@ -25,7 +25,9 @@ let lamZ, // záře hlavic
   lamN = null, // pro který stav je mapa spočítaná
   lamV;
 function lampaPridej(v, kdy) {
-  lamL.push([v, kdy]);
+  const q = [v, kdy, 0]; // třetí: rozbitá
+  lamL.push(q);
+  return q;
 }
 const lampySviti = h => clamp(Math.max((h - 20.7) / 0.3, (4.8 - h) / 0.3), 0, 1);
 // pro stav Dnes nebo Návrh; počítá se jen při přepnutí
@@ -49,7 +51,8 @@ function lampyMapa() {
   }
   const S = new Float32Array(n * 3),
     p = [];
-  for (const [v, kdy] of lamL) {
+  for (const [v, kdy, vyp] of lamL) {
+    if (vyp) continue;
     if (kdy && (kdy == 2) !== !!navrh) continue;
     p.push(v.x, v.y - 0.08, v.z);
     const x = (v.x + D.W / 2) / LM - 0.5,

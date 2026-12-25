@@ -824,7 +824,8 @@ function domy(tex) {
       ])
         dil(ko, 'k', i == 1 && y > 3 ? '#a89a7c' : '#5d5f67', ((i + 0.5) / n - 0.5) * l, y, 0, l / n - 0.7, h, 0.22, M);
   }
-  // ploty se počítají do překážek
+  // ploty se počítají do překážek; kde stojí dům, drží první kanál, plot sám má přesné úsečky v plotM
+  const zdi = bx.getImageData(0, 0, D.W, D.H).data;
   bx.lineWidth = 0.8;
   bx.lineCap = 'butt';
   for (const [t, g, x, , z, X, , Z] of D.ploty)
@@ -835,7 +836,10 @@ function domy(tex) {
       bx.stroke();
     }
   blok = bx.getImageData(0, 0, D.W, D.H).data;
-  for (let i = 3; i < blok.length; i += 4) if (blok[i] > 50) blok[i] = 255;
+  for (let i = 3; i < blok.length; i += 4) {
+    if (blok[i] > 50) blok[i] = 255;
+    blok[i - 3] = zdi[i] > 50 ? 1 : 0;
+  }
   matDum = matFasada();
   plotyDruhy();
   detaily(ko, st);

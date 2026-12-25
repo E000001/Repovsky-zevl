@@ -61,6 +61,11 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Co kde nesmí stát
 - `zelenData` v `mobiliar.js` hned po načtení dat uklidí stromy z ulic a keře z domů, dřív než se cokoli staví. `sloupMisto` hlídá lampy, sloupy a značky, `kPlotu` staví popelnice k plotu vedle brány, stojící auta (`body`, `vadi`) jsou celá mimo jízdní pruh. Sloupy a popelnice jsou v `kmeny`, takže neprojde člověk ani auto.
 - Popelnice (`src/popelnice.js`): auto je odkopne (`popAuto` před krokem jízdy je vyndá z `kmeny`) volným směrem podél plotu nebo přes něj (`popSmer`), letí jako krabice (`popKrok`), po dolehnutí jsou zase překážkou a mimo dohled se vrátí k vratům. Spoluhráčům jdou v poli `o` jejich stavu (`popPosli`, `popOver`): náraz s rychlostí a potom místo dopadu; odpovídá za ni ten, kdo ji odkopl naposled. Testy: `node tests/run.mjs popelnice popelnice_sit`.
+- Srážky s ploty: rastr `blok` má buňky po metru, plot v něm tedy má okraj navíc. Hráč a auto se proto ptají `volnoZdi` (jen domy, kanál R rastru `blok`) a přesných úseček v `plotM` (`plotU` pěšky, `plotAuta` autem). `volno` s ploty zůstává pro rozmisťování věcí, obyvatele a kameru. Nový plot nebo zídka musí mít `plotPridej`.
+- Lampy (`src/ohyb.js`): `LAMPY` drží úsek vrcholů každé lampy ve společné síti. Náraz auta (`lampaNaraz` z `jizdaKrok`) sloup ohne podle síly, zhasne ho a spoluhráčům se pošle pole `l` (číslo, ohnutí, směr). Po minutě a mimo dohled všech se narovná. Dřevěné a betonové sloupy vedení se neohýbají.
+- Keře (`D.kere`) nejsou překážka, `kereAuto` jen zpomalí auto, zašustí a hodí listí.
+- Děti na hřišti (`diteKrok`, `diteVolno` v `zabava.js`) překážku obcházejí, po dvou vteřinách bez postupu si najdou jiný cíl a nohy jim běží podle skutečné rychlosti. Před autem utíkají (`diteAuto`) a auto před nimi samo zastaví (`detiAuto`). Hlídá `tests/naraz_veci.cjs`.
+- Běh: švih nohy v `poza()` řídí klouby (stehno do půli, pata dozadu), na krajích švihu přebírá dráha chodidla, aby noha neklouzala.
 - Nový sloup přidej do `stozary` (značku do `sloupky`). `naLavce` drží navigaci mimo lávku.
 - `node tests/run.mjs prekazky` rastruje celou nakreslenou obec po 25 cm: nic ve vozovce, ve zdi, ve vzduchu ani v sobě, každou ulicí se projde i projede, z mapy se nedá vypadnout.
 

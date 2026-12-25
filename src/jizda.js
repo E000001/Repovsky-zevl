@@ -13,12 +13,11 @@ function svetlomet(q) {
 }
 
 function mistoAuta(x, z, r, l) {
-  if (Math.hypot(x - 90, z + 56) < 11.5) return false;
   const [c, n] = vpred(r);
   for (let a = -l / 2; a <= l / 2 + 0.01; a += l / 4)
-    for (const b of [-0.9, 0.9]) if (!volno(x + c * a - n * b * -1, z + n * a - c * b)) return false;
+    for (const b of [-0.9, 0.9]) if (!volnoZdi(x + c * a - n * b * -1, z + n * a - c * b)) return false;
   for (let a = -l / 2 + 0.8; a < l / 2; a += 1.4) if (kmen(x + c * a, z + n * a, 0.85)) return false;
-  return true;
+  return !plotAuta(x, z, r, l);
 }
 
 function naSilnici(q, n, k) {
@@ -181,7 +180,6 @@ function navrat() {
 }
 
 // ---- překážky kolem auta
-const HRISTE = [90, -56, 11.5];
 // normála k autu, když bod leží v překážce: součet směrů, kde je volno
 function normala(x, z) {
   let a = 0,
@@ -190,7 +188,7 @@ function normala(x, z) {
     for (let i = 0; i < 12; i++) {
       const c = Math.cos(i * 0.5236),
         s = Math.sin(i * 0.5236);
-      if (volno(x + c * r, z + s * r)) {
+      if (volnoZdi(x + c * r, z + s * r)) {
         a += c / r;
         b += s / r;
       }
@@ -221,13 +219,13 @@ function dotykAuta(x, z, r, l) {
     q += Z;
     m++;
   };
-  const d = Math.hypot(x - HRISTE[0], z - HRISTE[1]);
-  if (d < HRISTE[2]) dej([(x - HRISTE[0]) / d, (z - HRISTE[1]) / d], x, z);
+  const V = [];
+  if (plotAuta(x, z, r, l, V)) for (const [e, f, X, Z] of V) dej([e, f], X, Z);
   for (let u = -l / 2; u <= l / 2 + 0.01; u += l / 4)
     for (const v of [-0.9, 0.9]) {
       const X = x + c * u + n * v,
         Z = z + n * u - c * v;
-      if (!volno(X, Z)) {
+      if (!volnoZdi(X, Z)) {
         const N = normala(X, Z) || [(x - X) / Math.hypot(x - X, z - Z), (z - Z) / Math.hypot(x - X, z - Z)];
         dej(N, X, Z);
       }
@@ -308,9 +306,12 @@ function jizdaKrok(dt) {
     h.ot += ((u.g ? 1 : 0.35) - h.ot) * (1 - Math.exp(-dt * 5));
   } else fyzKrok(h, u, dt, P, T, skl);
   popAuto(h, L, dt);
+  kereAuto(h, L, dt);
+  detiAuto(h, L, dt);
   let I = 0;
   if (volne(h.x, h.z, h.r0)) {
     I = posun(h, dt, P, volne, (x, z, r) => dotykAuta(x, z, r, L));
+    if (I && h.nab) lampaNaraz(h.nab, I);
     if (I && h.nab) promackniAuto(q, h.x, h.z, h.r, h.nab[2], h.nab[3], h.nab[0], h.nab[1], I);
     h.nab = null;
     // zaklíněné auto: řidič šlape a nic, po chvíli se kousek posune samo
