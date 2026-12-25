@@ -192,6 +192,14 @@ function hermit(o, t) {
   return [0, 1].map(i => h[0] * o.a[i] + h[1] * o.da[i] + h[2] * o.b[i] + h[3] * o.db[i]);
 }
 const zbyva = u => (u.obl ? u.obl.L - u.obl.s : 0);
+// kdo už najíždí obloukem, nečeká na auto, které stojí za místem, kam míří; jinak by stáli oba
+const zaCilem = (u, e) => u.obl && e.v < 0.5 && !e.obl && (e.s - u.s) * u.dir < -(e.l + u.l) / 2 - 1;
+// fronta (třeba před zavřeným přejezdem) sahá až ke křižovatce, odbočit není kam
+const plno = (K, u) =>
+  auta.some(w => {
+    const e = w.userData;
+    return e.t === K.b && e.dir > 0 && e.v < 0.5 && e.s - e.l / 2 < 13 + u.l;
+  });
 // překážky v pruhu před autem. Vrací mezeru, u.stat = stojící překážka, u.str = o kolik uhnout chodci
 function preddemnou(q, dt, i) {
   const u = q.userData,
@@ -237,7 +245,7 @@ function preddemnou(q, dt, i) {
       // kdo teprve najíždí obloukem, je ve skutečnosti o zbytek oblouku zpátky
       const d = (e.s - u.s) * u.dir + zbyva(u) - zbyva(e),
         m = d - (e.l + u.l) / 2;
-      if (d > 0 && m < g) {
+      if (d > 0 && m < g && !zaCilem(u, e)) {
         g = m;
         vp = e.v;
         u.stat = 0;
@@ -482,6 +490,8 @@ function ridKrok(dt_, ted, zavreno) {
             const bus = q.druh_ == 'bus';
             u.odb = m < K.n && (bus ? K.b === cesty.s3 : Math.random() < 0.7) ? K : 0;
           }
+          // jede rovně dál, ať nezablokuje hlavní silnici
+          if (u.odb === K && d < 45 && plno(K, u)) u.odb = 0;
           if (u.odb === K) {
             const b = bod(K.b, 6).r,
               vlevo_ = uhel(b - q.rotation.y) > 0,
@@ -544,7 +554,7 @@ function ridKrok(dt_, ted, zavreno) {
         if (w === q || e.t !== t || e.dir !== u.dir) continue;
         const d = (e.s - u.s) * u.dir + zbyva(u) - zbyva(e),
           m = d - (e.l + u.l) / 2;
-        if (d > 0 && m < g) {
+        if (d > 0 && m < g && !zaCilem(u, e)) {
           g = m;
           vp = e.v;
         }
