@@ -15,7 +15,7 @@ Zvuk motorů tvého auta `web/motor0.mp3` až `motor3.mp3` je spočítaný progr
 Ozvěna v halách a na Radnici (`zvOdezva` v `src/zvuk.js`) je vlastní kód; nápad skládat odezvu místnosti z doznívajícího šumu je z reverbGen (https://github.com/adelespinasse/reverbGen, Apache 2.0).
 Stáří domů: RÚIAN, ČÚZK (`STARI` v `src/domy.js`).
 
-Poloha sochy Panny Marie je bod ze ZABAGED a průběh plotů na nárožích i parcela zvoničky jsou z katastru (ČÚZK, CC BY 4.0). Tvary a barvy v `src/pamatky.js` a `src/narozi.js` jsou vytvořené podle pohledů z ulice na Mapy.com, ty sloužily jen jako předloha pro oči a ve hře ani v repozitáři nejsou.
+Poloha sochy Panny Marie je bod ze ZABAGED a průběh plotů na nárožích i parcela zvoničky jsou z katastru (ČÚZK, CC BY 4.0). Tvary a barvy v `src/pamatky.js`, `src/socha.js` a `src/narozi.js` jsou vytvořené podle pohledů z ulice na Mapy.com, ty sloužily jen jako předloha pro oči a ve hře ani v repozitáři nejsou.
 
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.
 
