@@ -10,6 +10,7 @@ await e(()=>{st(1);sim.kouleKrok?.(.03)});await sn(jm+'1');console.log('chuze:',
 await e(()=>{if(!window.krk)krk=0});
 console.log('jde',await e(()=>{const h=sim.hra,a=h.px,b=h.pz;sim.kl.KeyW=1;st(2);pust();return Math.hypot(h.px-a,h.pz-b)>2}));
 // slovo návrh nikde vidět není, ani po N a v nabídkách
+console.log('úvod bez doporučení',await e(()=>{const V=q=>getComputedStyle(document.querySelector(q)).display;const c=document.body.className;document.body.className='';const r=['#info','#mista','#zn'].every(q=>V(q)=='none')&&/ČÚZK.*MakeHuman.*elevenlabs/.test(document.getElementById('zdr').textContent);document.body.className=c;return r}));
 console.log('navrh nikde',await e(()=>{const T=()=>document.body.innerText;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyN'}));dispatchEvent(new KeyboardEvent('keyup',{code:'KeyN'}));st(.3);let t=T();$_('ubtn').click();t+=T();$_('ubtn').click();const s=t.match(/.{0,30}(návrh|po úpravách|razítk).{0,30}/i);return !s||s[0]}));
 await e(()=>{$_('ubtn').click();document.querySelector('#pu [data-u="0"]').click();st(1.5);if(!sim.hra.au)kAutu();st(1);sim.kouleKrok?.(.03)});await sn(jm+'2');console.log('auto:',await e(()=>stavHud()+' | '+bloky().map(q=>q[0]).join(' ')));
 await e(()=>{stuj();sim.akce();sim.hra.zpr='Vystup tady a vejdi do kruhu u domu';sim.hra.zt=9;st(.5);sim.kouleKrok?.(.03)});await sn(jm+'3');console.log('ukol:',await e(()=>stavHud()));

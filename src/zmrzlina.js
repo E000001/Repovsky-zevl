@@ -276,7 +276,10 @@ function zmrzlina(o, napis) {
 const zmrzOtevreno = () => hodina() >= ZMR.od && hodina() < ZMR.do;
 // nabídka u okénka; příchutě a ceny jsou vymyšlené, provozní doba je z cedule
 function zmrzlinar() {
-  if (zmrzP) zmrzP.ge = { k: 'mav', T: 1.6, t: 0 };
+  if (zmrzP) {
+    zmrzP.ge = { k: 'mav', T: 1.6, t: 0 };
+    povidej(zmrzP, ZMR.x, ZMR.z, jsemDite() ? 'Ahoj, jakou zmrzku si dáš?' : 'Dobrý den, jakou si dáte?', 3);
+  }
   nabidka('Zmrzlina Řepov', () =>
     zmrzOtevreno()
       ? ZMRD.map(([t, p, c], i) => [
@@ -289,6 +292,7 @@ function zmrzlinar() {
             h.zmr = ZMRT;
             h.zmD = i;
             h.sil = Math.max(h.sil, 60);
+            rekni('Jednu zmrzlinu, prosím.', pan);
             if (zmrzP)
               podej({
                 kdo: zmrzP,
@@ -297,6 +301,7 @@ function zmrzlinar() {
                 uh: -0.95,
                 vec: () => pan.zmr?.[i],
                 txt: ZMRD[i][4],
+                rec: () => povidej(zmrzP, ZMR.x, ZMR.z, jsemDite() ? 'Tady máš. Ať ti chutná!' : 'Prosím. Ať vám chutná!', 3),
               });
             else nabZprava(ZMRD[i][4]);
           },

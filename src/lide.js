@@ -168,6 +168,8 @@ if(vV.y>.5&&vM>.5&&vM<1.5&&(abs(vV.x-.79)<.018||abs(vV.x-.9)<.018))diffuseColor=
   m.cA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   g.setAttribute('cA', m.cA);
   m.kl = kl;
+  m.kk = kk;
+  m.kz = kz;
   m.lod = lod;
   m.poS = [];
   m.customDepthMaterial = D_;

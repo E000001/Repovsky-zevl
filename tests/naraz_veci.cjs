@@ -34,6 +34,46 @@ require('./pomoc.cjs')(async (p, sn) => {
         [`naběhaly ${dr.toFixed(0)} m`, dr > 150],
       ];
     },
+    // s alkoholem v krvi od hráče utíkají: ani tehdy nesmí běžet do prolézačky nebo přešlapovat v koutě
+    utek: () => {
+      const h = sim.hra;
+      sim.cas(15);
+      let m = 0,
+        kout = 0,
+        n = 0;
+      for (const [x, z] of [
+        [84, -56],
+        [81, -53],
+        [88, -58],
+        [92, -52],
+        [82, -61],
+      ]) {
+        Object.assign(h, { px: x, pz: z, zona: 'x' });
+        const L = sim.deti.map(d => ({ x: d.x, z: d.z, b: 0, X: d.x, Z: d.z, am: 0 }));
+        for (let i = 1; i <= 60 * 15; i++) {
+          h.ct = 0;
+          h.prom = 0.1;
+          sim.hraKrok(1 / 60);
+          sim.deti.forEach((d, j) => {
+            const q = L[j],
+              s = Math.hypot(d.x - q.x, d.z - q.z) * 60;
+            q.x = d.x;
+            q.z = d.z;
+            q.b = d.am > 0.5 && s < 0.4 ? q.b + 1 / 60 : 0;
+            q.am += d.am > 0.5 ? 1 : 0;
+            m = Math.max(m, q.b);
+            if (i % 60) return;
+            if (q.am > 50) {
+              n++;
+              if (Math.hypot(d.x - q.X, d.z - q.Z) < 0.5) kout++;
+            }
+            Object.assign(q, { X: d.x, Z: d.z, am: 0 });
+          });
+        }
+      }
+      h.prom = 0;
+      return [[`útěk: na místě nejdéle ${m.toFixed(2)} s, přešlapování v koutě ${kout} z ${n} vteřin běhu`, m < 0.4 && kout <= n * 0.12]];
+    },
     auto: () => {
       // přes hřiště na děti s plynem na podlaze: žádné nesmí být pod autem
       const h = sim.hra,

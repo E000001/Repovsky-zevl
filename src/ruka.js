@@ -133,8 +133,13 @@ function podejKrok(dt) {
   if (!p.rek && p.t > 1.8) {
     p.rek = 1;
     zprava(p.txt, 4);
+    mluvT = 0;
+    p.rec?.();
   }
-  if (p.t > PODT) h.pod = null;
+  if (p.t > PODT + (p.po ? 0.9 : 0)) {
+    h.pod = null;
+    p.po?.();
+  }
 }
 // póza hráče, který něco nese nebo si bere
 const neseG = h => h.ge || (h.pod ? h.pod.ge : dum ? (h.pul ? (h.sed ? PIVS : PIVG) : null) : h.zmr > 0 && !h.akt ? ZMRG : null);

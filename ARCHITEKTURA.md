@@ -152,3 +152,6 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Hospoda je restaurace Radnice („na Radnici“, „na Rko“), čepuje Plzeň. Krám Potraviny je na návsi naproti zastávce. Vrátný u Preymesseru vyběhne a nadává. Texty česky, krátce, bez pomlček.
 - Skutečné osoby z obce se do hry nedávají.
 - Snímek na nízké kvalitě nesmí zdražit: porovnej `mereni` před a po.
+- Haly nesmějí jen mávat naprázdno. Cihelna: `ciRobot` bere čtveřice cihel z vozu na stolek před pásem, tempo mu dává pořadí cihly na pásu (`F`), proto stíhá i zrychlenou směnu. Svitky: `svPreklad` vede dva jeřáby a místa pro svitky (vagon, sklad, odkládací místo, návěs); vagon se vymění a návěs vyprázdní, jen když tam nemíří kamera.
+- Šála fanouška: `src/sala.js` ji tvaruje podle povrchu trupu a veze na stejné póze jako tělo (`OHYB`).
+- Doporučení a návrhy veřejného prostoru jsou vidět jen s `?navrh` v adrese.

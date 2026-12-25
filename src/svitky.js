@@ -220,7 +220,6 @@ function svPostav() {
   svVagon(S, 26.6, 0, KZ, '#7d2a2c', 0);
   svLoko(S, 41, 0, KZ);
   Z(4.8, KZ - 1.45, 48.2, KZ + 1.45, 4);
-  for (const [x, r] of [[12.2, 0.78], [14.6, 0.86], [17, 0.74]]) svSvitek(S, x, 1.18 + r, KZ, r, 1.5, 0); // prettier-ignore
   for (let i = 0; i < 6; i++) k('#c9ccca', 11.2 + i * 1.35, 1.35, KZ + 1.1, 0.12, 0.5, 0.2);
   // ---- svitky na betonových trámcích: tři řady dole, dvě v sedlech nahoře
   const rady = [13.2, 15.3, 17.4],
@@ -239,10 +238,12 @@ function svPostav() {
       x += l + 0.12;
     }
   });
+  const mezery = []; // volná sedla v horní vrstvě, sem ukládá jeřáb
   for (const [j, z] of [14.25, 16.35].entries())
     for (let x = X0 + 1, i = 0; x < X1 - 3; i++) {
       const l = 1.3 + ((i * 3 + j) % 4) * 0.13;
-      if ((i * 5 + j * 3) % 8 != 6) svSvitek(S, x + l / 2, 2.78, z, 0.95, l, [1, 0, 3, 0, 2, 0][(i + j * 2) % 6], i * 0.7);
+      if ((i * 5 + j * 3) % 8 == 6) mezery.push([x + l / 2, 2.72, z]);
+      else svSvitek(S, x + l / 2, 2.78, z, 0.95, l, [1, 0, 3, 0, 2, 0][(i + j * 2) % 6], i * 0.7);
       x += l + 0.16;
     }
   Z(X0 - 0.3, 12.1, X1 + 1.7, 18.5, 3.5);
@@ -299,8 +300,6 @@ function svPostav() {
       for (let i = 0; i < 3; i++) vz('#17191b', 54.2 + i * 1.2, 0.42, z + e * 1.05, 0.42, 0.3);
     }
     k('#dfe3e4', b, 1.95, z, 0.06, 2.4, 2.6);
-    svSvitek(S, 53.6, 1.62, z, 0.98, 1.3, 2);
-    for (const e of [-0.6, 0.6]) k('#8d979b', 52.86, 1.5, z + e, 0.08, 1.7, 0.1);
     // kurta přes podlahu
     for (const e of [-1, 1]) tyc('#e8641e', [50.4, 0.68, z + e * 1.15], [50.6, 0.9, z + e * 0.3], 0.05);
     k('#e8641e', 50.6, 0.9, z, 0.05, 0.03, 0.6);
@@ -309,6 +308,10 @@ function svPostav() {
     Z(a - 0.1, z + 1.15, W, z + 1.4, 3.2);
     Z(a - 0.1, z - 1.2, W, z + 1.2, 1.2);
   }
+  // odkládací místo mezi řadami a návěsem
+  for (const e of [-0.42, 0.42]) k('#a9aaa5', 43.2, 0.11, 15.6 + e, 1.8, 0.22, 0.2);
+  for (const e of [-1.05, 1.05]) k('#e3bd28', 43.2, 0.008, 15.6 + e, 2, 0.012, 0.1);
+  Z(42.4, 14.7, 44, 16.5, 2);
   // ---- jeřábové dráhy podél stěn, sloupy s konzolami a ztužení do kříže
   for (const [z, e] of [[0.85, 1], [D - 0.85, -1]]) {
     k(ZE, W / 2, 8.1, z, W, 0.12, 0.42);
@@ -375,7 +378,9 @@ function svPostav() {
       });
     q.add(s);
     g.add(q);
-    return y => {
+    return (x, z, y) => {
+      g.position.x = x;
+      q.position.z = z;
       s.position.y = y;
       for (const m of L) {
         m.scale.y = 9.6 - y - 0.85;
@@ -383,23 +388,21 @@ function svPostav() {
       }
     };
   };
-  // vzadu červený nosník s hákem tvaru C zasunutým do oranžového svitku
+  // vzadu červený nosník s hákem tvaru C, který se zasune do dutiny svitku
   const j2 = jerab('#8e2420', '#6d1916');
-  j2.position.x = 53.6;
-  kocka(j2, 15.6, K => {
+  const zv2 = kocka(j2, 15.6, K => {
     K.k('#565d60', -0.95, -1.05, 0, 0.26, 2.7, 0.42);
     K.k('#565d60', -0.45, 0.1, 0, 1.2, 0.34, 0.42);
     K.k('#4a5053', -0.1, -2.3, 0, 1.9, 0.26, 0.3);
     for (let i = 0; i < 4; i++) K.k(i % 2 ? '#1d2022' : '#e3a91d', -0.95, -0.4 - i * 0.2, 0, 0.27, 0.2, 0.43);
-  })(3.92);
-  // vpředu žlutý jeřáb s magnetem, převáží svitek nad řadami
+  });
+  // vpředu žlutý jeřáb s magnetem, bere svitky shora za plášť
   const j1 = jerab('#dba01c', '#b98312'),
     zv1 = kocka(j1, 14.25, K => {
       for (const e of [-0.7, 0.7]) K.k('#e3a91d', e, -0.14, 0, 0.3, 0.4, 0.6);
       K.k('#e3a91d', 0, -0.12, 0, 1.7, 0.22, 0.44);
       K.k('#74685b', 0, -0.62, 0, 2.2, 0.62, 1);
       K.k('#4c453d', 0, -0.95, 0, 2, 0.06, 0.8);
-      svSvitek(K, 0, -1.96, 0, 0.98, 1.6, 0);
     });
   // ---- vzadu zavřená vrata, čísla sloupů a cedule
   haCedule_(G_, [
@@ -435,20 +438,120 @@ function svPostav() {
     haClovek(G_, 4, 47, 21.6, -0.8, { prilba: '#f2f2ee', vesta: '#f07a12', kalhoty: '#26282b' }),
     haClovek(G_, 2, 20, 8.6, 0, { prilba: HA_ZLUT, vesta: '#d6e21a', cesta: [[8, 8.6], [34, 8.6], [24, 9.8], [36, 9.6]] }), // prettier-ignore
   ];
-  d.tk = 0;
-  d.kresli = dt => {
-    // jeřáb: zvednout, převézt, spustit nad řadu, chvíli počkat a zpátky
-    d.tk += dt;
-    const T = 26,
-      f = d.tk % (2 * T),
-      t = f % T,
-      e = (a, b) => hla(clamp((t - a) / (b - a), 0, 1)),
-      s = f < T ? 0 : 1,
-      u = e(5, 19);
-    j1.position.x = 9 + 23 * (s ? 1 - u : u);
-    zv1(6 + 0.9 * (e(1, 5) - e(19, 23)));
-    d.jx = j1.position.x;
-  };
+  svPreklad(d, G_, KZ, mezery, zv1, zv2);
   d.kresli(0);
   return d;
+}
+// ---- překládání: magnet nosí svitky z vagonu na sklad a ze skladu na odkládací místo, hák je odtud nakládá do návěsu
+function svPreklad(d, G_, KZ, mezery, zv1, zv2) {
+  const R = 0.9,
+    NAD = 6.8, // výška závěsu při pojezdu
+    vzor = [0, 1, 2, 3].map(b => {
+      const S = haStavba();
+      svSvitek(S, 0, 0, 0, R, 1.3, b);
+      return S.hotovo(new THREE.Group());
+    }),
+    misto = (x, y, z) => ({ x, y, z, s: null }),
+    vuz = [12.2, 14.6, 17].map(x => misto(x, 1.18 + R, KZ)),
+    skl = mezery.map(q => misto(...q)),
+    odk = misto(43.2, 0.22 + 0.8, 15.6),
+    nav = [55.2, 52.9].map(x => misto(x, 0.65 + R, 15.6)),
+    volne = [], // vyřazené svitky k dalšímu použití
+    V = new THREE.Vector3(),
+    W = new THREE.Vector3();
+  let n = 0;
+  const poloz = m => {
+      const b = [2, 0, 1, 0, 3, 0][n++ % 6],
+        i = volne.findIndex(q => q.b == b),
+        s = i < 0 ? { b, g: vzor[b].clone() } : volne.splice(i, 1)[0];
+      if (i < 0) G_.add(s.g);
+      s.g.visible = true;
+      s.g.position.set(m.x, m.y, m.z);
+      m.s = s;
+    },
+    vidi = (x, y, z) => {
+      cam.getWorldDirection(V);
+      W.set(d.ox + x, d.y + y, d.oz + z).sub(cam.position);
+      return W.normalize().dot(V) > 0.3;
+    },
+    // jeřáb: zav posune závěs, vis = o kolik je střed svitku pod závěsem, bok = odkud se hák zasouvá
+    jerab = (zav, x, z, vis, bok) => ({ zav, x, y: NAD, z, vis, bok, F: [], nese: null, t: 0, T: 0 }),
+    J1 = jerab(zv1, 20, 14.25, 0.98 + R, 0),
+    J2 = jerab(zv2, 51.6, 15.6, 2.46, 2),
+    // pro svitek na jedno místo a s ním na druhé
+    prace = (j, a, b) => {
+      const dole = j.bok ? 0.16 : 0; // hák jde do dutiny volně, svitek zvedne až po chvíli
+      j.z_ = a;
+      j.do_ = b;
+      j.F.push(
+        [a.x - j.bok, NAD, a.z],
+        [a.x - j.bok, a.y + j.vis - dole, a.z],
+        [a.x, a.y + j.vis - dole, a.z, () => ((j.nese = a.s), (a.s = null), (j.od = a.y))],
+        [a.x, NAD, a.z],
+        [b.x, NAD, b.z, () => (j.od = b.y)],
+        [b.x, b.y + j.vis - dole, b.z, () => ((b.s = j.nese), (j.nese = null))],
+        [b.x - j.bok, b.y + j.vis - dole, b.z],
+        [b.x - j.bok, NAD, b.z, () => (j.z_ = j.do_ = null)],
+      );
+    },
+    krok = (j, dt) => {
+      if (!j.k && j.F.length) {
+        j.k = j.F.shift();
+        j.o = [j.x, j.y, j.z];
+        j.t = 0;
+        j.T = Math.max(Math.abs(j.k[0] - j.x) / 1.7, Math.abs(j.k[1] - j.y) / 0.8, Math.abs(j.k[2] - j.z) / 0.9) + 0.5;
+      }
+      if (j.k) {
+        j.t += dt;
+        const u = hla(clamp(j.t / j.T, 0, 1));
+        j.x = j.o[0] + (j.k[0] - j.o[0]) * u;
+        j.y = j.o[1] + (j.k[1] - j.o[1]) * u;
+        j.z = j.o[2] + (j.k[2] - j.o[2]) * u;
+      }
+      j.zav(j.x, j.z, j.y);
+      if (j.nese) j.nese.g.position.set(j.x, Math.max(j.y - j.vis, Math.abs(j.y - j.vis - j.od) < 0.3 ? j.od : 0), j.z);
+      if (j.k && j.t >= j.T) {
+        const f = j.k[3];
+        j.k = null;
+        f?.();
+      }
+    },
+    klid = j => !j.k && !j.F.length;
+  vuz.forEach(poloz);
+  skl.forEach((m, i) => i % 2 && poloz(m));
+  poloz(odk);
+  d.preklad = { vuz, skl, odk, nav, J1, J2 };
+  d.kresli = dt => {
+    // vagon se vymění a kamion odjede, když se tam nikdo nedívá
+    if (vuz.every(m => !m.s) && !J1.z_ && !vidi(14.6, 2, KZ)) vuz.forEach(poloz);
+    if (nav.every(m => m.s) && klid(J2) && !vidi(53, 1.6, 15.6))
+      for (const m of nav) {
+        m.s.g.visible = false;
+        volne.push(m.s);
+        m.s = null;
+      }
+    // oba jezdí po stejné dráze, k odkládacímu místu smí vždy jen jeden
+    if (klid(J1)) {
+      const a = skl.find(m => m.s),
+        b = skl.find(m => !m.s),
+        c = vuz.find(m => m.s);
+      if (!odk.s && a && klid(J2) && J2.x > 50) prace(J1, a, odk);
+      else if (b && c) prace(J1, c, b);
+      else if (a && vuz.some(m => !m.s) && J1.x < 35)
+        prace(
+          J1,
+          a,
+          vuz.find(m => !m.s),
+        ); // jinak nakládá zpátky na vagon
+      else if (J1.x > 34) J1.F.push([20, NAD, 14.25]);
+    }
+    if (klid(J2)) {
+      const b = nav.find(m => !m.s);
+      if (odk.s && b && J1.do_ != odk && J1.x < 35) prace(J2, odk, b);
+      else if (J2.x < 50.5) J2.F.push([51.6, NAD, 15.6]);
+    }
+    krok(J1, dt);
+    krok(J2, dt);
+    d.jx = J1.x;
+  };
 }

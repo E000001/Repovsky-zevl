@@ -174,9 +174,10 @@ function ciPostav() {
     // cihly stojí s mezerami, aby mezi nimi prošel žár
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 2; j++) {
-        const h = plny ? 1.75 : [1.75, 1.25, 0.5, 0.25, 1.0, 0.25][i * 2 + j],
+        const h = plny ? 1.75 : [1.75, 1.25, 0.5, 0.25, 0, 0][i * 2 + j],
           x = PX - 1.08 + i * 1.08,
           q = z - 0.66 + j * 1.32;
+        if (!h) continue; // odtud bere robot, viz ciRobot
         zh
           ? (S.sv(zh, x, 0.9 + h / 2, q, 0.95, h, 1.16), S.sv('#ffb35a', x, 0.9 + h * 0.5, q + 0.584, 0.9, h * 0.9, 0.01))
           : S.stoh(x, 0.89, q, 0.95, h, 1.16, ['#cf6a3c', '#c56136', '#d17446'][(i + j) % 3]);
@@ -314,7 +315,11 @@ function ciPostav() {
   Z(28.4, 10.8, 31.2, 11.2, 3);
   // robot překládá cihly z vozu na pás
   k('#c9ccca', 11.6, 0.2, 13.6, 1.1, 0.4, 1.1);
-  v(HA_ORANZ, 11.6, 0.62, 13.6, 0.36, 0.5);
+  v(HA_ORANZ, 11.6, 0.78, 13.6, 0.36, 0.8);
+  // stolek před pásem, kam cihly pokládá
+  k('#59646a', x0 - 0.36, y - 0.03, BZ, 0.66, 0.06, 0.62);
+  for (const a of [-0.24, 0.24]) k('#3d4a52', x0 - 0.6, y / 2, BZ + a, 0.07, y, 0.07);
+  Z(x0 - 0.72, BZ - 0.36, x0, BZ + 0.36, 1.2);
   Z(11, 13, 12.2, 14.2, 2.4);
   for (const [x, z] of [
     [10.3, 12.2],
@@ -500,25 +505,7 @@ function ciPostav() {
   G_.add(syr);
   const nuz = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 1.2), new THREE.MeshLambertMaterial({ color: barva('#d5dadc') }));
   G_.add(nuz);
-  // robot: rameno 1, rameno 2 a chapadlo
-  const R1 = new THREE.Group(),
-    R2 = new THREE.Group(),
-    r1 = haStavba(),
-    r2 = haStavba();
-  r1.k(HA_ORANZ, 0, 0.75, 0, 0.34, 1.5, 0.3);
-  r1.vz(HA_TMA, 0, 0, 0, 0.27, 0.46);
-  r1.vz(HA_TMA, 0, 1.5, 0, 0.22, 0.42);
-  r2.k(HA_ORANZ, 0.62, 0, 0, 1.3, 0.24, 0.22);
-  r2.k('#3a4044', 1.25, -0.22, 0, 0.2, 0.44, 0.2);
-  r2.k('#59646a', 1.25, -0.46, 0, 0.9, 0.07, 0.34);
-  for (const a of [-0.42, 0.42]) r2.k('#59646a', 1.25 + a, -0.6, 0, 0.05, 0.3, 0.34);
-  r1.hotovo(R1);
-  r2.hotovo(R2);
-  R2.position.y = 1.5;
-  R1.add(R2);
-  R1.position.set(11.6, 0.95, 13.6);
-  R1.rotation.order = 'YXZ';
-  G_.add(R1);
+  d.robot = ciRobot(d, G_);
   // cihly na pásu a na paletě: dobrá a prasklá
   const cg = ciCihlaG(0),
     pg = ciCihlaG(1),
@@ -532,7 +519,7 @@ function ciPostav() {
       G_.add(q);
       return q;
     };
-  d.dobre = inst(cg, cm, 90);
+  d.dobre = inst(cg, cm, 150);
   d.zle = inst(pg, pm, 24);
   // vozík s řidičem převáží palety
   const voz = haVozik('#e07a1c');
@@ -598,12 +585,6 @@ function ciPostav() {
     for (const q of zar) q.material.color.setScalar(q.s0 * f);
     zl.intensity = 1.5 * f;
     zf.material.opacity = 0.55 * f;
-    // robot: nabere u vozu a položí na začátek pásu
-    const r = (t * 0.42) % 1,
-      e = r < 0.5 ? hla(r * 2) : 1 - hla(r * 2 - 1),
-      dn = Math.pow(Math.abs(Math.cos(r * Math.PI * 2)), 6);
-    R1.rotation.set(0, Math.PI + 0.1 - e * (Math.PI + 0.35), -0.12 - dn * 0.3);
-    R2.rotation.z = -0.1 - dn * 0.12;
     // vozík: jezdí mezi ovinovačkou a stohem
     const c = (t * 0.055) % 1,
       A = [32.2, 21.2],
@@ -856,21 +837,133 @@ function ciNakresli(d, L) {
     q.setMatrixAt(i, ciM);
     q.setColorAt(i, barva(t == 'spalena' ? ciB.spalena : '#ffffff', o));
   }
-  d.dobre.count = Math.min(a, 90);
+  d.dobre.count = Math.min(a, 150);
   d.zle.count = Math.min(b, 24);
   for (const q of [d.dobre, d.zle]) {
     q.instanceMatrix.needsUpdate = true;
     q.instanceColor.needsUpdate = true;
   }
 }
+// Robot bere z pecního vozu čtyři cihly najednou a staví je na stolek před pásem, odkud odjíždějí jedna po druhé.
+// F je pořadí cihly, která právě vjíždí na pás (spojitě), takže robot drží krok s pásem při každé rychlosti.
+function ciRobot(d, G_) {
+  const O = [11.6, 1.3, 13.6], // rameno: osa
+    A = 1.95,
+    B = 1.85,
+    R1 = new THREE.Group(),
+    R2 = new THREE.Group(),
+    R3 = new THREE.Group(),
+    r1 = haStavba(),
+    r2 = haStavba(),
+    r3 = haStavba(),
+    // dvě čelisti, svírají čtveřici na koncích
+    C = [-1, 1].map(() => {
+      const q = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.62, 0.3),
+        new THREE.MeshLambertMaterial({ color: barva('#59646a') }),
+      );
+      R3.add(q);
+      return q;
+    });
+  r1.k(HA_ORANZ, 0, A / 2, 0, 0.32, A, 0.3);
+  r1.vz(HA_TMA, 0, 0, 0, 0.27, 0.46);
+  r1.vz(HA_TMA, 0, A, 0, 0.21, 0.42);
+  r2.k(HA_ORANZ, 0, B / 2, 0, 0.22, B, 0.2);
+  r2.vz(HA_TMA, 0, B, 0, 0.13, 0.28);
+  r3.v('#3a4044', 0, -0.13, 0, 0.09, 0.26);
+  r3.k('#59646a', 0, -0.3, 0, 1.5, 0.08, 0.26);
+  r1.hotovo(R1);
+  r2.hotovo(R2);
+  r3.hotovo(R3);
+  R1.rotation.order = 'YXZ';
+  R1.position.set(...O);
+  R2.position.y = A;
+  R1.add(R2);
+  G_.add(R1, R3);
+  const ZH = 0.42, // zápěstí nad horní plochou čtveřice
+    y0 = CI.y + 0.005,
+    xs = CI.x0 + 0.3 - 0.31, // střed čtveřice na stolku
+    // místa na voze: dvě vrstvy, osm čtveřic; shora dolů
+    misto = i => [i & 1 ? 8.65 : 9.03, i < 4 ? 1.54 : 0.9, i & 2 ? 14.92 : 13.46],
+    odst = (i, z = 0) => 0.9 + (((i * 7 + z * 3) % 5) - 1) * 0.045,
+    V = new THREE.Vector3(),
+    W = new THREE.Vector3();
+  let od = 0;
+  return (F, L) => {
+    const w = (F + 0.35) / 4,
+      g = Math.floor(w),
+      u = w - g,
+      f = F - g * 4;
+    let i = g + 1 - od;
+    // nový náklad přijede, když se na vůz nikdo nedívá, nejpozději po poslední čtveřici
+    if (i > 3 && u < 0.3) {
+      cam.getWorldDirection(V);
+      W.set(d.ox + 9, d.y + 1.5, d.oz + 14).sub(cam.position);
+      if (W.normalize().dot(V) < 0.25) i = 8;
+    }
+    if (i < 0 || i > 7) ((od = g + 1), (i = 0));
+    const m = misto(i),
+      nese = u >= 0.5,
+      // 0 = u stolku, 1 = u vozu; dolů jen na koncích dráhy
+      k = u < 0.5 ? hla(clamp((u - 0.08) / 0.32, 0, 1)) : 1 - hla(clamp((u - 0.6) / 0.3, 0, 1)),
+      dole =
+        u < 0.5
+          ? Math.max(1 - hla(clamp(u / 0.1, 0, 1)), hla(clamp((u - 0.38) / 0.11, 0, 1)))
+          : Math.max(1 - hla(clamp((u - 0.5) / 0.12, 0, 1)), hla(clamp((u - 0.88) / 0.115, 0, 1))),
+      uhel = (x, z) => {
+        const a = Math.atan2(O[2] - z, x - O[0]);
+        return a < -1.5 ? a + 6.28319 : a;
+      },
+      fi = uhel(xs, CI.z) + (uhel(m[0], m[2]) - uhel(xs, CI.z)) * k,
+      r0 = Math.hypot(xs - O[0], CI.z - O[2]),
+      r = r0 + (Math.hypot(m[0] - O[0], m[2] - O[2]) - r0) * k,
+      y = 2.2 + ((k > 0.5 ? m[1] : y0) - 2.2) * dole, // spodek čtveřice
+      X = O[0] + Math.cos(fi) * r,
+      Z = O[2] - Math.sin(fi) * r,
+      Y = y + 0.65 + ZH,
+      // dvě ramena, loket nahoře
+      h = Y - O[1],
+      D = Math.min(A + B - 0.005, Math.hypot(r, h)),
+      t = Math.atan2(h, r),
+      t1 = t + Math.acos(clamp((A * A + D * D - B * B) / (2 * A * D), -1, 1)),
+      t2 = Math.atan2(h - A * Math.sin(t1), r - A * Math.cos(t1)),
+      psi = (k * Math.PI) / 2;
+    R1.rotation.set(0, fi, t1 - Math.PI / 2);
+    R2.rotation.z = t2 - t1;
+    R3.position.set(X, Y, Z);
+    R3.rotation.y = psi;
+    const sev = u < 0.5 ? 1 - clamp((u - 0.45) / 0.05, 0, 1) * (u > 0.44) : 0,
+      ot = u < 0.03 ? u / 0.03 : sev;
+    C.forEach((q, j) => q.position.set((j ? 1 : -1) * (0.647 + 0.07 * ot), -0.62, 0));
+    // čtyři cihly: dvě za sebou, dvě na sobě
+    const ctver = (x, y, z, a, n) => {
+      for (let j = 0; j < 4; j++) {
+        const e = j < 2 ? 0.312 : -0.312;
+        L.push(['dobra', x + Math.cos(a) * e, y + 0.16 + (j & 1) * 0.325, z - Math.sin(a) * e, 0, a, 0, odst(j, n)]);
+      }
+    };
+    for (let j = nese ? i + 1 : i; j < 8; j++) ctver(...misto(j), Math.PI / 2, j + od);
+    if (nese) ctver(X, y, Z, psi, i + od);
+    // na stolku: přední spodní, přední horní, zadní spodní, zadní horní
+    const po = a => hla(clamp((f - a) / 0.16, 0, 1)),
+      s2 = po(1.42);
+    for (let j = 0; j < 4; j++) {
+      if (f >= j) continue;
+      const v = j == 1 ? 1 - po(0.42) : j == 3 ? 1 - po(2.42) : 0;
+      L.push(['dobra', xs + (j < 2 ? 0.312 : -0.312 + 0.624 * s2), y0 + 0.16 + v * 0.325, CI.z, 0, 0, 0, odst(j, g)]);
+    }
+    d.rob = { u, i, nese, k: [X, y, Z], dosah: Math.hypot(r, h) - A - B, F };
+  };
+}
 // bez hry jedou po pásu samé dobré cihly a na paletě jich pár stojí
 function ciVolne(d, dt) {
   d.vPas = 1.1;
   const L = [],
     p = d.pasX % CI.k;
-  for (let x = CI.x0 + 0.4 + p, i = 0; x < CI.x1; x += CI.k, i++)
+  for (let x = CI.x0 + 0.3 + p, i = 0; x < CI.x1; x += CI.k, i++)
     L.push(['dobra', x, CI.y + 0.165, CI.z, 0, 0, 0, 0.9 + ((i * 7) % 4) * 0.05]);
   for (let i = 0; i < 9; i++) L.push(['dobra', ...ciSlot(i)]);
+  d.robot(d.pasX / CI.k, L);
   ciNakresli(d, L);
 }
 // i-té místo na paletě: vrstva 2 x 3, tři vrstvy
@@ -1081,6 +1174,8 @@ function ciHra(m) {
       }
       pal.forEach((q, i) => q.lezi && L.push(['dobra', ...ciSlot(i)]));
       for (const q of pryc) q.L.forEach((_, i) => L.push(['dobra', ...ciSlot(i, 24.6 + q.x)]));
+      // kolikátá cihla právě opouští stolek; po poslední se robot zastaví
+      d.robot(o.n - 1 + Math.min(0.999, (o.vzd + (o.start > 0 ? 0 : v * p)) / CI.k), L);
       ciNakresli(d, L);
       // ukazatel nad cihlou, která je na řadě
       const a = o.start > 0 ? null : o.aktivni();

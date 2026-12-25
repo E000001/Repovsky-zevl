@@ -17,7 +17,7 @@ console.log('rejstrik sedi',vse.reduce((a,v)=>a+v[3],0)==B&&vse.every(v=>v[4]>30
 // každá hláška má nahrávku: stejná kontrola, jakou pouští git před commitem
 const ko=require('child_process').spawnSync(process.execPath,[path_.join(__dirname,'../tools/hlasy/kontrola.mjs')],{encoding:'utf8'});
 console.log('kontrola hlasek '+(ko.status===0),ko.stdout.trim(),ko.stderr.trim());
-console.log('vykani jen obsluha',[...zdroj.matchAll(/'[^'\n]*Dobrý den[^'\n]*'/g)].map(m=>m[0]).join()=="'Dobrý den, co si dáte?'");
+console.log('vykani jen obsluha',[...zdroj.matchAll(/'[^'\n]*Dobrý den[^'\n]*'/g)].map(m=>m[0]).every(t=>["'Dobrý den, co si dáte?'","'Dobrý den, jakou si dáte?'"].includes(t)));
 console.log('role',await p.evaluate(()=>{const A=sim.recApi;return sim.lide.slice(0,8).map(A.role).join()+' muz neslysela '+!sim.lide.slice(0,8).some(l=>A.role(l)[0]=='m'&&A.vyber(['Slyšela jsem ránu!','Jsi celej?'],l).includes('Slyšela jsem ránu!'))}));
 // dekódování: délka všech nahrávek a že žádná není němá
 const q=await b.newPage();await q.goto('http://localhost:'+PORT+'/hlasy.json'); // prázdná stránka bez hry, ta by dekódování brzdila

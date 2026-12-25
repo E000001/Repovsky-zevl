@@ -673,6 +673,7 @@ const ZAK = {
           m.L = h.nav.d[uzelR(X, Z)];
           m.lim = m.L / 9.5 + 6;
           zv('dvere', 5, X, Z);
+          if (m.dr < 2) rekni(m.dr ? 'Opatrně, vezu dort.' : 'Fofr, ujede mi vlak!', { typ: m.dr ? 3 : 2 });
           zprava(z.D[m.dr] + ' ' + z.M[m.kam][0][0].toUpperCase() + z.M[m.kam][0].slice(1) + '.', 5);
         }
         return;
@@ -752,7 +753,8 @@ const ZAK = {
           6,
         );
       else zprava(b[3], 5);
-      if (m.f == 3) rekne(ceka[0], '„Jo jo, už balíme.“', 3);
+      if (m.f == 3)
+        rekne(ceka[0], recKlip(ceka[0], 'Ještě jeden koš a jdeme.') ? 'Ještě jeden koš a jdeme.' : '„Jo jo, už balíme.“', 3);
       m.vyd += 60;
       m.f++;
       if (m.f == 5) {
@@ -913,6 +915,8 @@ function zakStart(i) {
   zakA = h.mise;
   z.start(h.mise);
   if (z.uvod) zprava(z.uvod, 7);
+  if (i == 5) rekni('Vem jídlonosiče u okénka. Polévka je po okraj!', { typ: 3 });
+  if (i == 6) rekni('Bobík utekl někam k řece!', { typ: 3 });
   for (const q of auta)
     if (h.au && Math.hypot(q.position.x - h.x, q.position.z - h.z) < 14) q.userData.s = (q.userData.s + 60) % q.userData.t.L;
 }

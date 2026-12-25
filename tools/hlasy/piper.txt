@@ -1,0 +1,30 @@
+# věta|role|výška hlasu|délka; namluví pridej.py, stejné věty jsou i ve vety.txt
+Dobrý den, jakou si dáte?|fy|1.0|0.95
+Ahoj, jakou zmrzku si dáš?|fy|1.0|0.95
+Prosím. Ať vám chutná!|fy|1.0|0.95
+Tady máš. Ať ti chutná!|fy|1.0|0.95
+Jedno pivo, prosím.|my fy|1.05|0.95
+Jednu kofolu, prosím.|my fy|1.05|0.95
+Jednu zmrzlinu, prosím.|my fy|1.05|0.95
+Jeden rum, prosím.|my fy|1.05|0.95
+Jednou guláš, prosím.|my fy|1.05|0.95
+Vem jídlonosiče u okénka. Polévka je po okraj!|ff|0.96|0.95
+Kdybys potkal paní s vodítkem, ztratil se jí pes.|ff|0.96|0.95
+Bobík utekl někam k řece!|ff|1.0|0.88
+U řeky je ale nepořádek. Bobík tam pořád něco žere.|ff|1.0|0.95
+Nechtěl bys jednou obejít noční hlídku?|mm|1.0|0.95
+Ještě jeden koš a jdeme.|my|1.05|0.92
+Fofr, ujede mi vlak!|mm|1.0|0.85
+Opatrně, vezu dort.|ff|0.98|0.95
+Na Řepov!|my fy|1.04|0.95
+Příští platím já. Možná.|my fy|1.04|0.98
+Hele, a zítra zase?|my fy|1.04|0.95
+Dobře, žes mávnul.|my fy|1.04|0.95
+Díky, už mám dost.|my fy|1.04|1.0
+Zase kamiony přes náves, co?|mm|0.97|0.98
+U Preymesseru se dá v neděli krásně driftovat.|mm|0.97|0.98
+Mám tě!|my fy|1.05|0.9
+Výš! Výš!|fy|1.06|0.9
+Ještě jednou!|fy|1.06|0.9
+To se nepočítá!|fy|1.06|0.92
+Ty jo, ty seš rychlej!|fy|1.06|0.92

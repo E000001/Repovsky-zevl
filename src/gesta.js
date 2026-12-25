@@ -224,10 +224,13 @@ function runda(L) {
     `Runda pro ${n == 2 ? 'oba' : 'všechny ' + n}, ${55 * n} Kč`,
     'Plzeň pro tebe a pro toho, koho jsi přivedl.',
     () => {
-      if (L.every(p => p.runda > 2)) return nabZprava('„Díky, už mám dost.“');
+      if (L.every(p => p.runda > 2)) return (rekni('Díky, už mám dost.', L[0]), nabZprava('„Díky, už mám dost.“'));
       if (!zaplat(55 * n)) return;
       for (const p of L) p.runda = (p.runda || 0) + 1;
-      nabZprava(RUNDA[(L[0].runda + lide.indexOf(L[0])) % RUNDA.length]);
+      const t = recVyber(RUNDA, L[0]),
+        v = t[(L[0].runda + lide.indexOf(L[0])) % t.length];
+      nabZprava(v);
+      rekni(v, L[0]);
       napij(0.25);
     },
   ];

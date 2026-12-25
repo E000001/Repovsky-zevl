@@ -46,6 +46,19 @@
     ok('zastávky v hale', sim.HALY.svitky.zast.every(z => sim.pesVolno(d.ox + z[0], d.oz + z[1])), sim.HALY.svitky.zast.map(z => +sim.pesVolno(d.ox + z[0], d.oz + z[1])).join());
     const x = d.jx; for (let i = 0; i < 400; i++) sim.hraKrok(1 / 30);
     ok('jeřáb jezdí', Math.abs(d.jx - x) > 3);
+    {
+      // svitky se opravdu překládají: z vagonu na sklad, ze skladu na odkládací místo a hákem na návěs; nic neskáče ani neprojde druhým
+      const P = d.preklad, M = [...P.vuz, ...P.skl, P.odk, ...P.nav], kam = new Set(), byl = new Map(); let skok = 0, pr = 0, mez = 99;
+      for (let t = 0; t < 300; t += 0.1) {
+        d.kresli(0.1); mez = Math.min(mez, P.J2.x - P.J1.x);
+        for (const j of [P.J1, P.J2]) if (j.do_ && j.nese) kam.add(P.nav.includes(j.do_) ? 'návěs' : j.do_ == P.odk ? 'odkládací' : P.skl.includes(j.do_) ? 'sklad' : 'vagon');
+        const L = [...M.map(m => m.s), P.J1.nese, P.J2.nese].filter(Boolean), g = L.map(s => s.g.position);
+        for (const s of L) { const a = byl.get(s), v = a?.distanceTo(s.g.position) || 0; if (v < 4) skok = Math.max(skok, v); byl.set(s, s.g.position.clone()) }
+        g.forEach((a, i) => g.forEach((b, j) => { if (j < i && Math.abs(a.x - b.x) < 1.28 && Math.hypot(a.y - b.y, a.z - b.z) < 1.78) pr++ }));
+      }
+      ok('svitky se překládají', kam.has('návěs') && kam.has('odkládací') && kam.has('sklad'), [...kam].join());
+      ok('svitky neskáčou a neprolínají se', skok < 0.4 && !pr && mez > 3.6, `${skok.toFixed(2)} m, ${pr}, jeřáby ${mez.toFixed(1)} m`);
+    }
     sim.rdVen();
     return O.join('\n');
   }));

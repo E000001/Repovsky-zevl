@@ -635,24 +635,7 @@ function rdPostav() {
     G_.add(l);
   }
   // --- lidé: hostinská za pultem a hosté u stolů
-  // šála: pruhovaný kruh kolem krku a dva cípy
-  const sala = { p: [], c: [], no: [] },
-    TB = i => (i % 2 ? '#f4f1ea' : '#c0121f');
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * 6.2832;
-    dil(sala, 'k', TB(i), 0.098, 0, 0, 0.05, 0.075, 0.056, new THREE.Matrix4().makeRotationY(a));
-  }
-  for (const s of [-1, 1])
-    for (let i = 0; i < 5; i++)
-      dil(sala, 'k', TB(i), 0.135 + (i > 1 ? 0.012 : 0), -0.06 - i * 0.062, s * 0.062, 0.02, 0.062, 0.075, I);
-  const salG = geo(sala.p, { col: sala.c, no: sala.no }),
-    salM = new THREE.MeshLambertMaterial({ vertexColors: true }),
-    fanda = (p, x) => {
-      const q = new THREE.Mesh(salG, salM);
-      q.position.set(x, 1.47 * p.m, 0);
-      p.add(q);
-      p.fan = 1;
-    };
+  const fanda = p => ((p.sala = salaNa(p)), (p.fan = 1));
   const lidi = RDH_.map(([s, i, t, b, od, po, f], k) => {
     const q = rdZidle(s, i),
       p = postava(t, b, KALH[k % 5], VLAS[(k * 3) % 5], PLET[k % 4]);
@@ -660,7 +643,7 @@ function rdPostav() {
     p.rotation.y = q.r;
     p.traverse(e => (e.castShadow = e.receiveShadow = false));
     G_.add(p);
-    if (f) fanda(p, -0.02);
+    if (f) fanda(p);
     return Object.assign(p, { zid: q, od, po, cek: Math.random() * 9 });
   });
   // dva fandí vestoje, obrácení k televizi
@@ -669,7 +652,7 @@ function rdPostav() {
     p.position.set(x, 0, z);
     p.rotation.y = Math.atan2(z - 4.3, -x);
     G_.add(p);
-    fanda(p, 0);
+    fanda(p);
     return p;
   });
   // vlajka vedle televize, bez klubového znaku

@@ -20,13 +20,15 @@ function pohled(m, hned) {
 }
 function popis() {
   const q = MISTA[misto];
-  $('it').textContent = misto + '. ' + q[0];
-  $('ip').textContent = navrh ? q[2] : q[1];
+  // zastavení s doporučeními patří jen k návrhu (?navrh); jinak panel ukazuje jen záplavu a nápovědu k procházce
+  document.body.classList.toggle('zapl', zaplava.visible);
+  $('it').textContent = NAVRH ? misto + '. ' + q[0] : 'Stoletá voda';
+  $('ip').textContent = !NAVRH ? '' : navrh ? q[2] : q[1];
   $('iz').textContent = zaplava.visible
     ? 'Rozsah stoleté vody podle VÚV TGM. Hloubku data neuvádějí.'
     : navrh
       ? 'Návrh, vzhled prvků je ilustrativní.'
-      : 'Poloha a výška domů podle dat ČÚZK, barvy asi třetiny domů podle Panoramy Mapy.com. Okna, ostatní fasády a provoz jsou ilustrativní. Postavy: MakeHuman (CC0). Hlasy: umělé, elevenlabs.io.';
+      : '';
   document.querySelectorAll('#mista button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == misto));
 }
 function stav(n) {

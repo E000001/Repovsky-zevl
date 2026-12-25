@@ -82,6 +82,20 @@ require('./pomoc.cjs')(
         ok('ve stroji ' + zed, !zed);
         ok('kamera ve zdi ' + kam, !kam);
         ok('nachodil ' + Math.round(dal) + ' m', dal > 60);
+        {
+          // robot opravdu bere cihly z vozu a staví je na začátek pásu, rameno vždy dosáhne
+          const d = sim.dum;
+          let beru = 0, polozi = 0, dos = -9, u0 = d.rob.u;
+          for (let i = 0; i < 700; i++) {
+            d.kresli(0.05);
+            const r = d.rob;
+            if (u0 < 0.5 && r.u >= 0.5 && r.k[0] < 9.3) beru++;
+            if (r.u < u0 && Math.abs(r.k[0] - 13.6) < 0.2 && r.k[1] < 1.1) polozi++;
+            dos = Math.max(dos, r.dosah);
+            u0 = r.u;
+          }
+          ok(`robot nosí cihly ${beru}/${polozi}`, beru > 3 && polozi > 3 && dos < 0);
+        }
         uvnitr(33, 9.6, 1);
         ok('popis stroje', /lis/.test(sim.bodBlizko()?.[3]));
         uvnitr(22, 16.2, 1.57);

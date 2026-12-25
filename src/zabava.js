@@ -538,7 +538,8 @@ const RECI = [
   '„Auto nech stát, jo?“',
 ];
 // 1 pivo, 2 kofola; uvnitř ho hostinská podá přes pult
-function naCepu(k, txt) {
+function naCepu(k, txt, po) {
+  rekni(k == 2 ? 'Jednu kofolu, prosím.' : 'Jedno pivo, prosím.', pan);
   if (!dum) return nabZprava(txt);
   hra.pul = k;
   rdPulky();
@@ -550,6 +551,8 @@ function naCepu(k, txt) {
     uh: -0.8,
     vec: () => (k == 2 ? pan.kof : pan.piv),
     txt,
+    rec: () => rdRekni(dum.hosp, k == 2 ? 'Hned to bude!' : 'Tak na zdraví!'),
+    po: po && (() => dum && !dum.hala && po()),
   });
 }
 function hospoda() {
@@ -568,6 +571,7 @@ function hospoda() {
         () => {
           if (zaplat(80)) {
             hra.sil = 120;
+            rekni('Jednou guláš, prosím.', pan);
             nabZprava('Mňam.');
           }
         },
@@ -582,7 +586,14 @@ function hospoda() {
       () => {
         if (zaplat(55)) {
           napij(0.25);
-          naCepu(1, 'Štamgast: ' + RECI[(Math.random() * RECI.length) | 0]);
+          // uvnitř to některý z hostů opravdu řekne, u okénka je to jen napsané
+          const host = dum && rdVse().find(p => !p.fan && recRole(p)[0] == 'm');
+          if (host)
+            naCepu(1, 'Pěna jak má být.', () => {
+              mluvT = 0;
+              rdRekni(host, recVyber(RECI, host));
+            });
+          else naCepu(1, 'Štamgast: ' + RECI[(Math.random() * RECI.length) | 0]);
         }
       },
     ],
@@ -592,6 +603,7 @@ function hospoda() {
       () => {
         if (zaplat(40)) {
           napij(0.4);
+          rekni('Jeden rum, prosím.', pan);
           nabZprava('Hřeje.');
         }
       },
@@ -602,6 +614,7 @@ function hospoda() {
       () => {
         if (zaplat(120)) {
           hra.prom = Math.max(0, hra.prom - 0.3);
+          rekni('Jednou guláš, prosím.', pan);
           hra.sil = 120;
           nabZprava('Se šesti.');
         }
@@ -699,6 +712,7 @@ function houpani(i) {
       if (this.m > 0.95 && !this.k) {
         this.k = 1;
         zprava('Děti: „Výš! Výš!“', 3);
+        rekni('Výš! Výš!', deti[0]);
         zv('cil');
       }
       const y = g.position.y - Math.cos(g.a) * 1.55,
@@ -750,7 +764,9 @@ function sklouznout() {
     konec() {
       hra.pz = VEZ[1] + 4.8;
       pan.rotation.set(0, 0, 0);
-      zprava(['Jupí!', 'Děti: „Ještě jednou!“', 'Trochu tě přibrzdily kalhoty.'][(Math.random() * 3) | 0]);
+      const k = (Math.random() * 3) | 0;
+      zprava(['Jupí!', 'Děti: „Ještě jednou!“', 'Trochu tě přibrzdily kalhoty.'][k]);
+      if (k == 1) rekni('Ještě jednou!', deti[0]);
     },
   });
 }
@@ -830,6 +846,33 @@ function kolotoc() {
 // kde může dítě stát: prolézačky mají přesné obrysy v plotM, kruhy PARKP drží odstup od houpaček a kolotoče
 const diteVolno = (x, z) => volnoZdi(x, z) && !kmen(x, z, 0.25) && parkVolno(x, z) && !plotU(x, z, 0.24);
 const DITE_U = [0, 0.4, -0.4, 0.8, -0.8, 1.25, -1.25, 1.7, -1.7];
+// kam utéct: volné místo dál od hráče, kam vede volná cesta; drží se ho, ať v koutě nepřešlapuje. null = zůstane stát
+function diteUtek(p, X, Z, dt) {
+  p.utT = (p.utT || 0) - dt;
+  if (p.utT > 0) return p.ut && k2(p.x, p.z, ...p.ut) > 0.4 ? p.ut : null;
+  const d0 = k2(p.x, p.z, X, Z);
+  let m = d0 + 1.2;
+  p.ut = null;
+  for (let i = 0; i < 16; i++)
+    for (const r of [7, 4.5, 2.5]) {
+      const a = (i + Math.random() * 0.5) * 0.3927,
+        c = Math.cos(a),
+        n = Math.sin(a),
+        x = p.x + c * r,
+        z = p.z + n * r,
+        s = Math.min(9, k2(x, z, X, Z)) - Math.max(0, k2(x, z, 90, -56) - 9);
+      if (s <= m) continue;
+      let ok = true;
+      for (let q = 0.4; ok && q <= r; q += 0.4) {
+        const e = p.x + c * q,
+          f = p.z + n * q;
+        ok = diteVolno(e, f) && k2(e, f, X, Z) > Math.min(d0, 1.4) - 0.05;
+      }
+      if (ok) [m, p.ut] = [s, [x, z]];
+    }
+  p.utT = p.ut ? 1.4 : 0.35;
+  return p.ut;
+}
 // jeden krok k cíli; překážku obejde, vrací skutečnou rychlost (kdo stojí, tomu nohy neběží)
 function diteKrok(p, tx, tz, s, dt, nutne) {
   const dx = tx - p.x,
@@ -949,7 +992,10 @@ function baba() {
         if (!p.chyt && k2(p.x, p.z, h.px, h.pz) < 1.15) {
           p.chyt = 1;
           zv('cil');
-          zprava(['„Mám tě!“', '„To se nepočítá!“', '„Ty jo, ty seš rychlej!“'][(Math.random() * 3) | 0]);
+          const k = (Math.random() * 3) | 0;
+          zprava(['„Mám tě!“', '„To se nepočítá!“', '„Ty jo, ty seš rychlej!“'][k]);
+          if (k) rekni(k == 1 ? 'To se nepočítá!' : 'Ty jo, ty seš rychlej!', deti[0], p.x, p.z);
+          else rekni('Mám tě!', pan);
         }
         n += p.chyt ? 1 : 0;
       }
@@ -1521,24 +1567,16 @@ function zabavaKrok(dt, X, Z) {
       if (a?.baba && !p.chyt) {
         s = 4.7 + i * 0.3;
         if (d < 8) {
-          let u = (p.x - X) / (d || 1),
-            v = (p.z - Z) / (d || 1);
-          const cx = 90 - p.x,
-            cz = -56 - p.z,
-            r = Math.hypot(cx, cz);
-          if (r > 6) {
-            const w = (r - 6) * 0.3;
-            u += (cx / r) * w;
-            v += (cz / r) * w;
-          }
-          tx = p.x + u * 4;
-          tz = p.z + v * 4;
+          const u = diteUtek(p, X, Z, dt);
+          if (u) [tx, tz] = u;
+          else s = 0;
         }
       } else if (h.prom > 0.05 && !h.au && d < 10 && !a) {
         s = 4;
         p.t = 0.5;
-        tx = p.x + ((p.x - X) / (d || 1)) * 5;
-        tz = p.z + ((p.z - Z) / (d || 1)) * 5;
+        const u = diteUtek(p, X, Z, dt);
+        if (u) [tx, tz] = u;
+        else s = 0;
       } else if (p.t <= 0) {
         p.t = nah(2, 6);
         const w = nah(0, 6.28),

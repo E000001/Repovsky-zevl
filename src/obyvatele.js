@@ -509,7 +509,7 @@ function lideKrok(dt, ted) {
       geKrok(p, dt);
       jde = p.stuj > 0 ? 0 : 1;
       rych = jde * p.v;
-      kr = ok && /^kraj/.test(n);
+      kr = NAVRH && ok && /^kraj/.test(n);
     }
     // ostatní lidé: kdo je moc blízko, ten se posune
     if (ok && dt > 0 && !p.sedi) {

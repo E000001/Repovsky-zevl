@@ -274,6 +274,9 @@ function konecUkolu(ok, t) {
     if (z) t2 += `<p class="nt">${z}</p>`;
     if (m.z?.dal) t2 += `<p class="nt">${m.z.dal}</p>`;
     if (m.al) t2 += '<div id="album"></div>';
+    if (m.i == 5) rekni('Kdybys potkal paní s vodítkem, ztratil se jí pes.', { typ: 3 });
+    if (m.i == 6) rekni('U řeky je ale nepořádek. Bobík tam pořád něco žere.', { typ: 3 });
+    if (m.i == 9) rekni('Nechtěl bys jednou obejít noční hlídku?', { typ: 2 });
   }
   zakUklid();
   h.posl = [ok, m.i];

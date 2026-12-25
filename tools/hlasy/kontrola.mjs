@@ -17,7 +17,8 @@ const TU = path.dirname(fileURLToPath(import.meta.url)),
   // funkce: [kolikátý parametr je věta, kolikátý mluvčí]
   MLUVI = { povidej: [3, 0], odpovez: [1, 0], rdRekni: [1, 0], krikni: [0, -1], rekne: [1, 0], rekni: [0, 1] },
   // řekne jen jeden konkrétní člověk, i když ho volání nepojmenuje
-  JEDEN = ['Hned to bude!'], // hostinská
+  // hostinská a zmrzlinářka
+  JEDEN = ['Hned to bude!', 'Dobrý den, jakou si dáte?', 'Ahoj, jakou zmrzku si dáš?', 'Prosím. Ať vám chutná!', 'Tady máš. Ať ti chutná!'],
   ROLE = ['my', 'mm', 'mo', 'fy', 'ff', 'fo'],
   ciste = t => t.replace(/[„“]/g, ''),
   radky = f =>

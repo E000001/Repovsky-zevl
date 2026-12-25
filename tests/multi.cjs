@@ -58,7 +58,11 @@
 
   m.nastav({ ztrata: 0.03 });
   // auto
-  await v(a, () => { const q = sim.stoji.find(q => q.userData.moje); q.position.set(118, sim.vyska(118, 14), 14); q.rotation.set(0, 0.4, 0); dej(118 + Math.sin(0.4) * 2.1, 14 + Math.cos(0.4) * 2.1, 0) }); await cekej(500); await v(a, () => sim.akce());
+  await v(a, () => { const q = sim.stoji.find(q => q.userData.moje), l = q.userData.l;
+    // volné místo poblíž návsi s volnou drahou 16 m dopředu (dřív se začínalo uvnitř plotu)
+    const M = []; for (let x = 104; x < 124; x += 1.5) for (let z = 8; z < 26; z += 1.5) for (let i = 0; i < 16; i++) M.push([x, z, i * 0.3927]);
+    const [x, z, r] = M.filter(([x, z]) => Math.hypot(x - 112, z - 20) > 3.5).find(([x, z, r]) => { for (let d = 0; d < 17; d += 0.5) if (!sim.mistoAuta(x + Math.cos(r) * d, z - Math.sin(r) * d, r, l)) return false; return sim.pesVolno(x + Math.sin(r) * 2.1, z + Math.cos(r) * 2.1) });
+    q.position.set(x, sim.vyska(x, z), z); q.rotation.set(0, r, 0); dej(x + Math.sin(r) * 2.1, z + Math.cos(r) * 2.1, 0) }); await cekej(500); await v(a, () => sim.akce());
   await v(b, () => dej(112, 20, 0.7));
   const vAute = await dokud(b, id => { const h = sim.sit.hraci.get(id); return h.stav == 'auto' && h.auto && !h.g.visible }, ma); await cekej(600); await sn(b, 'auto');
   await sleduj(ma); await v(a, () => (sim.kl.KeyW = 1)); await cekej(3000); await v(a, () => { delete sim.kl.KeyW; sim.kl.Space = 1 }); await cekej(3500); await v(a, () => delete sim.kl.Space);
