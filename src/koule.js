@@ -228,7 +228,7 @@ function padKrok(dt) {
     },
     H = [...Array(16).keys()].map(st),
     x = mrtva(G.axes[0] || 0),
-    menu = hra && !$('pan').hidden;
+    menu = hra && (!$('pan').hidden || hra.pauza);
   // jemnější kolem středu
   pad.x = menu ? 0 : Math.sign(x) * Math.abs(x) ** 1.6;
   pad.y = menu ? 0 : -mrtva(G.axes[1] || 0);
@@ -236,6 +236,16 @@ function padKrok(dt) {
   pad.b = menu ? 0 : B(6) < 0.05 ? 0 : B(6);
   if (!hra) {
     if (H[9]) hraStart();
+    return;
+  }
+  // pauza má vlastní nabídku; hra pod ní nesmí na gamepad nic dělat
+  if (hra.pauza) {
+    if (H[9] || H[1]) return pauzaDej(false);
+    const T = [...$('pzb').children],
+      i = T.indexOf(document.activeElement);
+    if (H[13] || H[15]) T[(i + 1) % T.length].focus();
+    if (H[12] || H[14]) T[i > 0 ? i - 1 : T.length - 1].focus();
+    if (H[0]) T[Math.max(0, i)].click();
     return;
   }
   if (H[9]) {
