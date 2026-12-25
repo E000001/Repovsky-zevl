@@ -68,6 +68,7 @@ const AKCK = [
   [/^nakoupit/, 'Nakoupit'],
   [/zmrzlinu/, 'Koupit zmrzku'],
   [/^na pivko/, 'Na pivko'],
+  [/^na kofolu/, 'Na kofolu'],
   [/^vejít/, 'Vejít'],
   [/houpačku|koníka|pejska/, 'Houpat se'],
   [/skluzavku/, 'Sjet dolů'],

@@ -35,6 +35,9 @@ const MISTA2 = [
   ['Preymesser: svitky plechu', 'hala s jeřábem a vlečkou', 194.62, -474.4],
   ['Vlaková zastávka', 'přístřešek a nástupiště, vlak tu staví', ...ZASM],
 ];
+// dítěti se nabízí jen to, co si tam smí koupit
+const MISTA2_D = ['rohlík a kofola na návsi', 'na Rko na kofolu a guláš'],
+  mistoPop = i => (jsemDite() && MISTA2_D[i]) || MISTA2[i][1];
 const uvPoly = (P, x, z) => {
   let k = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
@@ -1451,7 +1454,7 @@ function bodBlizko() {
   const B = [
     [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
     [...ZMRB, 1.6, 'koupit zmrzlinu', zmrzlinar, 1],
-    h.mise ? [...HOSP, 3, 'na pivko na Radnici', hospoda, 1] : [...RADV, 1.4, 'vejít do Radnice', rdVstup, 1],
+    h.mise ? [...HOSP, 3, jsemDite() ? 'na kofolu na Radnici' : 'na pivko na Radnici', hospoda, 1] : [...RADV, 1.4, 'vejít do Radnice', rdVstup, 1],
   ];
   if (!h.mise) for (const id in HALY) B.push([HALY[id].dv[0], HALY[id].dv[1], 1.4, HALY[id].vstup, () => haVstup(id), 1]);
   if (!h.mise)
