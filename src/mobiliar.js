@@ -169,6 +169,7 @@ function lampyData() {
 }
 // sloup nesmí stát ve zdi, ve stromu, v popelnici ani těsně u jiného sloupu
 const sloupMisto = (x, z) =>
+  !BEZSLOUPU.some(q => k2(x, z, q[0], q[1]) < q[2]) &&
   !uDomu(x, z, 0.4) &&
   !D.stromy.some(q => k2(x, z, q[0], q[1]) < 0.9) &&
   !stozary.some(q => k2(x, z, q[0], q[1]) < 2) &&

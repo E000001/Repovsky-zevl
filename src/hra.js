@@ -460,6 +460,7 @@ function hraFyz(dt) {
   zabavaKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   if (!hra) return;
   vratKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
+  arealKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   zmrzKrok(dt, h.au ? h.x : h.px, h.au ? h.z : h.pz);
   podejKrok(dt);
   const X = h.au ? h.x : h.px,

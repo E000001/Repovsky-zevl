@@ -95,6 +95,9 @@ const ZIDKA = [
 function pamatky(o) {
   zvonicka(o);
   pannaMarie(o);
+  rohZmrzlina();
+  areal(o);
+  chlum(o);
   uKrizovatek(o);
 }
 // velké věci u křižovatek, které v datech nejsou: příhradový stožár vedení, modrý kontejner a kůlna u posledního dvora

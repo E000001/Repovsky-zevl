@@ -58,10 +58,13 @@ function navesData() {
       !(q[0] > 119 && q[0] < 142 && q[1] > 5 && q[1] < 34 && q[1] - 18 > (q[0] - 121) * 0.62 - 1.5) &&
       Math.hypot(q[0] - 90, q[1] + 56) > 8,
   );
+  D.kere.push(...[[69.3, -29.3, 1.7], [70.6, -28.2, 1.1], [66.3, -29.6, 0.9], [65.2, -28.6, 0.9], [64.2, -30.6, 0.9], [84.6, -17.7, 1.4], [86.9, -15.2, 1.3], [83, -19.6, 1.3]].map(q => [...q, 0x4c5f36])); // prettier-ignore
   D.stromy = D.stromy.filter(q => !k(q[0], q[1]) && !BEZKERU.slice(0, 2).some(P => uvPoly(P, q[0], q[1])));
   D.ploty = D.ploty.filter((q, i) => {
     const x = (q[2] + q[5]) / 2,
       z = (q[4] + q[7]) / 2;
+    // před Radnicí od ulice živý plot není, jen nízké jalovce
+    if (q[0] == 'H' && k2(x, z, 67, -26) < 9.5) return false;
     return !(k2(x, z, 78, -20) < 9.5 || (x > 81 && x < 127 && z > 30 && z < 51) || (x > 119 && x < 142 && z > 7 && z < 34));
   });
   Object.assign(D.fas, {
@@ -668,7 +671,6 @@ function naves() {
       oknaRadnice(q.material);
     };
     w([87.5, -41.4], [94.3, -33.9], 3);
-    w([94.9, -21.4], [91.4, -18.2], 1);
     const [x, z, r] = PERG,
       y = vyska(x, z),
       B = new THREE.Matrix4().makeRotationY(Math.atan2(0.74, -0.67)).setPosition(x, y, z),
@@ -711,10 +713,23 @@ function naves() {
       if (i > 13 && i < 18) continue;
       const t = i / 33,
         X = 99.2 + (103.2 - 99.2) * Math.min(1, t * 1.6) - (t > 0.62 ? (t - 0.62) * 16 : 0),
-        Z = -41 + t * 17.5,
-        M = new THREE.Matrix4().setPosition(X, vyska(X, Z), Z);
+        Z = -41 + t * 17.5;
       if (TERA(X, Z)[0] > -6.6) continue; // tady je terasa se schody
-      dil(o, 'v', '#4a342a', 0, 0.45, 0, 0.17, 0.95 + (i % 3) * 0.08, 0.17, M);
+      // zídka z hnědých tvárnic
+      const s = Math.atan2(-0.53, t > 0.62 ? -0.48 : 0.19);
+      for (let j = 0; j < 2; j++)
+        dil(
+          o,
+          'k',
+          ['#5f463c', '#6b5045', '#573f36'][(i + j) % 3],
+          0,
+          0.2 + j * 0.4,
+          0,
+          0.6,
+          0.39,
+          0.32,
+          new THREE.Matrix4().makeRotationY(s).setPosition(X, vyska(X, Z), Z),
+        );
     }
     for (const [X, Z, b] of [
       [98.4, -30.5, '#2f7a55'],

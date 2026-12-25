@@ -1,6 +1,6 @@
 // ---------- cihelna: lis, řezačka, sušárna, tunelová pec, třídění; hra Směna v cihelně ----------
 // Cesta hlíny jde po hale zprava doleva dozadu (lis, sušárna, pec) a vpředu zpátky doprava přes třídicí pás na palety.
-const CI = { W: 42, D: 24, H: 8.6, y: 0.95, z: 14, x0: 13.6, x1: 31.6, a: 20.5, b: 23.6, k: 1.62 };
+const CI = { W: 60, D: 24, H: 8.6, y: 0.95, z: 14, x0: 13.6, x1: 31.6, a: 20.5, b: 23.6, k: 1.62 };
 HALY.cihelna = {
   jmeno: 'Cihelna',
   dv: [51.55, 564.75, 1.2782],
@@ -20,6 +20,7 @@ HALY.cihelna = {
     [27.2, 9.6, 'řezačka', 'Struny řezačky dělí pás na stejně dlouhé cihly. Zatím jsou měkké jako plastelína.'],
     [18.6, 9.4, 'sušárna', 'V sušárně cihly schnou teplým vzduchem z pece. Mokrá by v žáru praskla.'],
     [10.6, 11.6, 'tunelová pec', 'Vozy s cihlami projíždějí tunelem krok za krokem. Uprostřed je kolem 900 stupňů.'],
+    [46.6, 15.4, 'linka na stropy', 'Keramika, výztuž a beton: z linky jede stropní panel. Pak vytvrdne a jde na dvůr.'],
     [34.4, 15.3, 'hotové palety', 'Hotové palety se balí do fólie a jedou na stavby. Z Řepova hlavně stropy a překlady.'],
   ],
 };
@@ -374,6 +375,7 @@ function ciPostav() {
   tyc('#2b2f32', [21, H - 2.2, 9.8], [21, 4.9, 9.8], 0.03);
   k('#c8231d', 21, 4.8, 9.8, 0.2, 0.3, 0.2);
   ciSteny(S, Z);
+  ciPanely(S, Z, G_);
   haPlast(G_, S, {
     W,
     D,
@@ -547,6 +549,8 @@ function ciPostav() {
   // --- lidé
   d.lidi = [
     haClovek(G_, 5, 30.4, 8.75, Math.PI / 2, { prilba: '#ffffff', vesta: '#d6e21a' }),
+    haClovek(G_, 1, 46.9, 11.2, 0, { prilba: '#f2f2ee', vesta: '#f07a12' }),
+    haClovek(G_, 4, 51.7, 18.4, 0.1, { prilba: '#ee7a1c', vesta: '#f07a12', kalhoty: '#26282b' }),
     haClovek(G_, 0, 33.2, 15.6, 0, {
       cesta: [
         [33.4, 16],

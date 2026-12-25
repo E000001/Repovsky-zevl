@@ -1,6 +1,5 @@
 // ---------- volný čas: krám, hospoda, prolézačky, basket, fotbálek, drift ----------
-const HR = { c: [47.2, -186], a: [0.986, 0.166], l: 20.6, w: 9.6 },
-  KU = {
+const KU = {
     kose: [
       [78.9, -188.6],
       [74.3, -162.6],
@@ -30,6 +29,7 @@ const MISTA2 = [
   ['Montáž kol', 'Schedl, hala vedle parkoviště', 227.73, -521.66],
   ['Sklad', 'Preymesser, regály a rampy', 196.56, -480.13],
   ['Zmrzlina Řepov', 'točená, nanuky, tříšť a dorty, 13 až 18 hodin', ...ZMRB],
+  ['Fotbálek na Chlumu', 'velké hřiště nahoře u lesa', ...chB(20, 0)],
 ];
 const uvPoly = (P, x, z) => {
   let k = false;
@@ -101,6 +101,7 @@ function zabavaInit() {
   zab = new THREE.Group();
   scene.add(zab);
   haDvereVen();
+  arealVoz();
   const o = { p: [], c: [] },
     M = new THREE.Matrix4(),
     na = (x, z, r) => M.makeRotationY(r).setPosition(x, vyska(x, z), z).clone(),
@@ -1034,7 +1035,8 @@ function basket() {
     },
   });
 }
-function fotbal() {
+function fotbal(kde = HRL) {
+  hristePrepni(kde);
   const b = { u: 0, v: 0, y: 0.11, U: 0, V: 0, Y: 0, c: 0 },
     m = koule_[0],
     sk = [0, 0];
@@ -1082,7 +1084,8 @@ function fotbal() {
       kop(U, V, Y);
     },
     mic: 1,
-    znovu: fotbal,
+    znovu: () => fotbal(kde),
+    konec: () => hristePrepni(HRL),
     nedohral() {
       zprava('Zápas nedohrán, bez odměny', 3);
     },
@@ -1338,8 +1341,9 @@ function bodBlizko() {
     )
   )
     return [0, 0, 0, 'zahrát si basket na Leťáku', basket, 1];
+  if (naChlumu(x, z)) return [0, 0, 0, 'zahrát si fotbálek na Chlumu', () => fotbal(HRCH), 1];
   const [u, v] = zHr(x, z);
-  return Math.abs(u) < HR.l + 2 && Math.abs(v) < HR.w + 2.5 ? [0, 0, 0, 'zahrát si fotbálek na Leťáku', fotbal, 1] : null;
+  return Math.abs(u) < HR.l + 2 && Math.abs(v) < HR.w + 2.5 ? [0, 0, 0, 'zahrát si fotbálek na Leťáku', () => fotbal(), 1] : null;
 }
 const dt_ = f => {
   const h = hra;

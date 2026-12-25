@@ -53,6 +53,9 @@ async function start() {
   ctyriData();
   naroziData();
   zmrzlinaData();
+  rohData();
+  arealData();
+  chlumData();
   zelenData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);

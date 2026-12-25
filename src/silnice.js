@@ -60,14 +60,16 @@ function silnice() {
     },
     vNaves = (x, z) => x > 84 && x < 150 && z > -20 && z < 44,
     kol = bod(cesty.s3, PREJ),
-    kriz = (X, Z) => D.ulice.some((l, j) => j > 1 && l.some((v, q) => q % 2 == 0 && Math.hypot(v - X, l[q + 1] - Z) < 4.2));
+    // v ústí boční ulice je krajní čára jen přerušovaná
+    kriz = (X, Z, w, nx, nz) => D.ulice.some((l, j) => j > 1 && l.some((v, q) => q > 1 && q % 2 == 0 && pr((v - l[q - 2]) * nx + (l[q + 1] - l[q - 1]) * nz) > 0.45 * Math.hypot(v - l[q - 2], l[q + 1] - l[q - 1]) && naUsecce(l[q - 2], l[q - 1], v, l[q + 1], X, Z) < w));
   hl.forEach((P, s) => {
     const k = s ? 3.95 : 2.92;
     P.forEach(([x, z, nx, nz], i) => {
       if (naMostu(x, z, 1) || (!s && (Math.hypot(x - 52, z - 50) < 6 || Math.hypot(x - kol.x, z - kol.z) < 6))) return;
-      if (i % 6 < 2) pas(P, i, -0.06, 0.06, BI, 0.004);
+      // u zmrzliny střední čára není
+      if (i % 6 < 2 && !(z > -400 && z < -325) && !kriz(x, z, 3, nx, nz)) pas(P, i, -0.06, 0.06, BI, 0.004);
       if (!vNaves(x, z) && (s || z < -138 || z > 60) && r() > 0.04)
-        for (const e of [-1, 1]) if (!(x + nx * k * e > 144 && z > -280 && z < -246 && x < 146) && !kriz(x + nx * k * e * 1.5, z + nz * k * e * 1.5)) pas(P, i, k * e - 0.06, k * e + 0.06, r() < 0.25 ? BI2 : BI, 0.004);
+        for (const e of [-1, 1]) if (!(x + nx * k * e > 144 && z > -280 && z < -246 && x < 146) && (i % 3 == 0 || !kriz(x + nx * k * e, z + nz * k * e, 3.6, nx, nz))) pas(P, i, k * e - 0.06, k * e + 0.06, r() < 0.25 ? BI2 : BI, 0.004);
     });
   });
   D.ulice.forEach((l, s) => {
@@ -79,14 +81,12 @@ function silnice() {
       if (naMostu(x, z, 1) || pr(x) > D.W / 2 - 4 || pr(z) > D.H / 2 - 4) continue;
       if (s > 1 && hl[0].some(q => pr(q[0] - x) < 5 && pr(q[1] - z) < 5)) continue;
       if (r() < 0.02) {
-        // spára uskočí a pokračuje jinudy
-        const v = (r() - 0.5) * 2.2, a = Math.min(u, v), b = Math.max(u, v);
-        if (spara) ctv([x + nx * a, z + nz * a], [x + nx * b, z + nz * b], [x + nx * b - nz * 0.09, z + nz * b + nx * 0.09], [x + nx * a - nz * 0.09, z + nz * a + nx * 0.09], SP);
-        u = v;
-        if (r() < 0.3) spara = !spara;
+        // spára skončí a jinde začne další
+        u = (r() - 0.5) * 2.2;
+        spara = r() < 0.45;
       }
       if (spara) {
-        const v = Math.max(-w + 0.3, Math.min(w - 0.3, u + (r() - 0.5) * 0.12)), a = 0.025 + r() * 0.03;
+        const v = Math.max(-w + 0.3, Math.min(w - 0.3, u + (r() - 0.5) * 0.12)), a = 0.012 + r() * 0.014;
         ctv([x + nx * (u - a), z + nz * (u - a)], [n[0] + n[2] * (v - a), n[1] + n[3] * (v - a)], [n[0] + n[2] * (v + a), n[1] + n[3] * (v + a)], [x + nx * (u + a), z + nz * (u + a)], SP);
         u = v;
       }
@@ -226,7 +226,7 @@ function sloupy(o, lam) {
 // svislé značky z jednoho atlasu
 function znacky(o) {
   const C = 128,
-    t = platno(C * 4, C * 3, x => {
+    t = platno(C * 4, C * 4, x => {
       const b = (i, f) => {
           x.save();
           x.translate((i % 4) * C + C / 2, ((i / 4) | 0) * C + C / 2);
@@ -264,6 +264,16 @@ function znacky(o) {
       b(4, () => { kr(62, CE); kr(48, BI); te('30', 3, 52); });
       b(5, () => { ob(-46, -62, 92, 124, MO); ob(-9, -22, 18, 70, '#fff'); ob(-30, -40, 60, 18, CE); });
       b(6, () => { kr(62, CE); kr(48, BI); te('7,5 t', 3, 36); });
+      b(7, () => { kr(62, CE); kr(48, BI); te('3,5', 3, 44); });
+      b(12, () => {
+        for (const [q, f] of [[66, BI], [61, CE]]) {
+          x.fillStyle = f;
+          x.beginPath();
+          for (let i = 0; i < 8; i++) x.lineTo(Math.cos((i + 0.5) * 0.7854) * q, Math.sin((i + 0.5) * 0.7854) * q);
+          x.fill();
+        }
+        te('STOP', 3, 40, BI);
+      });
       for (const i of [8, 10]) {
         x.save();
         x.translate((i % 4) * C + 128, 2 * C + 64);
@@ -285,15 +295,15 @@ function znacky(o) {
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   // místo, azimut, kam se dívá líc, a seznam [obrázek, výška středu]
   const da = (x, z, az, L) => {
-      const f = Math.PI - (az * Math.PI) / 180, M = new THREE.Matrix4().makeRotationY(f).setPosition(x, vyska(x, z), z), s = L[0][0] > 7, v = Math.max(...L.map(q => q[1])) + 0.3;
+      const f = Math.PI - (az * Math.PI) / 180, M = new THREE.Matrix4().makeRotationY(f).setPosition(x, vyska(x, z), z), s = L[0][0] > 7 && L[0][0] < 12, v = Math.max(...L.map(q => q[1])) + 0.3;
       sloupky.push([x, z]);
       for (const e of s ? [-0.5, 0.5] : [0]) dil(o, OSM, '#9ea3a5', e, v / 2, -0.035, 0.032, v, 0.032, M);
       for (const [i, h] of L) {
-        const W = s ? 0.62 : 0.33, H = s ? 0.31 : 0.33, a = (i % 4) / 4 + 0.003, b = 1 - ((i / 4) | 0) / 3 - 0.004, dU = (s ? 0.5 : 0.25) - 0.006;
+        const W = s ? 0.62 : 0.33, H = s ? 0.31 : 0.33, a = (i % 4) / 4 + 0.003, b = 1 - ((i / 4) | 0) / 4 - 0.003, dU = (s ? 0.5 : 0.25) - 0.006;
         for (const [q, w] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
           const v = new THREE.Vector3(q * W, h + w * H, 0.02).applyMatrix4(M);
           p.push(v.x, v.y, v.z);
-          u.push(q < 0 ? a : a + dU, w > 0 ? b : b - 0.325);
+          u.push(q < 0 ? a : a + dU, w > 0 ? b : b - 0.244);
           n.push(Math.sin(f) * 0.9, 0.42, Math.cos(f) * 0.9);
         }
       }
@@ -316,6 +326,12 @@ function znacky(o) {
   kr(350, 1, [[10, 2.1]], 10);
   kr(-240, 1, [[4, 2.4]], 0);
   kr(130, -1, [[1, 2.4]], 205);
+  // křižovatka u zmrzliny
+  da(132.9, -374.5, 180, [[1, 2.2]]);
+  da(131.6, -353.6, 75, [[12, 2.1]]);
+  da(130.2, -347.6, 305, [[7, 2.05]]);
+  da(122.6, -343.2, 10, [[1, 2.4]]);
+  da(116.9, -348.2, 285, [[12, 2.2]]);
   const m = new THREE.Mesh(geo(p, { uv: u, no: n }), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: 2 }));
   m.material.onBeforeCompile = q =>
     (q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.3,.32,.33);'));

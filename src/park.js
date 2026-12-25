@@ -792,10 +792,11 @@ function prucNakresli(g, W, H, l, v) {
     }
   okno_(c - 0.95, 0, 1.9, 2.5, 1);
   for (const s of [-1, 1]) for (const a of [2.3, 3.6]) okno_(c + s * a - 0.5, 0.8, 1, 1.75);
-  for (const a of [-2.9, -1.65]) okno_(c + a - 0.42, 4.35, 0.85, 0.85);
-  for (const a of [1.65, 2.9]) okno_(c + a - 0.42, 4.35, 0.85, 0.85);
-  R('#e4ddcf', c - 0.7, 4.75, 1.4, 0.75);
-  for (let i = 0; i < 9; i++) R('#8d8a86', c - 0.64, 4.81 + i * 0.072, 1.28, 0.045);
+  for (const a of [-3.6, -2.4, 2.4, 3.6]) okno_(c + a - 0.45, 3.75, 0.9, 1.35);
+  okno_(c - 0.75, 3.75, 1.5, 1.45);
+  R('#a99f8e', c - 1.05, 5.42, 2.1, 0.1);
+  R('#e4ddcf', c - 0.75, 5.7, 1.5, 0.6);
+  for (let i = 0; i < 7; i++) R('#8d8a86', c - 0.68, 5.76 + i * 0.072, 1.36, 0.045);
   g.restore();
 }
 // ---- pohyb hraček a dvě děti na kládě

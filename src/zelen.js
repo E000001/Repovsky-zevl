@@ -1,5 +1,5 @@
 // ---------- zeleň ----------
-let matList, gList, gKer;
+let matList, gList, gKer, gZivy;
 // směry hlavních větví koruny
 const HRUDY = [
   [0.1, 0.99, 0.05],
@@ -74,7 +74,7 @@ if(distance(ip,blz.xy)>=blz.z)transformed*=0.;
       'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;',
     );
   };
-  const mk = (n, vel) => {
+  const mk = (n, vel, kul) => {
     const p = [],
       u = [],
       no = [],
@@ -88,7 +88,9 @@ if(distance(ip,blz.xy)>=blz.z)transformed*=0.;
         d = new THREE.Vector3(Math.cos(f) * r, y, Math.sin(f) * r),
         // koruna z několika hrud: mezi nimi je vidět dovnitř a obrys není koule
         hr = Math.max(...HRUDY.map(h => d.x * h[0] + d.y * h[1] + d.z * h[2])),
-        R = 0.3 + 0.52 * THREE.MathUtils.smoothstep(hr, 0.55, 0.97) + rnd() * 0.12 - (d.y < -0.4 ? 0.1 : 0),
+        R = kul
+          ? 0.56 + rnd() * 0.22
+          : 0.3 + 0.52 * THREE.MathUtils.smoothstep(hr, 0.55, 0.97) + rnd() * 0.12 - (d.y < -0.4 ? 0.1 : 0),
         s = vel * (0.8 + rnd() * 0.4) * (d.y < -0.15 ? 0.78 : 1),
         od = rnd();
       q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d).multiply(
@@ -120,7 +122,9 @@ if(distance(ip,blz.xy)>=blz.z)transformed*=0.;
     return g;
   };
   gList = mk(mobil ? 34 : 64, mobil ? 0.5 : 0.4);
-  gKer = mk(mobil ? 6 : 9, 0.72);
+  // víc menších chomáčů, z několika velkých byly „spadlé větve“
+  gKer = mk(mobil ? 14 : 30, mobil ? 0.46 : 0.34, 1);
+  gZivy = mk(mobil ? 6 : 9, 0.72);
 }
 const zel = (b, c, svet) => {
   c.setHex(b);
@@ -173,6 +177,20 @@ function stromy() {
       ]);
       return;
     }
+    if (q5 == 4) {
+      // hustá přerostlá túje nebo tis: široký tmavý chomáč až k zemi
+      do_('k', x, z, [
+        x,
+        vyska(x, z) + h * 0.4,
+        z,
+        r * 1.2,
+        h * 0.66,
+        r * 1.2,
+        i * 2.4,
+        new THREE.Color().setHSL((b & 255) / 255, 0.2, 0.15 + (i % 4) * 0.012),
+      ]);
+      return;
+    }
     if (q5) {
       je.push([
         x,
@@ -211,7 +229,7 @@ function stromy() {
   D.kere.forEach(([x, z, h, b], i) => {
     if (mobil && i % 3) return;
     const y = vyska(x, z),
-      w = 1.25 + (i % 5) * 0.12 + (mobil ? 0.5 : 0);
+      w = Math.min(1.6, 0.42 + h * 0.45) + (i % 5) * 0.07 + (mobil ? 0.3 : 0);
     do_('b', x, z, [x, y + h * 0.45, z, w, h * 0.62, w, i * 1.7, zel(b, new THREE.Color(), 1.05 + (i % 4) * 0.05)]);
   });
   jehlicnany(je);

@@ -554,7 +554,7 @@ function ploty() {
   w.castShadow = w.receiveShadow = true;
   scene.add(w);
   if (kr.length) {
-    const h = instan(gKer, matList, kr, false);
+    const h = instan(gZivy, matList, kr, false);
     h.frustumCulled = false;
     scene.add(h);
   }

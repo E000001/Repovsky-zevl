@@ -589,6 +589,7 @@ function stavby() {
     dil(o, 'k', '#a83a34', 0, 1.15, 0, 8.7, 0.12, 4.9, M);
   }
 
+  radniceVenku({ o, poly, obdel, okno, svod, komin });
   radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin });
   const cih = platno(256, 256, (c, w) => {
     c.fillStyle = '#a89a88';
