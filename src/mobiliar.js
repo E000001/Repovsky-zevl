@@ -366,16 +366,17 @@ function mobiliar() {
   sloupy(o0, lam);
   znacky(o0);
   for (const d of [0, 1]) {
-    const o = d ? oD : o0;
-    if (!o.p.length) continue;
-    const m = new THREE.Mesh(
-      geo(o.p, { col: o.c, no: o.no }),
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
-    );
-    m.castShadow = m.receiveShadow = true;
-    scene.add(m);
-    if (d) jenDnes.push(m);
-    const mL = new THREE.Mesh(geo(oL[d].p, { col: oL[d].c, no: oL[d].no }), m.material);
+    const o = d ? oD : o0,
+      mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+    // lampy na síti drobností nezávisí: ta může být prázdná, sloupy v ní nejsou
+    if (o.p.length) {
+      const m = new THREE.Mesh(geo(o.p, { col: o.c, no: o.no }), mat);
+      m.castShadow = m.receiveShadow = true;
+      scene.add(m);
+      if (d) jenDnes.push(m);
+    }
+    if (!oL[d].p.length) continue;
+    const mL = new THREE.Mesh(geo(oL[d].p, { col: oL[d].c, no: oL[d].no }), mat);
     mL.castShadow = mL.receiveShadow = true;
     mL.userData.celek = 1; // kvalita.js ji nesmí rozdělit na kusy
     scene.add(mL);
