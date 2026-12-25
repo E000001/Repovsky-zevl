@@ -4,7 +4,7 @@
 const ZV_UR = [0, 0.32, 0.62, 1],
   ZV_MAX = 22, // nejvíc krátkých zvuků naráz
   ZV_AUT = 4, // nejvíc slyšitelných cizích aut
-  ZV_ZVON = [94.5, -3.4],
+  ZV_ZVON = [86.4, -6.6],
   ZV_PREV = [455, 265, 177, 133, 104]; // otáčky motoru na 1 m/s pro pět převodů
 let zvUr = null,
   zvJinde = false,
@@ -1194,7 +1194,8 @@ function zvMotor(z, h, t, dt) {
     } else motNacti();
   }
   const v = Math.abs(h.v || 0),
-    g = Math.min(1, +plyn() || 0),
+    mrtvy = vrak(h.au),
+    g = mrtvy ? 0 : Math.min(1, +plyn() || 0),
     k = m.kam ? 0.38 : 1,
     vo = m.kam ? 560 : 780,
     bok = Math.abs(h.bok || 0),
@@ -1221,7 +1222,7 @@ function zvMotor(z, h, t, dt) {
   if (m.sm) {
     motNastav(z, m.sm, motOt(m.sm.M, m.ot) * (1 + Math.sin(t * 7.3) * 0.003), tah);
     zvCil(m.lp.frequency, 2600 + n * 3000 + tah * 3500, 0.06);
-    zvCil(m.vyst.gain, t < m.od ? 0 : (0.08 + tah * 0.03 + n * 0.12) * m.sm.M.hl, 0.07);
+    zvCil(m.vyst.gain, mrtvy || t < m.od ? 0 : (0.08 + tah * 0.03 + n * 0.12) * m.sm.M.hl, 0.07);
     zvPrskani(m, g, n, t);
   } else {
     zvCil(m.a.playbackRate, r, 0.03);
@@ -1229,7 +1230,7 @@ function zvMotor(z, h, t, dt) {
     zvCil(m.volne.gain, 1 - tah * 0.7, 0.05);
     zvCil(m.tah.gain, tah * (m.kam ? 0.6 : 0.9), 0.05);
     zvCil(m.lp.frequency, 650 + n * 1500 + tah * 1500, 0.06);
-    zvCil(m.vyst.gain, t < m.od ? 0 : (0.1 + tah * 0.11 + n * 0.07) * (m.kam ? 1.15 : 1), 0.07);
+    zvCil(m.vyst.gain, mrtvy || t < m.od ? 0 : (0.1 + tah * 0.11 + n * 0.07) * (m.kam ? 1.15 : 1), 0.07);
   }
   // kola: na asfaltu svistí, v trávě duní a šustí
   const w = Math.min(1, v / 30);

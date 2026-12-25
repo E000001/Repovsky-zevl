@@ -279,7 +279,7 @@ function domy(tex) {
         l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
       return c.lerp(new THREE.Color(l * 1.04, l, l * 0.93), 0.08);
     },
-    KRY = { c: '#8a412c', h: '#5f473b', t: '#3e4144', s: '#77777a' };
+    KRY = { c: '#8a412c', h: '#5f473b', t: '#3e4144', s: '#77777a', z: '#3f9c86' };
   D.domy.forEach(([gab, zem, ok, hr, c, patra, ex], n) => {
     if (n == 31 || STAV[n]) {
       bx.beginPath();

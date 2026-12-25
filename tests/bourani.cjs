@@ -26,4 +26,24 @@ require('./pomoc.cjs')(async (p, sn) => {
   console.log('další rány víc ' + (vic[1] > vic[0]) + ' nejvíc 0,5 m ' + (max(vic[2]) <= 0.51 && max(vic[2]) > 0.3), JSON.stringify(vic));
   await cam(0, 0.6); await uloz('bour3'); await cam(0, 1.6); await uloz('bour4');
   console.log('R opraví ' + (await e(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyR' })); for (let i = 0; i < 5; i++) sim.hraKrok(1 / 60); return !D_(sim.hra.au).length && !sim.hra.au.rozbite; })));
+  // po mnoha ranách motor zhasne: plyn ani zpátečka nehnou, z auta se dá vystoupit a R ho zase rozjede
+  const vr = await e(() => {
+    const h = sim.hra, S = n => { for (let i = 0; i < n; i++) sim.hraKrok(1 / 60); }, q = h.au;
+    let ran = 0;
+    while (!((q.skoda || 0) >= 110) && ran < 30) { ran++; pred(sim.stoji[0]); na(206, -546, Math.PI / 2, 17); S(45); }
+    sim.stoji[0].position.set(230, sim.vyska(230, -600), -600);
+    na(206, -546, Math.PI / 2, 12); sim.kl.KeyS = 1; S(90); const brzda = Math.abs(h.v) < 0.5; sim.kl.KeyS = 0; S(400);
+    const o = [h.x, h.z]; sim.kl.KeyW = 1; S(200); sim.kl.KeyW = 0; const vpred = Math.hypot(h.x - o[0], h.z - o[1]);
+    const text = document.body.innerText.includes('na odpis'); sim.kl.KeyS = 1; S(200); sim.kl.KeyS = 0;
+    return { ran, brzda, vpred, vzad: Math.hypot(h.x - o[0], h.z - o[1]), text };
+  });
+  console.log('vrak nejede ' + (vr.vpred < 0.3 && vr.vzad < 0.3) + ' (po ' + vr.ran + ' ranách)', JSON.stringify(vr));
+  const ven = await e(() => { const K = c => { for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: c })); for (let i = 0; i < 20; i++) sim.hraKrok(1 / 60); }; K('KeyF'); return !sim.hra.au; });
+  console.log('vrak má hlášku ' + vr.text + ', brzdí ' + vr.brzda + ', vystoupit ' + ven);
+  console.log('R vrak spraví ' + (await e(() => {
+    const h = sim.hra, S = n => { for (let i = 0; i < n; i++) sim.hraKrok(1 / 60); };
+    if (!h.au) kAutu(); S(5);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyR' })); S(5);
+    const o = [h.x, h.z]; sim.kl.KeyW = 1; S(120); sim.kl.KeyW = 0; return !h.au.skoda && Math.hypot(h.x - o[0], h.z - o[1]) > 3;
+  })));
 });

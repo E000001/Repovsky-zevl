@@ -298,6 +298,7 @@ function jizdaKrok(dt) {
     o = Math.min(2, L * 0.3),
     skl = meze((vyska(h.x + c * o, h.z + n * o) - vyska(h.x - c * o, h.z - n * o)) / (2 * o), -0.25, 0.25);
   h.pov = T;
+  vrakPedaly(h, u, dt);
   if (h.sk) {
     // ve vzduchu se nedá řídit ani brzdit
     h.r0 = h.r;

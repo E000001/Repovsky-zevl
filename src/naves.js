@@ -623,43 +623,7 @@ function naves() {
       dil(o, 'k', '#8fa5b2', -0.1, 3.4, 0.15, 0.78, 0.58, 0.03, M);
     }
   }
-  // --- zvonička v parku
-  {
-    const x = 94.5,
-      z = -3.4,
-      B = new THREE.Matrix4().makeRotationY(-0.62).setPosition(x, vyska(x, z), z),
-      d = (...a) => dil(o, ...a, B),
-      j = (R, h, y, b, n = 4) => {
-        const q = new THREE.Mesh(
-          new THREE.ConeGeometry(R, h, n),
-          new THREE.MeshStandardMaterial({
-            color: barva(b),
-            roughness: 0.8,
-            flatShading: true,
-          }),
-        );
-        q.applyMatrix4(
-          new THREE.Matrix4()
-            .makeRotationY(Math.PI / 4)
-            .setPosition(0, y, 0)
-            .premultiply(B),
-        );
-        q.castShadow = true;
-        G_.add(q);
-      };
-    d('k', '#dfe2dc', 0, 0.35, 0, 2.3, 0.7, 2.3);
-    d('k', '#eceee8', 0, 2.1, 0, 2, 3.2, 2);
-    d('k', '#6d7f74', 0, 3.8, 0, 2.4, 0.18, 2.4);
-    d('k', '#33413c', 0, 1.9, 1.02, 0.7, 1.3, 0.05);
-    d('k', '#e6e2d6', 0, 2.9, 1.03, 1.1, 0.14, 0.08);
-    j(1.6, 0.5, 4.1, '#46554e');
-    for (const a of [-0.38, 0.38]) for (const b of [-0.38, 0.38]) d('k', '#2f3a35', a, 4.7, b, 0.1, 1, 0.1);
-    d('v', '#a98d3d', 0, 4.7, 0, 0.2, 0.35, 0.2);
-    j(0.8, 1.5, 5.9, '#33403b');
-    d('k', '#2f5f7a', 1.9, 0.45, 0.4, 1.6, 0.08, 0.4);
-    d('k', '#2f5f7a', 1.9, 0.75, 0.2, 1.6, 0.3, 0.06);
-    navesK.push([x, z, 1.3]);
-  }
+  pamatky(o);
   // --- Restaurace Radnice: bílý rizalit, pergola, palisáda, slunečníky
   {
     const w = (a, b, n) => {

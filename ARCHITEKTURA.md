@@ -33,7 +33,9 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Řeč obyvatel: `src/rec.js`. `rekni(veta, postava, x, z)` pustí nahrávku podle věku a pohlaví (`recRole`), bez ní český hlas prohlížeče, jinak brblání. Nová věta bez nahrávky se tedy brblá; „Dobrý den“ jen tomu, komu se vyká. Kontrola: `npm run hlasy` (`tools/hlasy/kontrola.mjs`) najde ve zdrojáku všechny hlášky a nepustí commit, když některé chybí nahrávka nebo řádek ve `vety.txt`; hook `.githooks/pre-commit` zapne `npm ci`. Seznam hlášek musí být pojmenovaná konstanta, ne poskládaný za běhu. Přímá řeč „…“, která se jen píše, patří do `jen_text.txt`. Zvuk ověří `node tests/run.mjs hlasky`.
 - `node tests/run.mjs zvuk zvuk_mista` zvuk vykreslí a změří; s `WAV=1` uloží scény do `tests/out/zvuk_*.wav` k poslechu.
 ## Bouračky a řízení
-- `src/bourani.js`: náraz přidá autu prohlubeň (`material.de`, nejvýš 6), zbytek dělá shader ve `vozidla.js`; síť se nemění. R auto opraví, auto v provozu se opraví při přesunu mimo záběr. Po síti jde `presence.d` v centimetrech.
+- `src/bourani.js`: náraz přidá autu prohlubeň (`material.de`, nejvýš 6), zbytek dělá shader ve `vozidla.js`; síť se nemění. R auto opraví, auto v provozu se opraví při přesunu mimo záběr. Po síti jde `presence.d` v centimetrech. Škoda na tvém autě (`q.skoda`): po 110 bodech, asi sedmi ranách v 60 km/h, motor zhasne a auto jen dojede; R nebo Zpět ho spraví.
+- `src/pamatky.js`: zvonička, socha Panny Marie se zídkou, stožár vedení, kontejner a kůlna; vše do sítě z `naves()`.
+- `src/narozi.js`: ploty na rozích u křižovatek, které v datech končí 8 m před rohem, a vzhled nárožních domů. `naroziData()` běží po `ctyriData()`.
 - Volant: `s.zl` ve `fyzika.js` se dotáčí 0,3 s a s rychlostí má menší doraz; s ruční brzdou a ve smyku je plný a hned, na tom stojí drift.
 
 ## Lampy a sloupy

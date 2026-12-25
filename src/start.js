@@ -51,6 +51,7 @@ async function start() {
   radovkyData();
   detailyData();
   ctyriData();
+  naroziData();
   zelenData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
