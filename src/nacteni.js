@@ -182,6 +182,7 @@ async function dotahni(tex) {
     } catch (e) {
       console.warn(e);
     }
+  if (!usetri()) await grafNacti();
   if (!usetri()) recNacti();
 }
 async function obrTex(x, k) {
