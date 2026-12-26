@@ -1518,12 +1518,19 @@ function kamDal(i) {
     zr = h.mise ? 'Úkol zrušen. ' : '';
   konecAkt();
   if (dum?.hala) haVen();
+  else if (dum) rdVen();
   h.mise = null;
   h.kam = [x, z];
   h.cil = [x, z];
   h.nav = delky(uzel(x, z));
   panel(false);
-  zprava(zr + 'Mapka tě vede: ' + MISTA2[i][0] + (i == 5 ? '. Vjeď tam autem.' : '. Vystup z auta a vejdi do kruhu.'), 4);
+  zprava(
+    zr +
+      'Mapka tě vede: ' +
+      MISTA2[i][0] +
+      (i == 5 ? '. Vjeď tam autem.' : h.au ? '. Vystup z auta a vejdi do kruhu.' : '. Vejdi do kruhu.'),
+    4,
+  );
 }
 function kapsa() {
   const h = hra;
