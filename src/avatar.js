@@ -979,7 +979,7 @@ function avStranka() {
       ).join(''),
     skup = k =>
       k == 'n'
-        ? `<label class="avl" data-s="n">Jméno<input id="avn" type="text" maxlength="32" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Jak ti říkají"></label>`
+        ? `<label class="avl" data-s="n"><span id="avnn">Jméno</span><input id="avn" type="text" maxlength="32" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Jak ti říkají"><small id="avnp" role="alert"></small></label>`
         : k == 'm'
           ? `<label class="avr" data-s="m"><span>Výška <span id="avm"></span></span><input type="range" name="av_m" min="${AV_VYSKA[0]}" max="${AV_VYSKA[1]}" step="0.01"></label>`
           : k[0] == 'f'
@@ -1203,7 +1203,8 @@ function avPopis() {
   c.setAttribute('aria-pressed', !!avE.cela);
   c.disabled = avCast()[2] == 'telo';
 }
-function avatarOtevri() {
+// povinna: vstup do společné hry, bez přezdívky ji nejde uložit a zrušení znamená hrát dál sám
+function avatarOtevri(povinna) {
   if (avE || !postB) return;
   const e = $('avatar');
   if (!e.firstChild) avStranka();
@@ -1254,6 +1255,7 @@ function avatarOtevri() {
     ob: 0,
     fok: document.activeElement,
     pau: !!hra?.pauza,
+    pov: povinna === true,
     pr: ren.getPixelRatio(),
   };
   // jedna postava je levná i ostře
@@ -1266,6 +1268,13 @@ function avatarOtevri() {
   }
   $('ov').classList.remove('on');
   $('avn').value = avE.a.n;
+  const spol = sitSpolecna();
+  $('avt').textContent = avE.pov ? 'Kdo jde do společné hry?' : 'Moje postava';
+  $('avnn').textContent = spol ? 'Přezdívka' : 'Jméno';
+  $('avnp').textContent = spol ? 'Uvidí ji ostatní hráči' + (wsZde() ? ' a je i v přehledu hraní.' : '.') : '';
+  $('avn').removeAttribute('aria-invalid');
+  e.querySelector('[data-av=uloz]').textContent = avE.pov ? 'Vstoupit do hry' : 'Uložit';
+  e.querySelector('[data-av=zrus]').textContent = avE.pov ? 'Hrát sám za sebe' : 'Zrušit';
   e.hidden = false;
   document.body.classList.add('avedit');
   $('avf').scrollTop = 0;
@@ -1276,6 +1285,13 @@ function avatarOtevri() {
 function avatarZavri(ulozit) {
   const E = avE;
   if (!E) return;
+  // ve společné hře musí být každý poznat
+  if (ulozit && (E.pov || sit.stav != 'ne') && !avatarJmeno($('avn').value)) {
+    if (E.karta || E.cast) avKarta(0, 0);
+    $('avnp').textContent = 'Do společné hry potřebuješ přezdívku.';
+    $('avn').setAttribute('aria-invalid', 'true');
+    return $('avn').focus();
+  }
   avE = null;
   $('avatar').hidden = true;
   avKlav();

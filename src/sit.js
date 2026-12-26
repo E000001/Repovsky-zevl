@@ -393,8 +393,22 @@ async function sitMistnost() {
     return null;
   }
 }
+// společná hra jen s přezdívkou a vlastní postavou; bez nich se nepřipojí a hra zůstane pro jednoho
+const sitSpolecna = () => !!(window.mistnostNahrada || (wsZde() ? wsKod() : window.claude?.use)),
+  sitBezJmena = () => sitSpolecna() && !avatarMuj().n;
+// kdo jednou uloží postavu s přezdívkou, připojí se hned
+function sitPockej() {
+  hraciStav();
+  if (!avatarZmena.includes(sitDoplneno)) avatarZmena.push(sitDoplneno);
+  // kdo přišel s kódem party, vyplní to hned
+  if (wsZde() && wsKod()) avatarOtevri(true);
+}
+function sitDoplneno() {
+  if (!sitBezJmena()) sitStart();
+}
 async function sitStart() {
   if (sitZac) return;
+  if (sitBezJmena()) return sitPockej();
   sitZac = 1;
   hraciInit();
   sitStavDej('pripojuji');

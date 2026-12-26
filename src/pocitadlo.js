@@ -1,5 +1,5 @@
 // ---------- počítadlo hraní na vlastním serveru (server/pocitadlo.js) ----------
-// Server dostane začátek, odehrané minuty, čím se trávil čas a názvy koupených věcí, aktivit a úkolů. Žádné jméno, číslo hráče ani poloha.
+// Server dostane začátek, odehrané minuty, čím se trávil čas a názvy koupených věcí, aktivit a úkolů. Poloha ne; server si prohlížeč vede pod pořadovým číslem a ze společné hry i s přezdívkou.
 // Pauza, schovaná stránka a zamčený časovač se nepočítají. Na claude.ai a jinde bez serveru neběží, na vlastním počítači jen s ?pocitej.
 let pocN = 0, // odehrané minuty od načtení
   pocS = 0, // sekundy rozehrané minuty
@@ -25,7 +25,13 @@ async function pocPosli(n) {
       method: 'POST',
       keepalive: true,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ n, tel: pocTelefon(), spol: sit.stav == 'je', ...(c && { c, u }) }),
+      body: JSON.stringify({
+        n,
+        tel: pocTelefon(),
+        spol: sit.stav == 'je',
+        ...(sit.stav == 'je' && { j: avatarMuj().n }),
+        ...(c && { c, u }),
+      }),
     });
     if (r.status == 404 || r.status == 405) pocStav = -1;
     if (r.ok) return true;
@@ -46,7 +52,7 @@ async function pocMinuta(n) {
     if (ok) pocStav = 1;
     if (ok && !sklad.cti('pocitadlo')) {
       sklad.pis('pocitadlo', { ne: 0 });
-      zprava('Počítáme hraní, nákupy a úkoly. Bez jmen. Vypneš to v pauze.', 7);
+      zprava('Počítáme hraní, nákupy a úkoly pod číslem, ve společné hře i s přezdívkou. Vypneš to v pauze.', 7);
     }
   }
   await pocCeka;

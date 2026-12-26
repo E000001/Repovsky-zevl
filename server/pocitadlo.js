@@ -1,22 +1,39 @@
-// Počítadlo hraní: součty po dnech, nic o jednotlivých hráčích. Přehled je na /prehled za heslem v tajné hodnotě PREHLED.
+// Počítadlo hraní: součty po dnech a za každého hráče pod pořadovým číslem (Player 1, 2…), ze společné hry i s přezdívkou. Adresu neukládá. Přehled je na /prehled za heslem v tajné hodnotě PREHLED.
 import { DurableObject } from 'cloudflare:workers';
 
 const PLATI = 400 * 86400, // sekund; víc prohlížeče nedovolí, každé hraní platnost prodlouží
   DEN = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }),
   CAS = ['volPes', 'volAuto', 'volLet', 'ukol', 'akt', 'nab'], // sekundy podle toho, co hráč dělal
   SLOUPCE = ['hraci', 'novi', 'mesic', 'start', 'startTel', 'min', 'minTel', 'minSpol', 'd5', 'd15', 'd30', ...CAS],
+  HRACSL = ['dnu', 'start', 'startTel', 'min', 'minTel', 'minSpol', ...CAS], // součty jednoho hráče
+  HRACU = 3000, // víc hráčů se zvlášť nevede, do denních součtů se počítají dál
   DRUHY = { k: 'koupeno', a: 'aktivita', u: 'úkol spuštěn', h: 'úkol dokončen' },
   NAZEV = /^\p{L}[\p{L}\p{N} ,.:?!()–-]{1,39}$/u,
+  // přezdívku píše hráč: jen písmena, číslice a pár znamének, aby nerozbila tabulku ani nebyla vzorcem v Excelu
+  prezdivka = j =>
+    (typeof j == 'string' ? j : '')
+      .slice(0, 64)
+      .normalize('NFC')
+      .replace(/[^\p{L}\p{N} ._!?-]+/gu, '')
+      .replace(/^[^\p{L}\p{N}]+/u, '')
+      .slice(0, 16)
+      .trim(),
   dnes = () => DEN.format(new Date());
 
-// v cookie je jen den posledního hraní; HttpOnly a od serveru, aby jí Safari nezkrátilo platnost na týden
-function cookie(u, den, plati) {
-  return `zevl=${den}; Max-Age=${plati}; Path=/hraje; HttpOnly; SameSite=Strict${u.protocol == 'https:' ? '; Secure' : ''}`;
+// v cookie je den posledního hraní a náhodná značka, pod kterou má hráč na serveru číslo; HttpOnly a od serveru, aby jí Safari nezkrátilo platnost na týden
+function cookie(u, hodnota, plati) {
+  return `zevl=${hodnota}; Max-Age=${plati}; Path=/hraje; HttpOnly; SameSite=Strict${u.protocol == 'https:' ? '; Secure' : ''}`;
 }
 export async function hraje(q, env, u) {
   const o = q.headers.get('Origin');
   if (o !== u.origin) return new Response('Odjinud ne', { status: 403 });
-  if (q.method == 'DELETE') return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(u, 'x', 0) } });
+  const sklad = () => env.POCITADLO.get(env.POCITADLO.idFromName('vse')),
+    [, kdy, znam] = /(?:^|;\s*)zevl=(\d{4}-\d\d-\d\d)(?:\.([\da-f]{24}))?(?:;|$)/.exec(q.headers.get('Cookie') || '') || [];
+  if (q.method == 'DELETE') {
+    // kdo počítání vypne, zmizí i ze seznamu hráčů
+    if (znam) await sklad().zapomen(znam);
+    return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(u, 'x', 0) } });
+  }
   if (q.method != 'POST') return new Response('Jen pro hru', { status: 405 });
   if (+(q.headers.get('Content-Length') || 1e9) > 4000) return new Response('Moc dlouhé', { status: 413 });
   let d;
@@ -29,7 +46,6 @@ export async function hraje(q, env, u) {
   if (!(n === null || cele(n, 1440)) || !Array.isArray(sek) || sek.length != CAS.length || !sek.every(v => cele(v, 900)))
     return new Response('Nerozumím', { status: 400 });
   const den = dnes(),
-    kdy = /(?:^|;\s*)zevl=(\d{4}-\d\d-\d\d)(?:;|$)/.exec(q.headers.get('Cookie') || '')?.[1],
     z = {
       start: +(n === 0),
       startTel: +(n === 0 && d.tel === true),
@@ -46,9 +62,14 @@ export async function hraje(q, env, u) {
   CAS.forEach((s, i) => (z[s] = sek[i]));
   const U = (Array.isArray(d.u) ? d.u.slice(0, 40) : []).filter(q => Array.isArray(q) && DRUHY[q[0]] && NAZEV.test(q[1]));
   for (const m of [5, 15, 30]) z['d' + m] = +(n == m);
-  if (!(await env.POCITADLO.get(env.POCITADLO.idFromName('vse')).pricti(den, z, U)))
+  // značku dostane nový hráč na začátku a hráč s cookie z dřívější verze hned
+  const id = znam || (kdy || n === 0 ? [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') : ''); // prettier-ignore
+  if (!(await sklad().pricti(den, z, U, id, d.spol === true ? prezdivka(d.j) : '')))
     return new Response('Moc najednou', { status: 429 });
-  return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(u, den, PLATI), 'Cache-Control': 'no-store' } });
+  return new Response(null, {
+    status: 204,
+    headers: { 'Set-Cookie': cookie(u, id ? den + '.' + id : den, PLATI), 'Cache-Control': 'no-store' },
+  });
 }
 
 export class Pocitadlo extends DurableObject {
@@ -64,10 +85,16 @@ export class Pocitadlo extends DurableObject {
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS veci (den TEXT, druh TEXT, nazev TEXT, n INTEGER NOT NULL, PRIMARY KEY (den, druh, nazev))',
     );
+    this.sql.exec(
+      `CREATE TABLE IF NOT EXISTS hraci (cislo INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, prvni TEXT NOT NULL, posledni TEXT NOT NULL, jmeno TEXT NOT NULL DEFAULT '', ${HRACSL.map(s => s + ' INTEGER NOT NULL DEFAULT 0').join(', ')})`,
+    );
+    this.sql.exec(
+      'CREATE TABLE IF NOT EXISTS hracveci (cislo INTEGER, druh TEXT, nazev TEXT, n INTEGER NOT NULL, PRIMARY KEY (cislo, druh, nazev))',
+    );
     this.okno = [0, 0];
   }
   // pojistka proti zahlcení: nejvýš 300 zápisů za minutu dohromady
-  pricti(den, z, U) {
+  pricti(den, z, U, id, j) {
     const t = Math.floor(Date.now() / 60000);
     if (this.okno[0] != t) this.okno = [t, 0];
     if (++this.okno[1] > 300) return false;
@@ -77,25 +104,55 @@ export class Pocitadlo extends DurableObject {
         `INSERT INTO dny (den, ${S.join(', ')}) VALUES (?, ${S.map(s => z[s]).join(', ')}) ON CONFLICT(den) DO UPDATE SET ${S.map(s => `${s} = ${s} + ${z[s]}`).join(', ')}`,
         den,
       );
+    const kdo = id ? this.hrac(id, den, z, j) : 0;
     for (const [druh, nazev] of U) {
       // cizí skript by mohl posílat vymyšlené názvy, víc než 100 různých v jednom druhu se nevede
       const q = this.sql
         .exec('SELECT COUNT(DISTINCT nazev) AS n, MAX(nazev = ?) AS je FROM veci WHERE druh = ?', nazev, druh)
         .one();
-      if (q.je || q.n < 100)
+      if (!q.je && q.n >= 100) continue;
+      this.sql.exec(
+        'INSERT INTO veci VALUES (?, ?, ?, 1) ON CONFLICT(den, druh, nazev) DO UPDATE SET n = n + 1',
+        den,
+        druh,
+        nazev,
+      );
+      if (kdo)
         this.sql.exec(
-          'INSERT INTO veci VALUES (?, ?, ?, 1) ON CONFLICT(den, druh, nazev) DO UPDATE SET n = n + 1',
-          den,
+          'INSERT INTO hracveci VALUES (?, ?, ?, 1) ON CONFLICT(cislo, druh, nazev) DO UPDATE SET n = n + 1',
+          kdo,
           druh,
           nazev,
         );
     }
     return true;
   }
+  // pořadové číslo hráče; nový dostane další v řadě, smazaná čísla se znovu nepoužijí
+  hrac(id, den, z, j) {
+    let [h] = this.sql.exec('SELECT cislo, posledni FROM hraci WHERE id = ?', id).toArray();
+    if (!h) {
+      if (this.sql.exec('SELECT COUNT(*) AS n FROM hraci').one().n >= HRACU) return 0;
+      h = this.sql.exec("INSERT INTO hraci (id, prvni, posledni) VALUES (?, ?, '') RETURNING cislo, posledni", id, den).one();
+    }
+    const p = { ...z, dnu: +(h.posledni != den) },
+      S = HRACSL.filter(s => p[s]);
+    this.sql.exec(`UPDATE hraci SET posledni = ?${S.map(s => `, ${s} = ${s} + ${p[s]}`).join('')} WHERE cislo = ?`, den, h.cislo);
+    if (j) this.sql.exec('UPDATE hraci SET jmeno = ? WHERE cislo = ?', j, h.cislo);
+    return h.cislo;
+  }
+  zapomen(id) {
+    this.sql.exec('DELETE FROM hracveci WHERE cislo IN (SELECT cislo FROM hraci WHERE id = ?)', id);
+    this.sql.exec('DELETE FROM hraci WHERE id = ?', id);
+  }
   vse() {
     return {
       D: this.sql.exec('SELECT * FROM dny ORDER BY den').toArray(),
       V: this.sql.exec('SELECT * FROM veci ORDER BY den, druh, nazev').toArray(),
+      // značka z cookie zůstává na serveru, přehled ji nedostane
+      P: this.sql.exec(`SELECT cislo, jmeno, prvni, posledni, ${HRACSL.join(', ')} FROM hraci ORDER BY cislo`).toArray(),
+      W: this.sql
+        .exec('SELECT v.*, h.jmeno FROM hracveci v JOIN hraci h ON h.cislo = v.cislo ORDER BY v.cislo, druh, n DESC, nazev')
+        .toArray(),
     };
   }
 }
@@ -128,20 +185,24 @@ export async function prehled(q, env, u) {
       status: 401,
       headers: { ...text, 'WWW-Authenticate': 'Basic realm="Prehled hrani", charset="UTF-8"' },
     });
-  const { D, V } = await env.POCITADLO.get(env.POCITADLO.idFromName('vse')).vse();
+  const { D, V, P, W } = await env.POCITADLO.get(env.POCITADLO.idFromName('vse')).vse();
   if (u.pathname == '/prehled.csv') {
-    const veci = u.searchParams.get('co') == 'veci',
-      H = veci ? ['den', 'druh', 'nazev', 'n'] : ['den', ...SLOUPCE],
-      R = veci ? V.map(r => ({ ...r, druh: DRUHY[r.druh] })) : D;
+    const kdo = r => ({ ...r, hrac: 'Player ' + r.cislo, druh: DRUHY[r.druh] }),
+      co = u.searchParams.get('co'),
+      [jm, H, R] = {
+        veci: ['veci', ['den', 'druh', 'nazev', 'n'], V.map(kdo)],
+        hraci: ['hraci', ['hrac', 'jmeno', 'prvni', 'posledni', ...HRACSL], P.map(kdo)],
+        hracveci: ['hraci-veci', ['hrac', 'jmeno', 'druh', 'nazev', 'n'], W.map(kdo)],
+      }[co] || ['hrani', ['den', ...SLOUPCE], D];
     return new Response([H, ...R.map(r => H.map(s => r[s]))].map(r => r.join(';')).join('\n') + '\n', {
       headers: {
         ...text,
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="prehled-${veci ? 'veci' : 'hrani'}.csv"`,
+        'Content-Disposition': `attachment; filename="prehled-${jm}.csv"`,
       },
     });
   }
-  return new Response(stranka(D, V, dnes()), {
+  return new Response(stranka(D, V, dnes(), P, W), {
     headers: {
       ...text,
       'Content-Type': 'text/html; charset=utf-8',
@@ -169,7 +230,46 @@ function graf(P, s, popis, slovy) {
   ).join('')}</div>
 <div class="osa"><span>${datum(P[0].den)}</span><span>${datum(P[14].den)}</span><span>dnes</span></div></section>`;
 }
-export function stranka(D, V, den) {
+// jeden řádek za hráče a pod tabulkou rozbalovací podrobnosti: čím tráví čas a co dělal nejčastěji
+function hraciHtml(L, W, pruhy, pod) {
+  if (!L.length) return '<section><h2>Hráči</h2><p>Zatím nikdo.</p></section>';
+  const S = [...L].sort((a, b) => (a.posledni < b.posledni ? 1 : a.posledni > b.posledni ? -1 : a.cislo - b.cislo)).slice(0, 200),
+    veci = new Map();
+  for (const r of W) {
+    const q = veci.get(r.cislo) || { k: [], a: [], u: [], h: [] };
+    q[r.druh]?.push(r);
+    veci.set(r.cislo, q);
+  }
+  const v = r => veci.get(r.cislo) || { k: [], a: [], u: [], h: [] },
+    kdo = r => `Player ${r.cislo}${r.jmeno ? ' – ' + html(r.jmeno) : ''}`,
+    ks = R => R.reduce((a, r) => a + r.n, 0),
+    vypis = (co, R) => (R.length ? `<p>${co}: ${R.slice(0, 8).map(r => `${html(r.nazev)} ${cislo(r.n)}×`).join(', ')}${R.length > 8 ? ' a další' : ''}</p>` : ''); // prettier-ignore
+  return `<section><h2>Hráči</h2><p>Od naposledy hrajícího${L.length > S.length ? `, prvních ${S.length} z ${cislo(L.length)}` : ''}. <a href="/prehled.csv?co=hraci" download>Hráči jako CSV</a>, <a href="/prehled.csv?co=hracveci" download>co kdo dělal jako CSV</a></p>
+<div class="tab"><table><tr><th>Hráč<th>Naposledy<th>Dnů<th>Spuštění<th>Odehráno<th>Průměr<th>Volně<th>Úkoly<th>Aktivity<th>Koupeno<th>Telefon</tr>${S.map(
+    r => {
+      const q = v(r),
+        m = sekund(r) / 60;
+      return `<tr><td>${kdo(r)}<td>${datum(r.posledni)}<td>${cislo(r.dnu)}<td>${cislo(r.start)}<td>${cas(m)}<td>${r.start ? cas(m / r.start) : '–'}<td>${pod(volno(r), m)}<td>${cislo(ks(q.h))} z ${cislo(ks(q.u))}<td>${cislo(ks(q.a))}<td>${cislo(ks(q.k))}<td>${pod(r.startTel, r.start)}</tr>`;
+    },
+  ).join('')}</table></div>
+${S.map(r => {
+  const q = v(r),
+    m = sekund(r) / 60;
+  return `<details><summary>${kdo(r)}: jak hraje</summary><p>Poprvé ${datum(r.prvni)}, celkem ${cas(m)}, ve společné hře ${pod(r.minSpol, r.min)} času.</p>${pruhy(
+    CINNOSTI.map(([n, s]) => [n, r[s] / 60]),
+    x => cas(x) + ' (' + pod(x, m) + ')',
+  )}${vypis('Dokončené úkoly', q.h)}${vypis('Aktivity', q.a)}${vypis('Koupeno', q.k)}</details>`;
+}).join('')}</section>`;
+}
+const CINNOSTI = [
+  ['Volně pěšky', 'volPes'],
+  ['Volně autem', 'volAuto'],
+  ['Volné létání', 'volLet'],
+  ['Úkoly', 'ukol'],
+  ['Aktivity', 'akt'],
+  ['Nabídky', 'nab'],
+];
+export function stranka(D, V, den, L = [], W = []) {
   const nula = Object.fromEntries(SLOUPCE.map(s => [s, 0])),
     mapa = new Map(D.map(r => [r.den, r])),
     P = Array.from({ length: 30 }, (_, i) => mapa.get(posun(den, i - 29)) || { ...nula, den: posun(den, i - 29) }),
@@ -230,6 +330,7 @@ h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 2px}h3{font-siz
 .osa{display:flex;justify-content:space-between;font-size:13px;color:var(--druhy);margin-top:4px}
 .pas{display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;align-items:center;margin-top:12px;font-size:15px}.pas i{display:block;height:14px;background:var(--data);border-radius:0 4px 4px 0}
 .tab{overflow-x:auto;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--cara);white-space:nowrap}th{font-weight:500;color:var(--druhy)}th:first-child,td:first-child{text-align:left;padding-left:0}
+details{border-bottom:1px solid var(--cara);padding:8px 0}summary{cursor:pointer;font-size:15px}details p{margin-top:8px}
 .pozn{margin-top:32px;max-width:64ch}
 </style>
 <h1>Přehled hraní</h1><p>Řepovský zevl${D.length ? ', počítá se od ' + datum(D[0].den) + ' ' + D[0].den.slice(0, 4) : ', zatím nikdo nehrál'}</p>
@@ -253,16 +354,10 @@ ${graf(
 )}
 <section><h2>Jak dlouho hrají na jedno spuštění</h2>${pruhy(pas, cislo)}</section>
 <section><h2>Čím tráví čas</h2>${pruhy(
-    [
-      ['Volně pěšky', 'volPes'],
-      ['Volně autem', 'volAuto'],
-      ['Volné létání', 'volLet'],
-      ['Úkoly', 'ukol'],
-      ['Aktivity', 'akt'],
-      ['Nabídky', 'nab'],
-    ].map(([n, s]) => [n, soucet(D, s) / 60]),
+    CINNOSTI.map(([n, s]) => [n, soucet(D, s) / 60]),
     v => cas(v) + ' (' + pod(v, mi) + ')',
   )}</section>
+${hraciHtml(L, W, pruhy, pod)}
 ${tab('Koupené produkty', ['Produkt', '30 dní', 'Celkem'], K)}
 ${tab('Aktivity', ['Aktivita', '30 dní', 'Celkem'], A)}
 ${tab(
@@ -277,5 +372,5 @@ ${tab(
         `<tr><td>${datum(r.den)}<td>${cislo(r.hraci)}<td>${cislo(r.novi)}<td>${cislo(r.start)}<td>${cas(sekund(r) / 60)}<td>${cas(volno(r))}<td>${r.start ? cas(sekund(r) / 60 / r.start) : '–'}</tr>`,
     )
     .join('')}</table></div></section>
-<p class="pozn">Hráč je jeden prohlížeč: kdo hraje na telefonu i počítači, je tu dvakrát, a kdo si smaže cookies, je tu jako nový. Pauza a schovaná stránka se do času nepočítají. Volný pohyb je čas bez úkolu, aktivity a otevřené nabídky. Kdo si počítání vypnul, tu není.</p></html>`;
+<p class="pozn">Hráč je jeden prohlížeč: kdo hraje na telefonu i počítači, je tu dvakrát, a kdo si smaže cookies, je tu jako nový. Pauza a schovaná stránka se do času nepočítají. Volný pohyb je čas bez úkolu, aktivity a otevřené nabídky. Číslo hráče se přiděluje podle pořadí a drží se prohlížeče, přezdívka je ta poslední ze společné hry. Kdo si počítání vypne, ze seznamu hráčů zmizí; čísla ostatních se nemění.</p></html>`;
 }

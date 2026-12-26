@@ -504,7 +504,8 @@ function hraciPrenes(id) {
       const a = -o.r + 0.6 + (i / n) * 6.283,
         x = X + Math.cos(a) * r,
         z = Z + Math.sin(a) * r;
-      if ((naVychode(x, z) || (Math.abs(x) < D.W / 2 - 8 && Math.abs(z) < D.H / 2 - 8)) && lzePristat(x, z) && pesVolno(x, z)) m = [x, z];
+      if ((naVychode(x, z) || (Math.abs(x) < D.W / 2 - 8 && Math.abs(z) < D.H / 2 - 8)) && lzePristat(x, z) && pesVolno(x, z))
+        m = [x, z];
     }
   if (!m) return ne('Tam se teď nedá dostat');
   if (h.au) vystup(true);
@@ -627,12 +628,14 @@ function hraciStav() {
   if (b.lastChild?.data !== t) b.replaceChildren(document.createElement('i'), hraciEl('span', { textContent: 'Hráči ' }), t);
   txt(
     'pzh',
-    {
-      je: 'Společná hra: ' + (n ? 'hráčů s tebou v obci ' + n : 'zatím tu nikdo další není') + '.',
-      pripojuji: wsKonec ? 'Společná hra: ' + wsKonec + '.' : 'Společná hra: připojuji.',
-      chyba: 'Společná hra se odpojila. Pomůže obnovit stránku.',
-      ne: wsKonec || (wsZde() ? 'Společná hra: zadej kód party.' : 'Společná hra tu není zapnutá.'),
-    }[sit.stav],
+    sit.stav == 'ne' && !wsKonec && sitBezJmena()
+      ? 'Společná hra: nejdřív si nastav přezdívku a postavu.'
+      : {
+          je: 'Společná hra: ' + (n ? 'hráčů s tebou v obci ' + n : 'zatím tu nikdo další není') + '.',
+          pripojuji: wsKonec ? 'Společná hra: ' + wsKonec + '.' : 'Společná hra: připojuji.',
+          chyba: 'Společná hra se odpojila. Pomůže obnovit stránku.',
+          ne: wsKonec || (wsZde() ? 'Společná hra: zadej kód party.' : 'Společná hra tu není zapnutá.'),
+        }[sit.stav],
   );
   wsPanel();
   if (!je) return hraciOtevri(false);

@@ -26,6 +26,8 @@ Editor postavy a vlastní hráč na počítači používají jemnější verze t
 
 Radnice zvenku (`src/radvenek.js`) a křižovatka u zmrzliny (`src/rohzmr.js`): půdorysy ČÚZK (CC BY 4.0), vzhled podle Mapy.com Panoramy ze všech směrů. Cihelna (`src/areal.js`, `src/panely.js`), hřiště na Chlumu (`src/chlum.js`) průmyslová zóna (`src/vychod.js`, `src/sedacky.js`), hala se svitky (`src/svitky.js`) a vlaková zastávka s vlečkou (`src/zastavka.js`): rozměry z ortofota ČÚZK (CC BY 4.0), vzhled podle fotek od zadavatele a Panoramy ze silnice I/16. Snímky a fotky sloužily jen jako předloha pro oči, v repozitáři ani ve hře nejsou. Znaky firem, jména a tváře taky ne; bannery, čísla dílů a výsledek na tabuli jsou vymyšlené.
 
+Domy čp. 93, 96, 162, 163, 184, 218 a 226, čistírna (`src/doplnky.js`), přehrada a Leťák (`src/letak.js`) a hřbitov (`src/hrbitov.js`): půdorysy a hranice podle ortofota a katastru ČÚZK (CC BY 4.0), vzhled podle Mapy.com Panoramy a fotek od zadavatele. Snímky ani fotky ve hře nejsou, sloužily jen jako předloha.
+
 Stánek Zmrzlina Řepov (`src/zmrzlina.js`): poloha a rozměr z ortofota (ČÚZK, CC BY 4.0), provozní doba z cedule na Mapy.com Panoramě, sortiment podle fotek od zadavatele. Snímky sloužily jen jako předloha, kresba na štítu je vlastní, ceny jsou vymyšlené.
 
 Podle fotek z Wikimedia Commons (autor Juandev, 5. 2. 2015, CC BY-SA 3.0) jsou postavené domy v `src/stavby.js`: „Řepov, škola“, „Řepov, dům III“, „Řepov, cihlový dům“ a „Řepov, autobusová zastávka“. Fotky byly jen předloha, v repozitáři ani ve hře nejsou.

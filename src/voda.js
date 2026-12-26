@@ -42,7 +42,7 @@ function reka() {
       const b = bod(t, s),
         e = bod(t, Math.min(t.L, s + 4)),
         r = Math.atan2(-(e.z - bod(t, s - 4).z), e.x - bod(t, s - 4).x),
-        y = b.y + 0.12,
+        y = b.y + 0.12 + jezV(b.x, b.z),
         c = [
           b.x + (Math.sin(r) * w) / 2,
           y,

@@ -368,6 +368,12 @@ module.exports = (volby = {}) => {
         k.stat.nejvetsi = Math.max(k.stat.nejvetsi, b);
       });
       await page.addInitScript(`(${vStrance})(${JSON.stringify(V)})`);
+      // do společné hry se bez přezdívky nedá, hráč z testu ji má uloženou z dřívějška
+      await page.addInitScript(() => {
+        try {
+          if (!localStorage.getItem('repov-avatar')) localStorage.setItem('repov-avatar', JSON.stringify({ v: 1, d: { n: 'Soused' } }));
+        } catch (e) {}
+      });
       page.on('close', pryc);
       page.on('framenavigated', f => f === page.mainFrame() && pryc());
       return page;

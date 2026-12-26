@@ -66,6 +66,9 @@ async function start() {
   prijemData();
   severData();
   zelenData();
+  doplnkyData();
+  letakData();
+  hrbitovData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
   cam = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);

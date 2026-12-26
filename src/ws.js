@@ -4,16 +4,35 @@
 const wsDuvod = { 4001: 'Parta je plná', 4003: 'Kód party neplatí' };
 let wsKonec = ''; // proč to nejde
 const wsZde = () => /^https?:$/.test(location.protocol) && !/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname);
+// zpátky do hry pro jednoho: kód se zapomene, postup zůstane
+function wsZapomen() {
+  sklad.pis('parta', {});
+  history.replaceState(null, '', location.pathname);
+}
+function wsPryc() {
+  const s = document.createElement('button');
+  s.textContent = 'Odejít a hrát dál pro sebe';
+  s.onclick = () => {
+    wsZapomen();
+    location.reload();
+  };
+  return s;
+}
 function wsPanel() {
   const P = $('parta'),
     je = !!wsKod(),
-    druh = !wsZde() ? '' : je ? 'je' : 'ne';
+    druh = sitBezJmena() ? 'jmeno' : !wsZde() ? '' : je ? 'je' : 'ne';
   P.hidden = !druh;
   if (P.dataset.d === druh) return;
   P.dataset.d = druh;
   P.replaceChildren();
   const b = document.createElement('button');
-  if (je) {
+  if (druh == 'jmeno') {
+    b.textContent = 'Nastavit přezdívku a postavu';
+    b.onclick = () => avatarOtevri(true);
+    P.append(b);
+    if (je) P.append(wsPryc());
+  } else if (je) {
     b.textContent = 'Zkopírovat pozvánku';
     b.onclick = async () => {
       const u = location.origin + location.pathname + '#parta=' + wsKod();
@@ -24,15 +43,7 @@ function wsPanel() {
         b.textContent = u;
       }
     };
-    // zpátky do hry pro jednoho: kód se zapomene, postup zůstane
-    const s = document.createElement('button');
-    s.textContent = 'Odejít a hrát dál pro sebe';
-    s.onclick = () => {
-      sklad.pis('parta', {});
-      history.replaceState(null, '', location.pathname);
-      location.reload();
-    };
-    P.append(b, s);
+    P.append(b, wsPryc());
   } else if (druh) {
     const i = document.createElement('input'),
       f = document.createElement('form'),
@@ -168,8 +179,7 @@ function mistnostWS() {
       wsKonec = wsDuvod[e.code] || (pokus > 2 ? 'server se neozývá, zkouším to dál' : '');
       // špatný kód nemá smysl zkoušet znovu
       if (e.code == 4003) {
-        sklad.pis('parta', {});
-        history.replaceState(null, '', location.pathname);
+        wsZapomen();
         return hraciStav();
       }
       hraciStav();
