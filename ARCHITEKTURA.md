@@ -53,6 +53,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `src/zmrzlina.js`: buňka s okénkem u čp. 38, nabídka (`ZMRD`), prodavačka a zmrzlina v ruce. `zmrzlinaData()` běží po `naroziData()`. Po síti jde kód věci v `i[2]` (3 až 8), starší klient ho bere jako prázdnou ruku.
 - `src/pamatky.js`: zvonička, stožár vedení, kontejner a kůlna; vše do sítě z `naves()`.
 - `src/narozi.js`: ploty na rozích u křižovatek, které v datech končí 8 m před rohem, a vzhled nárožních domů. `naroziData()` běží po `ctyriData()`.
+- `src/detaily_sever.js`: vzhled domů v severní polovině obce (z < 0) podle pohledů z ulice. Řádky tabulek `FASN`, `PRUC`, `HMOTY`, `DROBNE`, `ZELEN`, k tomu `KRABICE` (zjednodušený půdorys, `severDomy()` před `detailyData()`), `PLOTYS` a `KERE` (`severData()` před `zelenData()`) a přístřešky a drobnosti v `sever(o)` (volá je `pamatky()`).
 - Volant: `s.zl` ve `fyzika.js` se dotáčí 0,3 s a s rychlostí má menší doraz; s ruční brzdou a ve smyku je plný a hned, na tom stojí drift.
 
 ## Lampy a sloupy

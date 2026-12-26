@@ -50,6 +50,7 @@ async function start() {
   parkData();
   radovkyData();
   jihPred();
+  severDomy();
   detailyData();
   ctyriData();
   vilaData();
@@ -63,6 +64,7 @@ async function start() {
   vychodData();
   zastavkaData();
   prijemData();
+  severData();
   zelenData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);

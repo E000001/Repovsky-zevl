@@ -103,6 +103,7 @@ function pamatky(o) {
   zastavka(o);
   prijem(o);
   uKrizovatek(o);
+  sever(o);
 }
 // velké věci u křižovatek, které v datech nejsou: příhradový stožár vedení, modrý kontejner a kůlna u posledního dvora
 const STOZAR = [-226.5, -41.3],
