@@ -11,11 +11,11 @@ require('./pomoc.cjs')(async (p, sn) => {
     const m = sim.stoji.find(q => q.userData.moje) || sim.stoji[0]; jdi_(m.position.x + Math.sin(m.rotation.y) * 2.1, m.position.z + Math.cos(m.rotation.y) * 2.1); L.auto = tl();
     V.popis = [L.zmrzka == 'Koupit zmrzku' && L.basket == 'Hrát basket' && L.pryc == 'Auto sem' && L.auto == 'Nastoupit', L];
     // zmrzlina: nabídka se zavře, prodavačka podá, kornout skončí v dlani
-    jdi_(...sim.ZMRB); st(0.2); sim.akce(); nab('Točená vanilka'); V.zavre = [$('#pan').hidden && !!h.pod, tl()];
+    jdi_(...sim.ZMRB); st(0.2); sim.akce(); nab('Točená vanilka'); sim.akce(); V.zavre = [$('#pan').hidden && !!h.pod, tl()];
     const zm = () => sim.pan.zmr.find(q => q?.visible); st(1.4); const a = zm() && sim.pan.localToWorld(zm().position.clone()), k = h.pod.kdo.position;
     const uProd = Math.hypot(a.x - k.x, a.z - k.z); st(2.2); const d = sim.dlan(sim.pan), q = zm().position; V.dlan = [uProd < 0.95 && !h.pod && Math.hypot(q.x - d.x, q.y - d.y, q.z - d.z) < 0.09, uProd];
     // pivo na Radnici
-    sim.rdVstup(); st(0.3); const D = sim.dum; L.ven = tl(); jdi_(D.ox + 4.6, D.oz + 3); st(0.2); L.bar = tl(); sim.akce(); nab('Točená Plzeň'); st(3.2);
+    sim.rdVstup(); st(0.3); const D = sim.dum; L.ven = tl(); jdi_(D.ox + 4.6, D.oz + 3); st(0.2); L.bar = tl(); sim.akce(); nab('Točená Plzeň'); sim.akce(); st(3.2);
     V.pivo = [sim.pan.piv?.visible && h.pul == 1 && !h.pod, L.ven, L.bar];
     let sel = 0; for (const z of D.zidle) { jdi_(D.ox + z.x, D.oz + z.z); if (tl() == 'Sednout') { L.sed = 1; sim.akce(); if (h.sed) { sel = 1; break; } } } st(0.3); L.vstat = tl();
     const vid = []; for (let i = 0; i < 24; i++) { st(0.5); vid.push(sim.pan.piv.visible); } V.stul = [sel && L.vstat == 'Vstát' && vid.includes(true) && vid.includes(false), L.vstat]; sim.akce(); sim.rdVen();
@@ -34,7 +34,7 @@ require('./pomoc.cjs')(async (p, sn) => {
   const w = await p.evaluate(() => { const h = sim.hra, [zav, t, prvni, x, pen] = window.zp; document.querySelector('#pu [data-u]').click(); return [zav && prvni && /volného pohybu/.test(t) && document.getElementById('pan').hidden && !h.mise && h.px == x[0] && h.pz == x[1] && !!h.au == x[2] && h.pen >= pen + 300, t, h.pen - pen]; });
   v('zpět do volného pohybu', ...w); v('úkol ve výpisu', z.some(q => q[0] == 300 && /^Úkol: /.test(q[1])), z);
   // dítě: kofola od hostinské
-  const k = await p.evaluate(() => { const h = sim.hra; if (h.au) sim.vystup?.(); sim.avatarUloz({ t: 10, u: 0, n: 'Kuba' }); sim.rdVstup(); st(0.3); const D = sim.dum; h.px = D.ox + 4.6; h.pz = D.oz + 3; st(0.2); sim.akce(); [...document.querySelectorAll('#pu [data-n]')].find(b => /kofola/.test(b.textContent)).click(); st(3.2); return [sim.pan.kof?.visible && !sim.pan.piv?.visible && h.prom == 0, h.pul]; });
+  const k = await p.evaluate(() => { const h = sim.hra; if (h.au) sim.vystup?.(); sim.avatarUloz({ t: 10, u: 0, n: 'Kuba' }); sim.rdVstup(); st(0.3); const D = sim.dum; h.px = D.ox + 4.6; h.pz = D.oz + 3; st(0.2); sim.akce(); [...document.querySelectorAll('#pu [data-n]')].find(b => /kofola/.test(b.textContent)).click(); sim.akce(); st(3.2); return [sim.pan.kof?.visible && !sim.pan.piv?.visible && h.prom == 0, h.pul]; });
   v('dítě má kofolu', ...k);
   await p.evaluate(() => { sim.rdVen(); document.querySelector('#hmen').click(); }); await sn('pauza'); v('výpis z pauzy', await p.evaluate(() => { document.querySelector('[data-p=vypis]').click(); return document.getElementById('pauza').hidden && document.getElementById('pt').textContent == 'Peněženka'; }));
 }, { mob: 1, w: 390, h: 844 });

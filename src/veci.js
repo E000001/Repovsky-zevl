@@ -441,6 +441,45 @@ const VECI = {
     k(0.082, 0.009, '#3a231b', 1.04);
     S.d(new THREE.ConeGeometry(0.014, 0.026, 8), '#d3262c', 0.6, 0.028, 0.099, 0);
   },
+  // malá sklenka s rumem
+  panak(S) {
+    const t = (P, b, l) => S.d(vecTocena(P, 18), b, l);
+    t([[0, 0], [0.019, 0], [0.02, 0.012], [0.0195, 0.014]], '#dfe5e4', 0.97);
+    t([[0.0195, 0.014], [0.023, 0.046]], '#8a4a16', 0.97);
+    t([[0.023, 0.046], [0.012, 0.0462], [0, 0.0462]], '#a35c1e', 0.9);
+    t([[0.023, 0.046], [0.0245, 0.062], [0.0235, 0.062]], '#e6ecec', 0.97);
+  }, // prettier-ignore
+  // talíř s gulášem, čtyřmi knedlíky a cibulí
+  gulas(S) {
+    S.d(vecTocena([[0, 0], [0.06, 0], [0.085, 0.008], [0.118, 0.018], [0.12, 0.021], [0.085, 0.012], [0, 0.007]], 30), '#f4f3ee', 0.8);
+    S.d(new THREE.CylinderGeometry(0.076, 0.07, 0.008, 26), '#7a2f12', 0.75, 0, 0.012, 0);
+    for (let i = 0; i < 9; i++)
+      S.d(new THREE.DodecahedronGeometry(0.0135, 0), ['#5a2413', '#6b2c17', '#4e1f10'][i % 3], 0.5, -0.028 + Math.cos(i * 2.4) * 0.009 * Math.sqrt(i), 0.02, Math.sin(i * 2.4) * 0.011 * Math.sqrt(i), [1.1, 0.8, 1], [i, i * 2, 0]);
+    for (let i = 0; i < 4; i++)
+      S.d(new THREE.CylinderGeometry(0.029, 0.029, 0.013, 18), '#efe3c4', 0.12, 0.05, 0.027, -0.042 + i * 0.027, [1, 1, 0.8], [1.15, 0, 0]);
+    for (let i = 0; i < 4; i++) S.d(new THREE.TorusGeometry(0.009, 0.0017, 5, 14), '#e9e2ef', 0.5, -0.035 + (i % 2) * 0.016, 0.034, -0.012 + i * 0.008, 1, [1.4, i, 0]);
+  }, // prettier-ignore
+  // obrázky do nabídky v krámu, bez značek
+  lahev(S) {
+    S.d(vecTocena([[0, 0], [0.036, 0], [0.038, 0.004], [0.038, 0.165], [0.03, 0.19], [0.014, 0.21], [0.013, 0.25]], 22), '#cfe0e4', 0.97);
+    S.d(new THREE.CylinderGeometry(0.0155, 0.0155, 0.03, 16), '#2f5f9e', 0.6, 0, 0.262, 0);
+    S.d(new THREE.CylinderGeometry(0.0385, 0.0385, 0.075, 22, 1, true), '#f2f4f5', 0.3, 0, 0.085, 0);
+    S.d(new THREE.CylinderGeometry(0.0388, 0.0388, 0.018, 22, 1, true), '#2f5f9e', 0.3, 0, 0.1, 0);
+  }, // prettier-ignore
+  krabicka(S) {
+    S.d(vecKvadr(0.056, 0.086, 0.022, 0.002), '#f0ede6', 0.5, 0, 0.043, 0);
+    S.d(new THREE.BoxGeometry(0.0565, 0.03, 0.0225), '#b3261e', 0.5, 0, 0.058, 0);
+    for (let i = 0; i < 3; i++) {
+      S.d(new THREE.CylinderGeometry(0.0038, 0.0038, 0.02 + i * 0.006, 8), '#fbfaf5', 0.1, -0.015 + i * 0.011, 0.094 + i * 0.003, 0);
+      S.d(new THREE.CylinderGeometry(0.0039, 0.0039, 0.012, 8), '#d9a35a', 0.1, -0.015 + i * 0.011, 0.104 + i * 0.006, 0);
+    }
+  }, // prettier-ignore
+  svacina(S) {
+    for (let i = -4; i <= 4; i++)
+      S.d(new THREE.SphereGeometry(0.02, 12, 8), i % 2 ? '#c98a3e' : '#d99a4c', 0.35, i * 0.016 - 0.03, 0.018, 0.045 + i * i * 0.0012, [0.75, 0.85 - Math.abs(i) * 0.1, 1 - Math.abs(i) * 0.12]);
+    S.d(new THREE.CylinderGeometry(0.031, 0.027, 0.09, 20), '#3a1c10', 0.95, 0.035, 0.05, -0.03);
+    S.d(new THREE.CylinderGeometry(0.0315, 0.031, 0.014, 20), '#e3cda6', 0.4, 0.035, 0.1, -0.03);
+  }, // prettier-ignore
   pullitr(S, b = '#d98e1c') {
     const st = 28;
     // silné dno, pivo, pěna a okraj skla; vše neprůhledné, ať nestojí nic navíc

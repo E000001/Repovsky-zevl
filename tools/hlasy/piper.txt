@@ -28,3 +28,4 @@ Výš! Výš!|fy|1.06|0.9
 Ještě jednou!|fy|1.06|0.9
 To se nepočítá!|fy|1.06|0.92
 Ty jo, ty seš rychlej!|fy|1.06|0.92
+Dobrou chuť!|ff|1|0.95

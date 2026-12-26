@@ -102,6 +102,11 @@ function zmrzlina(o, napis) {
   d('k', '#a9713f', (oa + ob) / 2, 0.97, 0.06, ob - oa + 0.1, 0.05, 0.34);
   d('k', '#c9ced0', 0.1, 1.35, -1.9, 0.6, 0.9, 0.6);
   d('k', '#e2453f', 0.1, 1.83, -1.9, 0.62, 0.12, 0.62);
+  // tryska, páka a odkapávač stroje
+  d('k', '#b4babc', 0.12, 1.5, -1.55, 0.2, 0.13, 0.16);
+  d('v', '#7d8588', 0.12, 1.41, -1.5, 0.026, 0.07, 0.026);
+  d('k', '#23272a', 0.12, 1.6, -1.46, 0.03, 0.12, 0.03);
+  d('k', '#7d8588', 0.12, 0.98, -1.5, 0.3, 0.03, 0.24);
   d('k', '#8d9497', 0.7, 0.95, -2.1, 2, 0.06, 0.6);
   for (let i = 0; i < 6; i++) d('v', ['#e8c48e', '#e79aa8', '#f1e3b0'][i % 3], 0.85 + i * 0.13, 1.1, -2.15, 0.045, 0.24, 0.045);
   // ukázky na pultu: dort s jahodami a nanuky zapíchnuté ve stojánku
@@ -294,17 +299,21 @@ function zmrzlinar() {
             h.sil = Math.max(h.sil, 60);
             rekni('Jednu zmrzlinu, prosím.', pan);
             if (zmrzP)
-              podej({
-                kdo: zmrzP,
-                druh: ZMRD[i][3],
-                cil: zmrzB(0.78, 0.92),
-                uh: -0.95,
-                vec: () => pan.zmr?.[i],
-                txt: ZMRD[i][4],
-                rec: () => povidej(zmrzP, ZMR.x, ZMR.z, jsemDite() ? 'Tady máš. Ať ti chutná!' : 'Prosím. Ať vám chutná!', 3),
-              });
+              zmrzPriprava(
+                {
+                  kdo: zmrzP,
+                  druh: ZMRD[i][3],
+                  cil: zmrzB(0.78, 0.92),
+                  uh: -0.95,
+                  vec: () => pan.zmr?.[i],
+                  txt: ZMRD[i][4],
+                  rec: () => povidej(zmrzP, ZMR.x, ZMR.z, jsemDite() ? 'Tady máš. Ať ti chutná!' : 'Prosím. Ať vám chutná!', 3),
+                },
+                i,
+              );
             else nabZprava(ZMRD[i][4]);
           },
+          [ZMRD[i][3]],
         ])
       : [
           [
@@ -347,7 +356,9 @@ function zmrzKrok(dt, X, Z) {
   }
   if (zmrzP && (zmrzP.visible = blizko)) {
     geKrok(zmrzP, dt);
-    zmrzP.hyb(0, 0, 0, Math.sin(h.dech * 1.4), zmrzP.ge);
+    zmrzP.am = (zmrzP.am || 0) + ((zmrzP.chod ? 0.7 : 0) - (zmrzP.am || 0)) * Math.min(1, dt * 8);
+    zmrzP.f = (zmrzP.f || 0) + dt * krokFaze(zmrzP.chod ? 1 : 0, 0.7, 0, zmrzP.m);
+    zmrzP.hyb(zmrzP.f, zmrzP.am, 0, Math.sin(h.dech * 1.4), zmrzP.ge);
   }
   if (h.zmr > 0) {
     h.zmr -= dt;

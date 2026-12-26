@@ -25,6 +25,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `postavy.json` a `vozy.json` balí `tools/zabal.mjs`, rozbalí je `src/balik.js`. Dlouhou práci při startu děl přes `await dech()`. `node tests/nacteni.cjs` měří dobu, `LINKA=20` je rychlost v Mb/s.
 ## Zvuk (`src/zvuk.js`, `src/radio.js`)
 - Motor tvého auta (`src/motory.js`): 4 motory v `MOTORY`, každý jeden `web/motorN.mp3` se smyčkami podle otáček; stáhne se jen zvolený, do té doby a v cizích autech hraje syntéza. Výběr je v pauze (`uloz('motor')`), smyčky vyrábí `tools/motory/motory.mjs`. Zkouška: `node tests/run.mjs motory`.
+- Smyky a nárazy (`src/razy.js`): `web/razy.mp3` se stáhne při prvním nastoupení do auta; `razNaraz` skládá ránu z vrstev podle síly, `razGumyKrok` řídí dvě smyčky pneumatik. Dokud soubor není, hraje syntéza v `zvuk.js`. Tabulku úseků vypíše `tools/zvuky/razy.py`. Zkouška: `node tests/run.mjs razy`, s `WAV=1` uloží ukázky.
 - Rádio: `rad` je stanice v autě, `radH` na Radnici (`uloz('radRko')`), −1 vypnuto, 0 až 3 vlastní (`STAN`), od 10 živé (`ZIVE`). `proudKrok` v `src/zive.js` pouští živé vysílání a nahrané skladby (`NAHR`), jinak hraje syntéza v `radio.js`. Co nejde pustit, je v `radVadne` a při ladění se přeskočí. Mimo auto a Radnici, v pauze a na skryté stránce se nic nestahuje. Zkouška: `node tests/run.mjs radio`, se skutečným play.cz `SKUTECNE=1 node tests/radio.cjs`.
 - Hovor na Radnici: `hovorBuf` smíchá při prvním přiblížení 26 s z nahrávek dospělých.
 - Ozvěna (`zvOzvena`): v halách a na Radnici jde sběrnice `svet` navíc přes ConvolverNode, doba a síla jsou v `ZV_OZV`; na velmi nízké a venku uzel neexistuje.
@@ -41,6 +42,9 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Jemná postava (`postDn`, `lod == 2`): načte ji `nactiDetail(typ)`. Má jiné rozložení textury než běžná, proto má vlastní materiál. Telefon ji po zavření editoru pustí z paměti.
 - `src/postoj.js`, skok: `SKOK` má odraz, vrchol a dopad, mezi nimi se přechází podle svislé rychlosti `N.sk`. Dosednutí je pružina `dosed()` a `dosedKrok()`, pokrčí kolena přes `N.dr`.
 - `src/ruka.js`, `src/penize.js`: věc v ruce s podáním od obsluhy, výpis peněženky.
+- `src/objednavka.js`: příprava před podáním (`pri` sekund v záporném čase `h.pod.t`, pohyb v `deje(t)`), záběry kamery `objZaber` (`h.zab`), jídlo na pult a obrázky v nabídce (čtvrtý prvek položky `nabidka`). E nebo chůze přípravu přeskočí, při omezeném pohybu (`klid`) kamera zůstane. V testu ji přeskočí `sim.akce()`.
+- `src/casovac.js`: dětský časovač v pauze. Ukládá se do `casovac` (minuty denně, zbytek, den, otisk kódu), „Začít od nuly“ ho nechává; počítá jen běžící hru.
+- Auta u plotů v bočních ulicích hledá `autaUPlotu` v `src/mobiliar.js`; že nestojí v jízdním pruhu ani v ničem jiném, hlídá `prekazky`.
 - `src/radvenek.js`, `src/rohzmr.js`: Radnice zvenku a křižovatka u zmrzliny. `BEZSLOUPU` jsou kruhy, kam se nedá sloup.
 - `src/areal.js`: dvůr cihelny (stohy, komín, cedule); vozík staví až `arealVoz()`, protože potřebuje postavu řidiče.
 - `src/chlum.js`: velké hřiště. Fotbálek běží vždy na jednom hřišti `HR`; `hristePrepni()` ho přesune na Chlum a po zápase zpět na Leťák.

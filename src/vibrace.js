@@ -8,6 +8,7 @@ const VIBRACE = {
   bum: s => [Math.min(260, 25 + s * 13)],
   dopadAuta: s => (s < 1.2 ? 0 : [Math.min(120, 15 + s * 16)]),
   dopad: s => (s < 2 ? 0 : [Math.min(70, 8 + s * 6)]),
+  tyc: () => [45],
   popel: s => [Math.min(90, 15 + s * 5)],
   strepy: () => [30, 30, 20],
   kere: () => [12],

@@ -434,7 +434,7 @@ function nabidka(t, L) {
       L()
         .map(
           (q, i) =>
-            `<button data-n="${i}"${+(q[0].match(/, (\d+) Kč/) || [0, 0])[1] > hra.pen ? ' class="ne"' : ''}><b>${q[0].replace(' Kč', '&nbsp;Kč')}</b><span>${q[1]}</span></button>`,
+            `<button data-n="${i}" class="${q[3] ? 'so' : ''}${+(q[0].match(/, (\d+) Kč/) || [0, 0])[1] > hra.pen ? ' ne' : ''}">${obrTag(q[3])}<b>${q[0].replace(' Kč', '&nbsp;Kč')}</b><span>${q[1]}</span></button>`,
         )
         .join('') +
       '<button data-n="x"><b>Odejít</b></button>';
@@ -470,10 +470,10 @@ const PROM = () =>
     ' ‰' +
     (hra.prom > 0.05 ? rod(', střízlivý', ', střízlivá') + ' asi za ' + Math.ceil(hra.prom / 0.0035 / 10) * 10 + ' s' : ''),
   KOUR = () => hra.kouri > 0;
-function napij(d) {
+function napij(d, ticho) {
   if (jsemDite()) return;
   hra.prom += d;
-  zv(d < 0.3 ? 'pivo' : 'panak');
+  if (!ticho) zv(d < 0.3 ? 'pivo' : 'panak');
   if (hra.prom > 2.6) okno();
 }
 function okno() {
@@ -509,6 +509,7 @@ function kram() {
             nabZprava('Vodka je v kapse.');
           }
         },
+        ['lahev'],
       ],
       [
         'Cigára, 140 Kč',
@@ -519,6 +520,7 @@ function kram() {
             nabZprava('Krabička je v kapse.');
           }
         },
+        ['krabicka'],
       ],
       [
         'Rohlík a kofola, 35 Kč',
@@ -529,6 +531,7 @@ function kram() {
             nabZprava('Dobrá svačina.');
           }
         },
+        ['svacina'],
       ],
     ].slice(jsemDite() ? 2 : 0),
   );
@@ -547,7 +550,7 @@ function naCepu(k, txt, po) {
   hra.pul = k;
   rdPulky();
   const x = clamp(hra.px - dum.ox, 2.6, 6.4);
-  podej({
+  const p = {
     kdo: dum.hosp,
     druh: 'pullitr',
     cil: [dum.ox + x, dum.oz + 2.72],
@@ -556,7 +559,8 @@ function naCepu(k, txt, po) {
     txt,
     rec: () => rdRekni(dum.hosp, k == 2 ? 'Hned to bude!' : 'Tak na zdraví!'),
     po: po && (() => dum && !dum.hala && po()),
-  });
+  };
+  rdZaber(rdTocit(p, k == 2), x, 1);
 }
 function hospoda() {
   if (jsemDite())
@@ -567,6 +571,7 @@ function hospoda() {
         () => {
           if (zaplat(30)) naCepu(2, 'Ta bodla.');
         },
+        ['pullitr', '#3a1c10'],
       ],
       [
         'Dětský guláš, 80 Kč',
@@ -575,9 +580,11 @@ function hospoda() {
           if (zaplat(80)) {
             hra.sil = 120;
             rekni('Jednou guláš, prosím.', pan);
-            nabZprava('Mňam.');
+            if (dum) zPultu('gulas', 'Mňam.');
+            else nabZprava('Mňam.');
           }
         },
+        ['gulas'],
       ],
     ]);
   const L = dum ? dum.kdo : hosteTu('pivo', 'rad');
@@ -588,7 +595,7 @@ function hospoda() {
       PROM(),
       () => {
         if (zaplat(55)) {
-          napij(0.25);
+          napij(0.25, dum);
           // uvnitř to některý z hostů opravdu řekne, u okénka je to jen napsané
           const host = dum && rdVse().find(p => !p.fan && recRole(p)[0] == 'm');
           if (host)
@@ -599,17 +606,20 @@ function hospoda() {
           else naCepu(1, 'Štamgast: ' + RECI[(Math.random() * RECI.length) | 0]);
         }
       },
+      ['pullitr'],
     ],
     [
       'Rum, 40 Kč',
       'Malý, ale poctivý.',
       () => {
         if (zaplat(40)) {
-          napij(0.4);
+          napij(0.4, dum);
           rekni('Jeden rum, prosím.', pan);
-          nabZprava('Hřeje.');
+          if (dum) zPultu('panak', 'Hřeje.');
+          else nabZprava('Hřeje.');
         }
       },
+      ['panak'],
     ],
     [
       'Guláš, 120 Kč',
@@ -619,9 +629,11 @@ function hospoda() {
           hra.prom = Math.max(0, hra.prom - 0.3);
           rekni('Jednou guláš, prosím.', pan);
           hra.sil = 120;
-          nabZprava('Se šesti.');
+          if (dum) zPultu('gulas', 'Se šesti.');
+          else nabZprava('Se šesti.');
         }
       },
+      ['gulas'],
     ],
     [
       'Vyspat se',

@@ -403,7 +403,8 @@ function zpetDoHry() {
   panel(false);
 }
 function akce() {
-  if (!hra || hra.pod) return;
+  if (!hra) return;
+  if (hra.pod) return objSkok();
   if (dum) return rdBod()?.[4]();
   if (hra.let) return letat();
   if (hra.akt) return konecAkt();
@@ -516,7 +517,9 @@ function hraObraz(dt) {
       const q = stoji[i];
       if (q.userData.t && Math.hypot(q.position.x - X, q.position.z - Z) > 90 && !vidno(q.position.x, 0, q.position.z)) vratit(q);
     }
+    zabPred();
     kameraKrok(dt, X, Z);
+    zabKrok(dt);
   }
   smerKrok(dt, X, Z);
   if (h.let) sipky.visible = false;

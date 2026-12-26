@@ -241,7 +241,7 @@ function gestaKrok(dt) {
   if (G) {
     const t = G.t;
     G.t += dt;
-    if (t < 1 && G.t >= 1) gestoUcinek(G.k);
+    if (t < 1 && G.t >= 1 && !h.drz) gestoUcinek(G.k); // jídlo a panák u pultu nejsou gesto pro okolí
     if (G.t > G.T || h.au || h.let || h.akt || (G.k == 'tanec' && h.v > 0.5 && G.t > 0.4)) h.ge = null;
   }
   const L = hoste();

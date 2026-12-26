@@ -815,6 +815,7 @@ function rdVen() {
   bubL.visible = false;
   mluvi = null;
   if (!h) return;
+  objKonec();
   h.sed = h.ge = null;
   h.zona = 'vejít do Radnice';
   h.pul = 0;
@@ -960,16 +961,19 @@ function rdKrok(dt) {
     d.ht = 4 + Math.random() * 6;
     d.hc = 2.6 + Math.random() * 3.8;
   }
-  if (h.pod) d.hc = clamp(h.pod.cil[0] - d.ox, 2.4, 6.6);
+  if (h.pod) d.hc = h.pod.hx?.() ?? clamp(h.pod.cil[0] - d.ox, 2.4, 6.6);
   const e = d.hc - d.hx,
-    v = Math.abs(e) > 0.12 ? 1.1 : 0;
+    v = Math.abs(e) > 0.12 ? (h.pod ? 2.2 : 1.1) : 0;
   d.hx += Math.sign(e) * Math.min(Math.abs(e), v * dt);
-  const r = v ? (e > 0 ? 0 : Math.PI) : -Math.PI / 2;
+  const zady = !!h.pod?.zady?.(),
+    r = v ? (e > 0 ? 0 : Math.PI) : zady ? Math.PI / 2 : -Math.PI / 2;
   o.rotation.y += uhel(r - o.rotation.y) * Math.min(1, dt * 8);
   o.f = (o.f || 0) + dt * krokFaze(v, v ? 0.75 : 0, 0, o.m);
   o.am = (o.am || 0) + ((v ? 0.75 : 0) - (o.am || 0)) * Math.min(1, dt * 8);
   o.position.x = d.hx;
   o.position.z = 1.2 + (h.pod ? 0.2 * hla(h.pod.t / 0.8) * hla((2.7 - h.pod.t) / 0.5) : 0);
+  o.vyc = (o.vyc || 0) + ((!zady && !v && o.ge?.k == 'cepuje' ? 0.22 : 0) - (o.vyc || 0)) * Math.min(1, dt * 8);
+  o.position.z += o.vyc;
   o.hyb(o.f, o.am, 0, Math.sin((h.dech || 0) * 1.6), o.ge);
   // host v kameře nebo těsně před ní se nekreslí; p.visible patří otevírací době, proto se schová jen síť
   for (const p of [...rdVse(), ...d.stoji]) {

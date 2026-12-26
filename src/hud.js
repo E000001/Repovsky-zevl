@@ -55,6 +55,7 @@ function hraHud(dt = 0, X = 0, Z = 0) {
     if (Math.hypot(b.x - X, b.z - Z) < 130)
       p = vlakZ ? 'Přejezd: výstraha, jede vlak' : 'Přejezd: posunují dlouhý vlak, chvíli to potrvá';
   }
+  if (!p && objPriprava()) p = tlAkce('přeskočit');
   if (!p && h.akt?.rada) p = typeof h.akt.rada == 'function' ? h.akt.rada() : h.akt.rada;
   if (!p && m?.z?.rada) p = m.z.rada() || '';
   if (!p && m) p = radaUkolu(X, Z);

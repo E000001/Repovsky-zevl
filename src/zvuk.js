@@ -575,6 +575,7 @@ const ZVUKY = {
     'svet',
     80,
     (H, s) => {
+      if (razHotov()) return razNaraz(H, s);
       const v = Math.min(1, s / 22);
       zvTon(H, 95 + 30 * v, 0, 0.01, 0.14 + v * 0.6, 0.06 + v * 0.06, 'sine', 38);
       zvSum(H, 0, 0.015, 0.16 + v * 0.34, 0.04 + v * 0.09, 'lowpass', 700 + v * 2600, 0.6, 240);
@@ -582,6 +583,23 @@ const ZVUKY = {
         for (const f of [283, 467, 731, 1190])
           zvTon(H, f * zvR(0.94, 1.06), 0.006, 0, 0.05 + v * 0.1, 0.05 + v * 0.1, 'triangle');
       if (s > 13) for (let i = 0; i < 6; i++) zvTon(H, zvR(2800, 6500), 0.05 + i * zvR(0.03, 0.08), 0, 0.05 * v, 0.03);
+    },
+  ],
+  // ohnutý sloupek značky nebo lampy
+  tyc: [
+    0.8,
+    0.5,
+    4,
+    'svet',
+    60,
+    (H, s) => {
+      const v = Math.min(1, 0.3 + s / 20);
+      if (razHotov()) {
+        raz(H, 'tyc', 0, 0.8 * v, 0.8);
+        return raz(H, 'plech', 0.03, 0.4 * v, 0.9);
+      }
+      for (const f of [310, 742, 1340]) zvTon(H, f * zvR(0.95, 1.05), 0, 0, 0.25 * v, 0.09, 'triangle');
+      zvSum(H, 0, 0.004, 0.3 * v, 0.03, 'bandpass', 1200, 0.8);
     },
   ],
   dvere: [
@@ -749,6 +767,10 @@ const ZVUKY = {
     70,
     (H, s) => {
       const v = Math.min(1, 0.35 + s * 0.1);
+      if (razHotov()) {
+        raz(H, 'dunt', 0, 0.8 * v, 0.7, 1500);
+        raz(H, 'plech', 0.02, 0.22 * v, 0.7, 2600);
+      }
       zvTon(H, 82, 0, 0.02, 0.95 * v, 0.09, 'sine', 38);
       zvSum(H, 0, 0.015, 0.7 * v, 0.06, 'lowpass', 900, 0.7);
       zvTon(H, 61, 0.17, 0.02, 0.4 * v, 0.07, 'sine', 40);
@@ -788,6 +810,21 @@ const ZVUKY = {
     H => {
       zvSum(H, 0, 0.09, 0.42, 0.05, 'bandpass', 2600, 0.8, 5200, 0.03);
       zvSum(H, 0.12, 0.03, 0.2, 0.04, 'highpass', 5200, 0.6, 0, 0.02);
+    },
+  ],
+  // stroj na točenou zmrzlinu: motor a tlustý proud
+  stroj: [
+    2.6,
+    0.3,
+    3,
+    'ui',
+    0,
+    H => {
+      zvTon(H, 98, 0, 2, 0.16, 0.09, 'sawtooth', 104, 0.12);
+      zvTon(H, 196, 0, 2, 0.08, 0.09, 'triangle', 206, 0.12);
+      zvSum(H, 0, 2, 0.07, 0.09, 'bandpass', 900, 1.4, 1200, 0.15);
+      zvSum(H, 0.1, 0, 0.3, 0.012, 'bandpass', 1700, 2);
+      zvSum(H, 2.12, 0, 0.3, 0.012, 'bandpass', 1500, 2);
     },
   ],
   pivo: [
@@ -1106,6 +1143,7 @@ function zvUdalosti(z, h, t, stop) {
 
 // ---- vlastní auto
 function zvMotorNovy(z, h, t) {
+  razNacti();
   const c = z.ctx,
     kam = h.au.userData.l > 6,
     vyst = z.G(0, z.svet),
@@ -1167,8 +1205,8 @@ function zvMotorPryc(z, t) {
   const m = z.m;
   if (!m) return;
   z.m = null;
-  for (const g of [m.vyst.gain, m.pis.gain, m.kola.g, m.dun.g]) g.setTargetAtTime(0, t, 0.06);
-  for (const s of [m.a, m.b, ...m.osc, ...(m.sm?.L.map(l => l.s) || [])]) s.stop(t + 0.6);
+  for (const g of [m.vyst.gain, m.pis.gain, m.kola.g, m.dun.g, ...(m.gum ? [m.gum.g.gain] : [])]) g.setTargetAtTime(0, t, 0.06);
+  for (const s of [m.a, m.b, ...m.osc, ...(m.sm?.L.map(l => l.s) || []), ...(m.gum?.L.map(l => l.s) || [])]) s.stop(t + 0.6);
   z.zrus = [
     t + 0.6,
     () => {
@@ -1263,8 +1301,14 @@ function zvMotor(z, h, t, dt) {
   zvCil(m.kola.f, tr ? 1500 : 420 + w * 1300, 0.1);
   zvCil(m.dun.g, tr ? Math.min(1, v / 8) * (0.2 + 0.09 * Math.sin(t * 31)) : w * 0.12, 0.05);
   // pneumatiky: pískot podle bočního skluzu nebo zablokovaných kol, na trávě jen dření
-  const sm = Math.max(Math.min(1, Math.max(0, bok - 2.4) / 5) ** 0.6, kl.Space && v > 4 ? 0.45 : 0);
-  zvCil(m.pis.gain, sm * (tr ? 0.07 : 0.17), sm ? 0.05 : 0.09);
+  const sm = Math.max(
+    Math.min(1, Math.max(0, bok - 2.4) / 5) ** 0.6,
+    kl.Space && v > 4 ? 0.45 : 0,
+    v > 9 && brzda() > 0.8 && h.v > 0 ? 0.25 : 0,
+  );
+  if (razHotov() && !m.gum) m.gum = razGumy(z, z.svet);
+  if (m.gum) razGumyKrok(m, tr ? 0 : sm, v, t, m.kam);
+  zvCil(m.pis.gain, m.gum && !tr ? 0 : sm * (tr ? 0.07 : 0.17), sm ? 0.05 : 0.09);
   if (sm) {
     const f = tr ? 300 : 690 + sm * 260 + Math.sin(t * 23) * 25 + Math.sin(t * 9.7) * 40;
     for (const o of m.osc) zvCil(o.frequency, f * o.k, 0.03);
@@ -1489,6 +1533,16 @@ const zvukApi = {
   zv,
   radio,
   dal: zvukDal,
+  raz: {
+    nacti: razNacti,
+    hotov: razHotov,
+    get buf() {
+      return razBuf;
+    },
+    set buf(v) {
+      razBuf = v;
+    },
+  },
   mot: { MOTORY, buf: motBuf, id: motId, nacti: motNacti, auta: motAuta },
   ptak: zvPtak,
   ZVUKY,

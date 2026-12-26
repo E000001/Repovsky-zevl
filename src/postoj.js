@@ -339,6 +339,25 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
       R(1, gw * q, 1.2, 1.95, 0.24, 0.85);
       hy2 = 0.2 * q * gw;
     }
+    // nese v ruce před sebou
+    if (ge.k == 'nese') R(1, gw, 0.3, 1.42, 0.14, 0.45);
+    // točí: pravou drží kohout, levou sklenici pod ním
+    if (ge.k == 'cepuje') {
+      R(1, gw, 1.5 + 0.04 * S(gt * 3), 0.55, 0.06, 0.2);
+      R(0, gw, 0.95, 0.55 + 0.03 * S(gt * 2.3), 0.05, 0.4);
+      hy2 = -0.3 * gw;
+    }
+    // drží kornout pod tryskou
+    if (ge.k == 'drzi') {
+      R(1, gw, 0.95, 0.62, 0.08, 0.25);
+      hy2 = -0.22 * gw;
+    }
+    // jí u pultu lžící: nabere, donese k puse
+    if (ge.k == 'ji') {
+      const q = hla(0.5 - 0.75 * Math.cos(gt * 3.4));
+      R(1, gw, 0.55 + 0.6 * q, 0.75 + 1.25 * q, 0.15, 0.3 + 0.55 * q);
+      hy2 = -0.32 * (1 - q) * gw;
+    }
     // podává přes pult a bere si
     if (ge.k == 'poda') {
       const q = hla((gt - 0.75) / 0.6);

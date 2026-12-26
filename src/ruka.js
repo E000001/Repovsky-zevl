@@ -58,6 +58,8 @@ const UCHOP = {
   trist: [0.005, 0.038],
   dortik: [-0.012, 0.02],
   pullitr: [0.07, 0.048],
+  panak: [0.03, 0.026],
+  gulas: [0.004, 0.09],
 };
 function doRuky(g, q, druh) {
   const [y, d] = UCHOP[druh];
@@ -88,9 +90,15 @@ function podej(p) {
   h.nab = null;
   panel(false);
   h.ge = null;
-  h.pod = { t: 0, x: h.px, z: h.pz, r: h.pr, c: h.cr + h.co, ge: { k: 'bere', T: 1e9, t: 0, q: 0 }, ...p };
+  h.pod?.uklid?.();
+  h.pod = { t: -(p.pri || 0), x: h.px, z: h.pz, r: h.pr, c: h.cr + h.co, ge: { k: 'bere', T: 1e9, t: 0, q: 0 }, ...p };
   h.co = 0;
-  p.kdo.ge = { k: 'poda', T: PODT, t: 0 };
+  if (!p.pri) p.kdo.ge = { k: 'poda', T: PODT, t: 0 };
+}
+function podKonec() {
+  const p = hra.pod;
+  hra.pod = null;
+  p?.uklid?.();
 }
 const podV = new THREE.Vector3();
 let podPo = null; // co se stane chvilku po podání, ruce už má hráč volné
@@ -102,32 +110,47 @@ function podejKrok(dt) {
     podPo = null;
     f();
   }
+  drzKrok(dt);
   if (!p) return;
-  if (h.au || h.let || h.sed || h.akt || !p.kdo.visible || !p.kdo.parent) return (h.pod = null);
+  if (h.au || h.let || h.sed || h.akt || !p.kdo.visible || !p.kdo.parent) return podKonec();
   // přenesená postava už u pultu nestojí
-  if (k2(h.px, h.pz, p.px ?? p.x, p.pz ?? p.z) > 0.6) return (h.pod = null);
+  if (k2(h.px, h.pz, p.px ?? p.x, p.pz ?? p.z) > 0.6) return podKonec();
+  // příprava: natočit, donést; pak teprve podání
+  if (p.pri && p.t < 0) {
+    if (p.t > -p.pri + 0.7 && jeTah()) p.t = 0;
+    else p.deje(p.t);
+  }
   p.t += dt;
+  if (p.pri && p.t >= 0 && !p.dal) {
+    p.dal = 1;
+    p.uklid?.();
+    p.kdo.ge = { k: 'poda', T: PODT, t: 0 };
+  }
   const k = p.kdo.position,
     X = dum ? dum.ox : 0,
     Z = dum ? dum.oz : 0,
-    w = hla(p.t / 0.8);
+    tt = p.t + (p.pri || 0),
+    w = hla(tt / 0.8);
   h.px = p.x + (p.cil[0] - p.x) * w;
   h.pz = p.z + (p.cil[1] - p.z) * w;
   p.px = h.px;
   p.pz = h.pz;
   const r = Math.atan2(-(k.z + Z - h.pz), k.x + X - h.px);
   h.pr = p.r + uhel(r - p.r) * w;
-  if (p.t < 0.9) h.cr = p.c + uhel(r + p.uh - p.c) * w;
+  if (tt < 0.9) h.cr = p.c + uhel(r + p.uh - p.c) * w;
   h.v = h.pv = 0;
   p.ge.t = p.t;
   p.ge.q = hla((p.t - 0.85) / 0.6) * hla((2.55 - p.t) / 0.6);
   const q = p.vec();
   if (q) {
-    q.visible = p.t > 0.75;
+    q.visible = p.t > (p.nes ?? 0.75);
     const u = hla((p.t - 1.55) / 0.3);
-    if (u < 1) {
-      doRuky(pan, q, p.druh);
+    if (u < 1 || p.hned) {
+      if (p.na) naPult(q, p.na);
+      else doRuky(pan, q, p.druh);
       podV.copy(q.position);
+    }
+    if (u < 1) {
       doRuky(p.kdo, q, p.druh);
       p.kdo.updateMatrixWorld();
       pan.updateMatrixWorld();
@@ -144,6 +167,7 @@ function podejKrok(dt) {
   }
   if (p.t > PODT) {
     h.pod = null;
+    p.hned?.();
     podPo = p.po ? { t: 0.9, f: p.po } : null;
   }
 }

@@ -94,7 +94,8 @@ function lamCil(q, u, s) {
   q.s = s;
   q.v ??= 0;
   q.cas = 0;
-  if (q.zn) return zv('popel', 6, q.x, q.z);
+  zv('tyc', 6, q.x, q.z);
+  if (q.zn) return;
   if (q.cil > 0.35 && !q.L[2]) {
     q.L[2] = 1;
     lamN = null; // přepočítá mapu světel

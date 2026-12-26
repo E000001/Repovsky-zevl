@@ -179,3 +179,4 @@ Výš! Výš!|piper|fy
 Ještě jednou!|piper|fy
 To se nepočítá!|piper|fy
 Ty jo, ty seš rychlej!|piper|fy
+Dobrou chuť!|piper|ff

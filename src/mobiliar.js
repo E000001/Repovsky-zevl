@@ -174,6 +174,53 @@ const sloupMisto = (x, z) =>
   !D.stromy.some(q => k2(x, z, q[0], q[1]) < 0.9) &&
   !stozary.some(q => k2(x, z, q[0], q[1]) < 2) &&
   !popel.L.some(q => k2(x, z, q[2], q[3]) < 0.7);
+// v bočních ulicích občas auto těsně podél plotu; pořadí je napříč ulicemi, ať omezený počet nezaplní jen první z nich
+function autaUPlotu(jina, vadi) {
+  let R = 4021;
+  const r = () => (R = (R * 16807) % 2147483647) / 2147483647,
+    hlavni = [cesty.s3, cesty.s1, cesty.vych].filter(Boolean),
+    // jako mistoAuta, jen bez kmenů a sloupů: ty se do mřížky dávají až při startu hry, tady je hlídá vadi
+    vejde = (x, z, a, l) => {
+      const [c, n] = vpredG(a);
+      for (let i = -l / 2; i <= l / 2 + 0.01; i += l / 4)
+        for (const b of [-0.9, 0.9]) if (!volnoZdi(x + c * i + n * b, z + n * i - c * b)) return false;
+      return !plotAuta(x, z, a, l);
+    },
+    V = [];
+  D.ulice.forEach((l, ui) => {
+    if (ui < 2) return;
+    let od = 6 + r() * 14,
+      n = 0;
+    for (const [x, z, nx, nz] of krokem(l, 1)) {
+      if (--od > 0) continue;
+      if (Math.abs(x) > D.W / 2 - 14 || Math.abs(z) > D.H / 2 - 14 || Math.hypot(x - 118, z - 20) < 34) continue;
+      if (hlavni.some(t => k2(bod(t, blizko(t, x, z)).x, bod(t, blizko(t, x, z)).z, x, z) < 7)) continue;
+      // u křižovatky se neparkuje
+      if (D.ulice.some((q, j) => j != ui && q.some((v, e) => e % 2 == 0 && k2(v, q[e + 1], x, z) < 9))) continue;
+      for (const e of r() < 0.5 ? [1, -1] : [-1, 1]) {
+        const a = Math.atan2(-nx * e, -nz * e) + Math.PI / 2 + (r() < 0.5 ? Math.PI : 0) + (r() - 0.5) * 0.05,
+          misto = o => [x + nx * e * o, z + nz * e * o];
+        // od kraje vozovky k plotu; bez plotu tu auto nestojí
+        let o = 3.45;
+        if (!vejde(...misto(o), a, 4.7)) continue;
+        while (o < 9 && vejde(...misto(o + 0.1), a, 4.7)) o += 0.1;
+        if (o > 8.9 || !plotAuta(...misto(o + 0.15), a, 4.7)) continue;
+        const [X, Z] = misto(Math.max(3.45, o - 0.12));
+        if (
+          vadi([X, Z, a]) ||
+          D.brany.some(q => k2(q[0], q[1], X, Z) < 4.6) ||
+          sloupky.some(q => k2(q[0], q[1], X, Z) < 3) ||
+          [...jina, ...V.map(v => v[1])].some(b => k2(b[0], b[1], X, Z) < 13)
+        )
+          continue;
+        V.push([n++ + r() * 0.5, [X, Z, a]]);
+        od = 24 + r() * 36;
+        break;
+      }
+    }
+  });
+  return V.sort((a, b) => a[0] - b[0]).map(v => v[1]);
+}
 function mobiliar() {
   const o = { p: [], c: [] },
     oD = { p: [], c: [] },
@@ -310,19 +357,26 @@ function mobiliar() {
   };
   const B = ['#a9adaf', '#8f9396', '#dfe1e0', '#1f2a44', '#8d1f1c', '#2b2e30', '#5a4a42', '#2d5f9e', '#c8362c', '#e9e9e6'],
     T = ['kombi', 'hatch', 'kombi', 'suv', 'hatch', 'kombi', 'van'];
-  body
-    .filter(q => !vadi(q))
-    .slice(0, mobil ? 26 : 60)
-    .forEach(([x, z, a], i) => {
-      const t = T[(i * 5 + 2) % 7],
-        q = vuz(B[(i * 7 + 3) % 10], t);
-      q.rotation.y = a;
-      q.position.set(x, vyska(x, z) + 0.04, z);
-      q.userData = { l: t == 'van' ? 5.2 : 4.5, park: 1, v: 0, dom: [x, z, a] };
-      q.frustumCulled = true;
-      scene.add(q);
-      parkuje.push(q);
-    });
+  const mista_ = body.filter(q => !vadi(q)),
+    stoji_ = mista_.splice(0, mobil ? 26 : 60);
+  // podél plotů a pak rovnoměrně ulice, na které se dřív nedostalo
+  stoji_.push(...autaUPlotu(stoji_, vadi).slice(0, mobil ? 8 : 20));
+  const kolik = mobil ? 10 : 24,
+    po = Math.max(1, mista_.length / kolik);
+  for (let i = 0; i < mista_.length; i += po) {
+    const q = mista_[Math.floor(i)];
+    if (stoji_.every(b => k2(b[0], b[1], q[0], q[1]) > 13)) stoji_.push(q);
+  }
+  stoji_.forEach(([x, z, a], i) => {
+    const t = T[(i * 5 + 2) % 7],
+      q = vuz(B[(i * 7 + 3) % 10], t);
+    q.rotation.y = a;
+    q.position.set(x, vyska(x, z) + 0.04, z);
+    q.userData = { l: t == 'van' ? 5.2 : 4.5, park: 1, v: 0, dom: [x, z, a] };
+    q.frustumCulled = true;
+    scene.add(q);
+    parkuje.push(q);
+  });
   // stávající přechod a značky u obecního úřadu
   const c = cesty.s3 || trasa(D.cesty.s3),
     q = bod(c, blizko(c, 52, 50)),

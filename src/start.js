@@ -113,6 +113,7 @@ async function start() {
   ovladani();
   hraOvladani();
   kouleInit();
+  casovacInit();
   pauzaInit();
   kvInit();
   velikost();
@@ -137,6 +138,10 @@ async function start() {
   performance.mark('hotovo');
   window.sim = {
     pauzaDej,
+    get cas_() {
+      return casN;
+    },
+    casTik,
     avatarMuj,
     avatarOver,
     nactiDetail,

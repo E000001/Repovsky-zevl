@@ -85,7 +85,7 @@ function akceTed() {
   const h = hra,
     b = bodBlizko(),
     q = dum ? null : nejblizsi();
-  if (h.pod) return null;
+  if (h.pod) return objPriprava() ? ['Přeskočit', akce] : null;
   if (b && !(q && h.prom <= 0.05)) return [akceKr(b[3]), akce];
   if (q) return ['Nastoupit', akce];
   if (dum) return dum.hra || h.mise ? null : ['Jít ven', navrat];

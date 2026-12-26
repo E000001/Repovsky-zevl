@@ -2,7 +2,7 @@
 // hra.pauza je jediný příznak pauzy; svět i pevný krok stojí, obraz se obnovuje jen občas.
 function pauzaDej(on) {
   const h = hra;
-  if (!h || !!h.pauza === on) return;
+  if (!h || !!h.pauza === on || (!on && casKonec())) return;
   h.pauza = on ? 1 : 0;
   $('pauza').hidden = !on;
   for (const k in kl) delete kl[k];
@@ -34,6 +34,7 @@ function pauzaPopis() {
   t('motor').textContent = 'Motor: ' + MOTORY[motId()].n;
   t('vibr').hidden = !vibJde();
   t('vibr').textContent = 'Vibrace: ' + (vibZap() ? 'zapnuté' : 'vypnuté');
+  t('cas').textContent = casPopis();
   t('kval').textContent = $('kval').textContent;
   t('nove').textContent = pauzaNove ? 'Opravdu smazat peníze a rekordy?' : 'Začít od nuly';
 }
@@ -51,6 +52,7 @@ function pauzaInit() {
     if (p == 'zvuk') $('hzv').click();
     if (p == 'motor') motDalsi();
     if (p == 'vibr') vibDal();
+    if (p == 'cas') casOtevri();
     if (p == 'kval') $('kval').click();
     if (p == 'nove' && pauzaNove++) {
       hraKonec();
