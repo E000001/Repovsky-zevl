@@ -203,9 +203,18 @@ function letObraz(dt, X, Z) {
   pan.position.set(X - pc * Math.sin(L.l), T - Math.cos(L.l), Z - pn * Math.sin(L.l));
   kouKrok(dt);
   const [c, n] = vpred(h.cr + h.co),
-    d = 5.2 + Math.abs(L.v) * 0.07,
-    sk = Math.min(1.45, h.cp + Math.min(0.42, L.nad * 0.0022)),
-    q = Math.cos(sk) * d,
+    dl = 5.2 + Math.abs(L.v) * 0.07,
+    sk = Math.min(1.45, h.cp + Math.min(0.42, L.nad * 0.0022));
+  // za zády je dům: kamera zůstane před jeho stěnou
+  let d = dl;
+  for (let k = 0.5; k <= dl + 0.5; k += 0.5)
+    if (strecha(X - c * Math.cos(sk) * k, Z - n * Math.cos(sk) * k) > T + 0.3 + Math.sin(sk) * k) {
+      d = Math.max(0.6, k - 0.8);
+      break;
+    }
+  L.kd = Math.min(d, (L.kd ?? d) + (d - (L.kd ?? d)) * Math.min(1, dt * 3));
+  d = L.kd;
+  const q = Math.cos(sk) * d,
     cx = X - c * q,
     cz = Z - n * q,
     cy = T + 0.5 + Math.sin(sk) * d,
