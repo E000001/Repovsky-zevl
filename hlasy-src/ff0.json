@@ -1,0 +1,267 @@
+{
+ "voice_id": "cgGE92SRuOxx5NVajOvx",
+ "voice_name": "Andrejka - Causal",
+ "model_id": "eleven_v4",
+ "prompt": "[friendly] Vem jídlonosiče u okénka. Polévka je po okraj!\n\n[worried] Kdybys potkal paní s vodítkem, ztratil se jí pes.\n\n[worried] Bobík utekl někam k řece!\n\n[annoyed] U řeky je ale nepořádek. Bobík tam pořád něco žere.\n\n[nervous] Opatrně, vezu dort.\n\n[warm] Dobrou chuť!",
+ "duration_secs": 15.76,
+ "words": [
+  {
+   "text": "[friendly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.064
+  },
+  {
+   "text": "Vem",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.24
+  },
+  {
+   "text": "jídlonosiče",
+   "type": "word",
+   "start": 0.28,
+   "end": 0.96
+  },
+  {
+   "text": "u",
+   "type": "word",
+   "start": 1,
+   "end": 1.04
+  },
+  {
+   "text": "okénka.",
+   "type": "word",
+   "start": 1.12,
+   "end": 1.76
+  },
+  {
+   "text": "Polévka",
+   "type": "word",
+   "start": 1.92,
+   "end": 2.4
+  },
+  {
+   "text": "je",
+   "type": "word",
+   "start": 2.48,
+   "end": 2.56
+  },
+  {
+   "text": "po",
+   "type": "word",
+   "start": 2.64,
+   "end": 2.72
+  },
+  {
+   "text": "okraj!",
+   "type": "word",
+   "start": 2.84,
+   "end": 3.44
+  },
+  {
+   "text": "[worried]",
+   "type": "word",
+   "start": 3.6,
+   "end": 3.653
+  },
+  {
+   "text": "Kdybys",
+   "type": "word",
+   "start": 3.667,
+   "end": 4
+  },
+  {
+   "text": "potkal",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.32
+  },
+  {
+   "text": "paní",
+   "type": "word",
+   "start": 4.4,
+   "end": 4.64
+  },
+  {
+   "text": "s",
+   "type": "word",
+   "start": 4.68,
+   "end": 4.72
+  },
+  {
+   "text": "vodítkem,",
+   "type": "word",
+   "start": 4.84,
+   "end": 5.52
+  },
+  {
+   "text": "ztratil",
+   "type": "word",
+   "start": 5.6,
+   "end": 6
+  },
+  {
+   "text": "se",
+   "type": "word",
+   "start": 6.08,
+   "end": 6.16
+  },
+  {
+   "text": "jí",
+   "type": "word",
+   "start": 6.24,
+   "end": 6.32
+  },
+  {
+   "text": "pes.",
+   "type": "word",
+   "start": 6.4,
+   "end": 6.88
+  },
+  {
+   "text": "[worried]",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.184
+  },
+  {
+   "text": "Bobík",
+   "type": "word",
+   "start": 7.2,
+   "end": 7.52
+  },
+  {
+   "text": "utekl",
+   "type": "word",
+   "start": 7.64,
+   "end": 7.92
+  },
+  {
+   "text": "někam",
+   "type": "word",
+   "start": 7.947,
+   "end": 8.24
+  },
+  {
+   "text": "k",
+   "type": "word",
+   "start": 8.28,
+   "end": 8.32
+  },
+  {
+   "text": "řece!",
+   "type": "word",
+   "start": 8.36,
+   "end": 8.88
+  },
+  {
+   "text": "[annoyed]",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.177
+  },
+  {
+   "text": "U",
+   "type": "word",
+   "start": 9.189,
+   "end": 9.2
+  },
+  {
+   "text": "řeky",
+   "type": "word",
+   "start": 9.28,
+   "end": 9.52
+  },
+  {
+   "text": "je",
+   "type": "word",
+   "start": 9.6,
+   "end": 9.68
+  },
+  {
+   "text": "ale",
+   "type": "word",
+   "start": 9.8,
+   "end": 9.92
+  },
+  {
+   "text": "nepořádek.",
+   "type": "word",
+   "start": 10,
+   "end": 10.96
+  },
+  {
+   "text": "Bobík",
+   "type": "word",
+   "start": 11.04,
+   "end": 11.28
+  },
+  {
+   "text": "tam",
+   "type": "word",
+   "start": 11.36,
+   "end": 11.52
+  },
+  {
+   "text": "pořád",
+   "type": "word",
+   "start": 11.6,
+   "end": 12
+  },
+  {
+   "text": "něco",
+   "type": "word",
+   "start": 12.053,
+   "end": 12.32
+  },
+  {
+   "text": "žere.",
+   "type": "word",
+   "start": 12.36,
+   "end": 12.84
+  },
+  {
+   "text": "[nervous]",
+   "type": "word",
+   "start": 12.96,
+   "end": 13.067
+  },
+  {
+   "text": "Opatrně,",
+   "type": "word",
+   "start": 13.093,
+   "end": 13.76
+  },
+  {
+   "text": "vezu",
+   "type": "word",
+   "start": 13.88,
+   "end": 14.08
+  },
+  {
+   "text": "dort.",
+   "type": "word",
+   "start": 14.12,
+   "end": 14.64
+  },
+  {
+   "text": "[warm]",
+   "type": "word",
+   "start": 14.8,
+   "end": 14.848
+  },
+  {
+   "text": "Dobrou",
+   "type": "word",
+   "start": 14.864,
+   "end": 15.12
+  },
+  {
+   "text": "chuť!",
+   "type": "word",
+   "start": 15.2,
+   "end": 15.84
+  }
+ ]
+}

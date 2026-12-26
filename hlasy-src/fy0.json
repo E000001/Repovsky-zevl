@@ -1,0 +1,687 @@
+{
+ "voice_id": "3FbNtU0SWoXyAlLXAVK6",
+ "voice_name": "Pipinka - Young & Fresh",
+ "model_id": "eleven_v4",
+ "prompt": "[cheerful] Dobrý den, jakou si dáte?\n\n[cheerful] Ahoj, jakou zmrzku si dáš?\n\n[warm] Prosím. Ať vám chutná!\n\n[warm] Tady máš. Ať ti chutná!\n\n[friendly] Jedno pivo, prosím.\n\n[friendly] Jednu kofolu, prosím.\n\n[happy] Jednu zmrzlinu, prosím.\n\n[friendly] Jeden rum, prosím.\n\n[friendly] Jednou guláš, prosím.\n\n[cheerful] Na Řepov!\n\n[laughing] Příští platím já. Možná.\n\n[happy] Hele, a zítra zase?\n\n[friendly] Dobře, žes mávnul.\n\n[satisfied] Díky, už mám dost.\n\n[excited] Mám tě!\n\n[excited] Výš! Výš!\n\n[excited] Ještě jednou!\n\n[annoyed] To se nepočítá!\n\n[amazed] Ty jo, ty seš rychlej!\n\n[friendly] Znáš to tu. Nafotíš mi místa pro návrh?\n\n[calm] Každé místo jednou dnes a jednou po úpravách.\n\n[happy] S tímhle můžu na projednání. Lidi teď budou potřebovat odvoz.",
+ "duration_secs": 43.28,
+ "words": [
+  {
+   "text": "[cheerful]",
+   "type": "word",
+   "start": 0,
+   "end": 0.069
+  },
+  {
+   "text": "Dobrý",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.32
+  },
+  {
+   "text": "den,",
+   "type": "word",
+   "start": 0.4,
+   "end": 0.88
+  },
+  {
+   "text": "jakou",
+   "type": "word",
+   "start": 1,
+   "end": 1.2
+  },
+  {
+   "text": "si",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.36
+  },
+  {
+   "text": "dáte?",
+   "type": "word",
+   "start": 1.4,
+   "end": 1.92
+  },
+  {
+   "text": "[cheerful]",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.147
+  },
+  {
+   "text": "Ahoj,",
+   "type": "word",
+   "start": 2.16,
+   "end": 2.8
+  },
+  {
+   "text": "jakou",
+   "type": "word",
+   "start": 2.88,
+   "end": 3.12
+  },
+  {
+   "text": "zmrzku",
+   "type": "word",
+   "start": 3.16,
+   "end": 3.52
+  },
+  {
+   "text": "si",
+   "type": "word",
+   "start": 3.6,
+   "end": 3.68
+  },
+  {
+   "text": "dáš?",
+   "type": "word",
+   "start": 3.72,
+   "end": 4.24
+  },
+  {
+   "text": "[warm]",
+   "type": "word",
+   "start": 4.4,
+   "end": 4.592
+  },
+  {
+   "text": "Prosím.",
+   "type": "word",
+   "start": 4.656,
+   "end": 5.12
+  },
+  {
+   "text": "Ať",
+   "type": "word",
+   "start": 5.28,
+   "end": 5.44
+  },
+  {
+   "text": "vám",
+   "type": "word",
+   "start": 5.48,
+   "end": 5.68
+  },
+  {
+   "text": "chutná!",
+   "type": "word",
+   "start": 5.72,
+   "end": 6.32
+  },
+  {
+   "text": "[warm]",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.528
+  },
+  {
+   "text": "Tady",
+   "type": "word",
+   "start": 6.544,
+   "end": 6.72
+  },
+  {
+   "text": "máš.",
+   "type": "word",
+   "start": 6.76,
+   "end": 7.24
+  },
+  {
+   "text": "Ať",
+   "type": "word",
+   "start": 7.36,
+   "end": 7.52
+  },
+  {
+   "text": "ti",
+   "type": "word",
+   "start": 7.6,
+   "end": 7.68
+  },
+  {
+   "text": "chutná!",
+   "type": "word",
+   "start": 7.72,
+   "end": 8.16
+  },
+  {
+   "text": "[friendly]",
+   "type": "word",
+   "start": 8.48,
+   "end": 8.54
+  },
+  {
+   "text": "Jedno",
+   "type": "word",
+   "start": 8.56,
+   "end": 8.8
+  },
+  {
+   "text": "pivo,",
+   "type": "word",
+   "start": 8.88,
+   "end": 9.16
+  },
+  {
+   "text": "prosím.",
+   "type": "word",
+   "start": 9.2,
+   "end": 9.84
+  },
+  {
+   "text": "[friendly]",
+   "type": "word",
+   "start": 10,
+   "end": 10.048
+  },
+  {
+   "text": "Jednu",
+   "type": "word",
+   "start": 10.064,
+   "end": 10.24
+  },
+  {
+   "text": "kofolu,",
+   "type": "word",
+   "start": 10.32,
+   "end": 10.76
+  },
+  {
+   "text": "prosím.",
+   "type": "word",
+   "start": 10.8,
+   "end": 11.44
+  },
+  {
+   "text": "[happy]",
+   "type": "word",
+   "start": 11.6,
+   "end": 11.66
+  },
+  {
+   "text": "Jednu",
+   "type": "word",
+   "start": 11.68,
+   "end": 11.92
+  },
+  {
+   "text": "zmrzlinu,",
+   "type": "word",
+   "start": 12,
+   "end": 12.6
+  },
+  {
+   "text": "prosím.",
+   "type": "word",
+   "start": 12.64,
+   "end": 13.28
+  },
+  {
+   "text": "[friendly]",
+   "type": "word",
+   "start": 13.44,
+   "end": 13.5
+  },
+  {
+   "text": "Jeden",
+   "type": "word",
+   "start": 13.52,
+   "end": 13.76
+  },
+  {
+   "text": "rum,",
+   "type": "word",
+   "start": 13.84,
+   "end": 14.12
+  },
+  {
+   "text": "prosím.",
+   "type": "word",
+   "start": 14.16,
+   "end": 14.8
+  },
+  {
+   "text": "[friendly]",
+   "type": "word",
+   "start": 14.96,
+   "end": 15.02
+  },
+  {
+   "text": "Jednou",
+   "type": "word",
+   "start": 15.04,
+   "end": 15.36
+  },
+  {
+   "text": "guláš,",
+   "type": "word",
+   "start": 15.4,
+   "end": 15.92
+  },
+  {
+   "text": "prosím.",
+   "type": "word",
+   "start": 16,
+   "end": 16.52
+  },
+  {
+   "text": "[cheerful]",
+   "type": "word",
+   "start": 16.72,
+   "end": 16.787
+  },
+  {
+   "text": "Na",
+   "type": "word",
+   "start": 16.8,
+   "end": 16.88
+  },
+  {
+   "text": "Řepov!",
+   "type": "word",
+   "start": 16.96,
+   "end": 17.64
+  },
+  {
+   "text": "[laughing]",
+   "type": "word",
+   "start": 17.76,
+   "end": 18.08
+  },
+  {
+   "text": "Příští",
+   "type": "word",
+   "start": 18.16,
+   "end": 18.56
+  },
+  {
+   "text": "platím",
+   "type": "word",
+   "start": 18.68,
+   "end": 18.96
+  },
+  {
+   "text": "já.",
+   "type": "word",
+   "start": 19.04,
+   "end": 19.48
+  },
+  {
+   "text": "Možná.",
+   "type": "word",
+   "start": 19.68,
+   "end": 20.4
+  },
+  {
+   "text": "[happy]",
+   "type": "word",
+   "start": 20.56,
+   "end": 20.656
+  },
+  {
+   "text": "Hele,",
+   "type": "word",
+   "start": 20.688,
+   "end": 21.04
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 21.12,
+   "end": 21.28
+  },
+  {
+   "text": "zítra",
+   "type": "word",
+   "start": 21.36,
+   "end": 21.68
+  },
+  {
+   "text": "zase?",
+   "type": "word",
+   "start": 21.72,
+   "end": 22.24
+  },
+  {
+   "text": "[friendly]",
+   "type": "word",
+   "start": 22.4,
+   "end": 22.46
+  },
+  {
+   "text": "Dobře,",
+   "type": "word",
+   "start": 22.48,
+   "end": 22.84
+  },
+  {
+   "text": "žes",
+   "type": "word",
+   "start": 22.88,
+   "end": 22.96
+  },
+  {
+   "text": "mávnul.",
+   "type": "word",
+   "start": 23.04,
+   "end": 23.68
+  },
+  {
+   "text": "[satisfied]",
+   "type": "word",
+   "start": 23.84,
+   "end": 23.9
+  },
+  {
+   "text": "Díky,",
+   "type": "word",
+   "start": 23.92,
+   "end": 24.44
+  },
+  {
+   "text": "už",
+   "type": "word",
+   "start": 24.56,
+   "end": 24.68
+  },
+  {
+   "text": "mám",
+   "type": "word",
+   "start": 24.72,
+   "end": 24.96
+  },
+  {
+   "text": "dost.",
+   "type": "word",
+   "start": 25,
+   "end": 25.52
+  },
+  {
+   "text": "[excited]",
+   "type": "word",
+   "start": 25.68,
+   "end": 25.808
+  },
+  {
+   "text": "Mám",
+   "type": "word",
+   "start": 25.84,
+   "end": 26.08
+  },
+  {
+   "text": "tě!",
+   "type": "word",
+   "start": 26.16,
+   "end": 26.56
+  },
+  {
+   "text": "[excited]",
+   "type": "word",
+   "start": 26.72,
+   "end": 26.773
+  },
+  {
+   "text": "Výš!",
+   "type": "word",
+   "start": 26.787,
+   "end": 27.28
+  },
+  {
+   "text": "Výš!",
+   "type": "word",
+   "start": 27.36,
+   "end": 27.96
+  },
+  {
+   "text": "[excited]",
+   "type": "word",
+   "start": 28.08,
+   "end": 28.144
+  },
+  {
+   "text": "Ještě",
+   "type": "word",
+   "start": 28.16,
+   "end": 28.48
+  },
+  {
+   "text": "jednou!",
+   "type": "word",
+   "start": 28.56,
+   "end": 29.16
+  },
+  {
+   "text": "[annoyed]",
+   "type": "word",
+   "start": 29.28,
+   "end": 29.394
+  },
+  {
+   "text": "To",
+   "type": "word",
+   "start": 29.417,
+   "end": 29.44
+  },
+  {
+   "text": "se",
+   "type": "word",
+   "start": 29.52,
+   "end": 29.6
+  },
+  {
+   "text": "nepočítá!",
+   "type": "word",
+   "start": 29.68,
+   "end": 30.72
+  },
+  {
+   "text": "[amazed]",
+   "type": "word",
+   "start": 30.88,
+   "end": 31.04
+  },
+  {
+   "text": "Ty",
+   "type": "word",
+   "start": 31.08,
+   "end": 31.12
+  },
+  {
+   "text": "jo,",
+   "type": "word",
+   "start": 31.2,
+   "end": 31.52
+  },
+  {
+   "text": "ty",
+   "type": "word",
+   "start": 31.6,
+   "end": 31.68
+  },
+  {
+   "text": "seš",
+   "type": "word",
+   "start": 31.76,
+   "end": 32
+  },
+  {
+   "text": "rychlej!",
+   "type": "word",
+   "start": 32.08,
+   "end": 32.72
+  },
+  {
+   "text": "[friendly]",
+   "type": "word",
+   "start": 32.88,
+   "end": 32.94
+  },
+  {
+   "text": "Znáš",
+   "type": "word",
+   "start": 32.96,
+   "end": 33.28
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 33.36,
+   "end": 33.44
+  },
+  {
+   "text": "tu.",
+   "type": "word",
+   "start": 33.52,
+   "end": 33.84
+  },
+  {
+   "text": "Nafotíš",
+   "type": "word",
+   "start": 34,
+   "end": 34.4
+  },
+  {
+   "text": "mi",
+   "type": "word",
+   "start": 34.48,
+   "end": 34.56
+  },
+  {
+   "text": "místa",
+   "type": "word",
+   "start": 34.6,
+   "end": 34.88
+  },
+  {
+   "text": "pro",
+   "type": "word",
+   "start": 34.96,
+   "end": 35.04
+  },
+  {
+   "text": "návrh?",
+   "type": "word",
+   "start": 35.08,
+   "end": 35.68
+  },
+  {
+   "text": "[calm]",
+   "type": "word",
+   "start": 35.84,
+   "end": 35.947
+  },
+  {
+   "text": "Každé",
+   "type": "word",
+   "start": 35.973,
+   "end": 36.24
+  },
+  {
+   "text": "místo",
+   "type": "word",
+   "start": 36.28,
+   "end": 36.56
+  },
+  {
+   "text": "jednou",
+   "type": "word",
+   "start": 36.64,
+   "end": 36.96
+  },
+  {
+   "text": "dnes",
+   "type": "word",
+   "start": 37,
+   "end": 37.44
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 37.52,
+   "end": 37.6
+  },
+  {
+   "text": "jednou",
+   "type": "word",
+   "start": 37.68,
+   "end": 38
+  },
+  {
+   "text": "po",
+   "type": "word",
+   "start": 38.08,
+   "end": 38.16
+  },
+  {
+   "text": "úpravách.",
+   "type": "word",
+   "start": 38.24,
+   "end": 39
+  },
+  {
+   "text": "[happy]",
+   "type": "word",
+   "start": 39.12,
+   "end": 39.18
+  },
+  {
+   "text": "S",
+   "type": "word",
+   "start": 39.2,
+   "end": 39.28
+  },
+  {
+   "text": "tímhle",
+   "type": "word",
+   "start": 39.36,
+   "end": 39.76
+  },
+  {
+   "text": "můžu",
+   "type": "word",
+   "start": 39.8,
+   "end": 40.08
+  },
+  {
+   "text": "na",
+   "type": "word",
+   "start": 40.16,
+   "end": 40.24
+  },
+  {
+   "text": "projednání.",
+   "type": "word",
+   "start": 40.32,
+   "end": 41.24
+  },
+  {
+   "text": "Lidi",
+   "type": "word",
+   "start": 41.28,
+   "end": 41.52
+  },
+  {
+   "text": "teď",
+   "type": "word",
+   "start": 41.6,
+   "end": 41.72
+  },
+  {
+   "text": "budou",
+   "type": "word",
+   "start": 41.76,
+   "end": 42
+  },
+  {
+   "text": "potřebovat",
+   "type": "word",
+   "start": 42.08,
+   "end": 42.64
+  },
+  {
+   "text": "odvoz.",
+   "type": "word",
+   "start": 42.72,
+   "end": 43.36
+  }
+ ]
+}
