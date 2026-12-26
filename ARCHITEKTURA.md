@@ -117,6 +117,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 
 ## Podrobnosti domů a plotů (`src/detaily.js`, `src/domy4.js`)
 - Vše podle pohledů z ulice, klíčem je číslo domu v `D.domy`. `PRUC` popisuje jednu stěnu (okna, dveře, vrata, barevná pole, opadanou omítku, balkony, stříšky), `DROBNE` pilířky, schránky a střešní okna, `PLOTYJ` druh a barvy plotu. Popis domů, které v datech chybí, je ve `FASN`; `web/data.json` se nemění.
+- Jižní polovina obce (z ≥ 0) má doplňky v `src/detaily_jih.js`: další záznamy do `PRUC`, `HMOTY` a `DROBNE`, vzhled domů `JIHF`, ploty `JIHP` (podle domu), `JIHU` (podle místa), `JIHN` a `JIHL` (nové), zeleň `JIHZ`, řadu garáží `JIHG` a v `jihDrobnosti()` volně stojící věci v síti domů. Klíč `PRUC` s písmenem (`116b`) popisuje druhou stěnu téhož domu, první značka `>n` říká, o kolik stěn dál leží.
 - Dům s `PRUC` má na té stěně jen holou zeď a prvky přidá `pruceli()` jako ploché díly do společné sítě fasád. Prostorové díly jdou do sítě `ko` v `domy()`. Obojí je bez volání navíc.
 - Úsek v `D.ploty` má nepovinnou devátou položku `{ b, z, v, vb, k }`: barva výplně, zdivo, pole vrat v atlasu, barva vrat, krytka zídky. Pole atlasu plotů jsou světlá a barví je vrchol.
 - `OTOCENE` a `VYSKY` opravují hřeben a výšku tam, kde je data mají jinak než pohled.

@@ -113,6 +113,19 @@ function hmObrys(c, l) {
   if (c.t != 'S') return [[a, 0], [b, 0], [b, c.q], [a, c.l]]; // prettier-ignore
   return [[a, 0], [b, 0], [b, c.q], ...hmVrsek(a, b, c.l, c.q, c.hr, a + (b - a) * c.r, c.p), [a, c.l]]; // prettier-ignore
 }
+// obrysy téže hmoty při pohledu z boku (nebo zezadu), zleva doprava: části, které na tu stěnu dosahují
+function hmBok(H, P, fr, F) {
+  const { t, N, h, l } = hmRam(P, fr),
+    s = F.N[0] * t[0] + F.N[1] * t[1],
+    zad = Math.abs(s) < 0.5;
+  return H.C.filter(c => (zad ? c.z1 == 1 : s > 0 ? c.x1 == 1 : !c.x0)).map(c => {
+    if (zad) return hmObrys(c, l).map(([x, y]) => [l - x, y]);
+    // vpravo je průčelí na levém kraji stěny, vlevo na pravém
+    const [a, b] = s > 0 ? [c.z0 * h, c.z1 * h] : [h - c.z1 * h, h - c.z0 * h],
+      v = c.t == 'S' || c.t == 'U' ? (s > 0 ? c.q : c.l) : c.ok;
+    return [[a, 0], [b, 0], [b, v], ...(c.t == 'P' ? hmVrsek(a, b, v, v, c.hr, (a + b) / 2, c.p) : []), [a, v]]; // prettier-ignore
+  });
+}
 const hmVrsek = (a, b, l, q, H, r, p) => {
   if (!p) return [[r, H]];
   const y = H - p * (H - Math.max(l, q));
@@ -130,8 +143,10 @@ const hmVyska = (O, x) => {
   return v;
 };
 // postaví zdi, střechy a vikýře jednoho domu; pomocníci jsou z domy()
-function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, rbt }) {
+function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, rbt, P }) {
   const { l, h, A, t, N } = R,
+    // číslo boční stěny podle směru obrysu; bez druhé popsané stěny na něm nezáleží
+    zpet = P && (P[(fr + 1) % 4].x - P[fr].x) * t[0] + (P[(fr + 1) % 4].y - P[fr].y) * t[1] < 0,
     pt = (x, y, z) => [A.x + t[0] * x - N[0] * z, zem + y, A.y + t[1] * x - N[1] * z],
     v2 = (x, z) => new THREE.Vector2(A.x + t[0] * x - N[0] * z, A.y + t[1] * x - N[1] * z),
     cara = (p, q, w, v, c) => tyc(new THREE.Vector2(p[0], p[2]), p[1], new THREE.Vector2(q[0], q[2]), q[1], w, v, c),
@@ -217,7 +232,7 @@ function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin,
       let od = W.p.length;
       const zed = (a, q, k, v, x, z, vnejsi) => {
         od = W.p.length;
-        if (vnejsi) wall(a, q, (fr + k) % 4, v, x0);
+        if (vnejsi) wall(a, q, (fr + (zpet ? 4 - k : k)) % 4, v, x0);
         else kva(a, q, 0, zem + Math.min(2, v - 0.5), zem + v, 2, 0);
         ven(od, x, z);
       };
