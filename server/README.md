@@ -1,5 +1,11 @@
 # Společná hra na Cloudflare
-Jeden Worker vydává soubory z `web/` a předává zprávy mezi hráči (`/ws`). Nejvýš 10 hráčů na jeden kód party. Nic se neukládá ani nenahrává.
+Jeden Worker vydává soubory z `web/` a předává zprávy mezi hráči (`/ws`). Nejvýš 10 hráčů na jeden kód party. Hovor ani poloha se neukládají, jen součty hraní po dnech (níže).
+
+## Počítadlo hraní
+`pocitadlo.js` sčítá po dnech hráče, spuštění a odehrané minuty. Hra (`src/pocitadlo.js`) pošle začátek a pak každou odehranou minutu, bez jména a čísla hráče; server adresu neukládá. Cookie `zevl` nese jen datum posledního hraní, platí 400 dní (víc prohlížeče nedovolí) a každým hraním se prodlouží. Hráč to vypne v pauze.
+- Settings → Variables and Secrets → Secret `PREHLED` = heslo, nejmíň 12 znaků. Bez něj je přehled vypnutý, počítá se i tak.
+- Přehled: `https://adresa/prehled`, jméno libovolné, heslo `PREHLED`. Tabulka: `/prehled.csv`.
+- Zda cookie vyžaduje souhlas hráčů, ověř před veřejným nasazením.
 
 ## Napojení na GitHub (bez příkazové řádky)
 Cloudflare → Workers & Pages → Create → Import a repository → tento repozitář.
@@ -11,7 +17,8 @@ Cloudflare → Workers & Pages → Create → Import a repository → tento repo
 Pozvánka: `https://adresa/#parta=kód`. Změna `PARTY` starý odkaz zneplatní.
 
 ## Zkouška u sebe
-    echo 'PARTY=zkusebni-parta-1' > server/.dev.vars
+    printf 'PARTY=zkusebni-parta-1\nPREHLED=zkusebni-heslo-1\n' > server/.dev.vars
     npm run build && npx wrangler@4.177.0 dev -c server/wrangler.toml --port 8799
     node tests/server.mjs ws://127.0.0.1:8799/ws zkusebni-parta-1    # potřebuje balíček ws
+    node tests/server_pocitadlo.mjs http://127.0.0.1:8799 zkusebni-heslo-1    # jen s prázdným server/.wrangler
     node tests/server_hra.cjs http://127.0.0.1:8799 zkusebni-parta-1

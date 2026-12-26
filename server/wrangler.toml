@@ -5,12 +5,20 @@ compatibility_date = "2026-12-01"
 [assets]
 directory = "../web"
 binding = "ASSETS"
-run_worker_first = ["/ws"]
+run_worker_first = ["/ws", "/hraje", "/prehled", "/prehled.csv"]
 
 [[durable_objects.bindings]]
 name = "MISTNOST"
 class_name = "Mistnost"
 
+[[durable_objects.bindings]]
+name = "POCITADLO"
+class_name = "Pocitadlo"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Mistnost"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Pocitadlo"]

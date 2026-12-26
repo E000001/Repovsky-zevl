@@ -43,6 +43,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `src/postoj.js`, skok: `SKOK` má odraz, vrchol a dopad, mezi nimi se přechází podle svislé rychlosti `N.sk`. Dosednutí je pružina `dosed()` a `dosedKrok()`, pokrčí kolena přes `N.dr`.
 - `src/ruka.js`, `src/penize.js`: věc v ruce s podáním od obsluhy, výpis peněženky.
 - `src/objednavka.js`: příprava před podáním (`pri` sekund v záporném čase `h.pod.t`, pohyb v `deje(t)`), záběry kamery `objZaber` (`h.zab`), jídlo na pult a obrázky v nabídce (čtvrtý prvek položky `nabidka`). E nebo chůze přípravu přeskočí, při omezeném pohybu (`klid`) kamera zůstane. V testu ji přeskočí `sim.akce()`.
+- `src/pocitadlo.js`, `server/pocitadlo.js`: počítání hraní na Cloudflare, popis v `server/README.md`. Na claude.ai a localhostu neběží, zkouší se s `?pocitej`. Zkouška: `node tests/run.mjs pocitadlo` a `tests/server_pocitadlo.mjs`.
 - `src/casovac.js`: dětský časovač v pauze. Ukládá se do `casovac` (minuty denně, zbytek, den, otisk kódu), „Začít od nuly“ ho nechává; počítá jen běžící hru.
 - Auta u plotů v bočních ulicích hledá `autaUPlotu` v `src/mobiliar.js`; že nestojí v jízdním pruhu ani v ničem jiném, hlídá `prekazky`.
 - `src/radvenek.js`, `src/rohzmr.js`: Radnice zvenku a křižovatka u zmrzliny. `BEZSLOUPU` jsou kruhy, kam se nedá sloup.

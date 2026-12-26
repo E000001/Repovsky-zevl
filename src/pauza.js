@@ -35,6 +35,7 @@ function pauzaPopis() {
   t('vibr').hidden = !vibJde();
   t('vibr').textContent = 'Vibrace: ' + (vibZap() ? 'zapnuté' : 'vypnuté');
   t('cas').textContent = casPopis();
+  t('poc').textContent = pocPopis();
   t('kval').textContent = $('kval').textContent;
   t('nove').textContent = pauzaNove ? 'Opravdu smazat peníze a rekordy?' : 'Začít od nuly';
 }
@@ -53,6 +54,7 @@ function pauzaInit() {
     if (p == 'motor') motDalsi();
     if (p == 'vibr') vibDal();
     if (p == 'cas') casOtevri();
+    if (p == 'poc') pocPrepni();
     if (p == 'kval') $('kval').click();
     if (p == 'nove' && pauzaNove++) {
       hraKonec();
@@ -69,7 +71,7 @@ function pauzaInit() {
       if (!hra?.pauza) return;
       if (e.code == 'Escape' && !e.repeat) pauzaDej(false);
       if (/^Arrow(Up|Down)$/.test(e.code)) {
-        const L = [...$('pzb').children],
+        const L = [...$('pzb').children].filter(b => !b.hidden),
           i = L.indexOf(document.activeElement);
         L[(i + (e.code == 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus();
         e.preventDefault();

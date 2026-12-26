@@ -114,6 +114,7 @@ async function start() {
   hraOvladani();
   kouleInit();
   casovacInit();
+  pocInit();
   pauzaInit();
   kvInit();
   velikost();
@@ -142,6 +143,7 @@ async function start() {
       return casN;
     },
     casTik,
+    pocTik,
     avatarMuj,
     avatarOver,
     nactiDetail,

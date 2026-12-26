@@ -1,6 +1,8 @@
 // Společná hra na Cloudflare: soubory z ../web a jedna místnost (Durable Object) na každý kód party.
-// Server jen přeposílá, nic neukládá na disk ani nezapisuje, co hráči říkají. Kódy jsou v tajné hodnotě PARTY.
+// Místnost jen přeposílá, nic neukládá na disk ani nezapisuje, co hráči říkají. Součty hraní po dnech vede pocitadlo.js. Kódy jsou v tajné hodnotě PARTY.
 import { DurableObject } from 'cloudflare:workers';
+import { hraje, prehled } from './pocitadlo.js';
+export { Pocitadlo } from './pocitadlo.js';
 
 const MAX = 10, // hráčů v partě
   ZPRAVA = 4096,
@@ -12,6 +14,8 @@ const MAX = 10, // hráčů v partě
 export default {
   async fetch(q, env) {
     const u = new URL(q.url);
+    if (u.pathname == '/hraje') return hraje(q, env, u);
+    if (/^\/prehled(\.csv)?$/.test(u.pathname)) return prehled(q, env, u);
     if (u.pathname != '/ws') return env.ASSETS.fetch(q);
     if (q.headers.get('Upgrade') != 'websocket') return new Response('Jen pro hru', { status: 426 });
     // cizí stránka se připojit nesmí
