@@ -93,9 +93,15 @@ function podej(p) {
   p.kdo.ge = { k: 'poda', T: PODT, t: 0 };
 }
 const podV = new THREE.Vector3();
+let podPo = null; // co se stane chvilku po podání, ruce už má hráč volné
 function podejKrok(dt) {
   const h = hra,
     p = h?.pod;
+  if (podPo && (podPo.t -= dt) <= 0) {
+    const f = podPo.f;
+    podPo = null;
+    f();
+  }
   if (!p) return;
   if (h.au || h.let || h.sed || h.akt || !p.kdo.visible || !p.kdo.parent) return (h.pod = null);
   // přenesená postava už u pultu nestojí
@@ -136,9 +142,9 @@ function podejKrok(dt) {
     mluvT = 0;
     p.rec?.();
   }
-  if (p.t > PODT + (p.po ? 0.9 : 0)) {
+  if (p.t > PODT) {
     h.pod = null;
-    p.po?.();
+    podPo = p.po ? { t: 0.9, f: p.po } : null;
   }
 }
 // póza hráče, který něco nese nebo si bere

@@ -222,7 +222,7 @@ function runda(L) {
   const n = L.length + 1;
   return [
     `Runda pro ${n == 2 ? 'oba' : 'všechny ' + n}, ${55 * n} Kč`,
-    'Plzeň pro tebe a pro toho, koho jsi přivedl.',
+    'Plzeň pro tebe a pro toho, koho jsi ' + rod('přivedl.', 'přivedla.'),
     () => {
       if (L.every(p => p.runda > 2)) return (rekni('Díky, už mám dost.', L[0]), nabZprava('„Díky, už mám dost.“'));
       if (!zaplat(55 * n)) return;

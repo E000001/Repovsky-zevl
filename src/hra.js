@@ -21,6 +21,8 @@ const UKOLY = [
 // čísla: uloz(klíč) čte, uloz(klíč, hodnota) zapíše
 const uloz = (k, v) => (v === undefined ? +sklad.syrove(k) || 0 : sklad.syrove(k, v));
 const kc = n => n.toLocaleString('cs') + ' Kč',
+  // počet se správným tvarem slova: 1 bod, 2 body, 5 bodů
+  pocet = (n, a, b, c) => n.toLocaleString('cs') + ' ' + (n == 1 ? a : n > 1 && n < 5 ? b : c),
   mmss = s => {
     s = Math.max(0, s);
     return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -409,7 +411,7 @@ function akce() {
     b = bodBlizko();
   if (b && !(q && hra.prom <= 0.05)) return b[4]();
   if (q) {
-    if (hra.prom > 0.05) return zprava('Pil jsi. Auto nech stát, vyspi se na Rku.', 4);
+    if (hra.prom > 0.05) return zprava(rod('Pil', 'Pila') + ' jsi. Auto nech stát, vyspi se na Rku.', 4);
     nastup(q);
   } else zprava(mysl() ? 'Poblíž není auto. R přivolá tvoje.' : 'Poblíž není auto. Klepni sem a přijede.');
 }
@@ -496,8 +498,8 @@ function hraFyz(dt) {
   if (h.au && h.rad < 0 && Math.abs(h.v) * 3.6 > 58 && naCeste(X, Z) && Math.hypot(X - 118, Z - 15) < 35) {
     h.rad = 25;
     h.blesk = 1;
-    penize(-200, 'Pokuta z radaru na návsi');
-    zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, pokuta 200 Kč', 4);
+    const p = -penize(-200, 'Pokuta z radaru na návsi');
+    zprava('Radar na návsi: ' + Math.round(Math.abs(h.v) * 3.6) + ' km/h, ' + (p ? 'pokuta ' + kc(p) : 'na pokutu nemáš'), 4);
   }
 }
 // Jednou za snímek se skutečným dt: kamera, ukazatele, zvuk. Poloha hráče je tu interpolovaná, jen ke čtení.

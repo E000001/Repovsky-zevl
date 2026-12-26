@@ -27,12 +27,13 @@ const postup = Object.assign(POSTUP0(), {
 postup.nastav(sklad.cti('postup'));
 const UROVNE = [
   [0, 'Nováček'],
-  [3, 'Soused'],
+  [3, 'Soused', 'Sousedka'],
   [8, 'Místní'],
   [15, 'Pravá ruka návsi'],
-  [24, 'Srdcař'],
+  [24, 'Srdcař', 'Srdcařka'],
   [34, 'Legenda Řepova'],
 ];
+const urNaz = i => rod(UROVNE[i][1], UROVNE[i][2] || UROVNE[i][1]);
 // pověst = hvězdy za zakázky + navštívená místa návrhu + sportovní výkony
 const SPORT = { basket: [30, 'Basket za 30 bodů'], fotbal: [3, 'Tři góly ve fotbálku'], baba: [25, 'Na babu do 25 s'] };
 const secti = o => Object.values(o).reduce((a, b) => a + (+b || 0), 0),
@@ -48,8 +49,8 @@ function postupZmena(pred) {
   postup.uloz();
   let t = '';
   if (c > a) {
-    penize(100 * c, 'Nová úroveň: ' + UROVNE[c][1]);
-    t = 'Nová úroveň: ' + UROVNE[c][1] + ', +' + kc(100 * c) + '. ';
+    penize(100 * c, 'Nová úroveň: ' + urNaz(c));
+    t = 'Nová úroveň: ' + urNaz(c) + ', +' + kc(100 * c) + '. ';
     zv('cil');
   }
   const n = Object.keys(ODEMK).filter(i => nabizi(+i) && ODEMK[i] > pred && ODEMK[i] <= b);
@@ -60,7 +61,7 @@ function postupRadek() {
   const b = povest(),
     u = uroven_(b),
     d = UROVNE[u + 1];
-  return `${UROVNE[u][1]}, pověst ${b}` + (d ? `, do úrovně ${d[1]} chybí ${d[0] - b}` : '');
+  return `${urNaz(u)}, pověst ${b}` + (d ? `, do úrovně ${urNaz(u + 1)} chybí ${d[0] - b}` : '');
 }
 function zapisRekord(k, v) {
   const p = povest(),

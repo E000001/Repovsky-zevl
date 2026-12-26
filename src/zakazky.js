@@ -977,7 +977,7 @@ function ukolySeznam() {
         zam = zamceno(i);
       return `<button data-u="${i}"${tr}${zam ? ' disabled style="opacity:.55"' : ''}><b>${pred}${UKOLY[i][0]}${n ? ' ' + hvezdicky(n) : ''}</b><span>${
         zam ? `Odemkne se při pověsti ${ODEMK[i]}, máš ${b}.` : UKOLY[i][1]
-      }${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}${i == 9 && postup.rek.taxi ? ' Rekord: ' + postup.rek.taxi + ' jízd.' : ''}${ZAK[i]?.rek?.() || ''}</span></button>`;
+      }${i == 3 && r ? ' Rekord ' + mmss(r) + '.' : ''}${i == 9 && postup.rek.taxi ? ' Rekord: ' + pocet(postup.rek.taxi, 'jízda', 'jízdy', 'jízd') + '.' : ''}${ZAK[i]?.rek?.() || ''}</span></button>`;
     };
   const P = SEZNAM.filter(nabizi);
   return (

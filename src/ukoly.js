@@ -4,7 +4,7 @@ function ukol(i) {
   const h = hra;
   if (h.prom > 0.05) {
     panel(false);
-    return zprava('Pil jsi, řídit nemůžeš. Vyspi se na Rku.', 5);
+    return zprava(rod('Pil', 'Pila') + ' jsi, řídit nemůžeš. Vyspi se na Rku.', 5);
   }
   if (!UKOLY[i] || zamceno(i)) return;
   // práce v hale začíná rovnou tam, kde hráč stojí
@@ -140,7 +140,7 @@ function ukolKrok(dt, X, Z) {
   if (dt > 0) {
     casKrok(dt);
     napovedaKrok(dt, X, Z);
-    if (m && h.prom > 0.05) return konecUkolu(false, 'Pil jsi, zakázku dodělá někdo střízlivý.');
+    if (m && h.prom > 0.05) return konecUkolu(false, rod('Pil', 'Pila') + ' jsi, zakázku dodělá někdo střízlivý.');
   }
   if (zakA && zakA !== m) zakUklid();
   maj.visible = !!m;
@@ -196,8 +196,7 @@ function ukolKrok(dt, X, Z) {
       konecUkolu(
         m.bo >= 500,
         'Drift za ' +
-          m.bo.toLocaleString('cs') +
-          ' bodů' +
+          pocet(m.bo, 'bod', 'body', 'bodů') +
           (m.bo >= 500 ? '' : ', na hvězdu jich je potřeba 500. Rozjeď se, zatoč a podrž ruční brzdu') +
           (m.bo > r ? ', rekord.' : r ? '. Rekord ' + r.toLocaleString('cs') + '.' : '.'),
       );
@@ -252,6 +251,12 @@ function ukolKrok(dt, X, Z) {
 }
 
 let vysCeka;
+// stisk z rozjeté práce nebo hry (čísla disků, střela, ťukání) nesmí na výsledku nic zvolit
+function panelCeka() {
+  $('pan').classList.add('ceka');
+  clearTimeout(vysCeka);
+  vysCeka = setTimeout(() => $('pan').classList.remove('ceka'), 900);
+}
 function konecUkolu(ok, t) {
   const h = hra,
     m = h.mise,
@@ -281,10 +286,7 @@ function konecUkolu(ok, t) {
   zakUklid();
   h.posl = [ok, m.i];
   panel(true, (ok ? 'Hotovo. ' : 'Nevyšlo to. ') + t + (ok && m.vyd ? ' +' + kc(m.vyd) : ''));
-  // stisk z rozjeté práce (čísla disků, ťukání) nesmí na výsledku nic zvolit
-  $('pan').classList.add('ceka');
-  clearTimeout(vysCeka);
-  vysCeka = setTimeout(() => $('pan').classList.remove('ceka'), 900);
+  panelCeka();
   if (t2) $('pu').insertAdjacentHTML('afterbegin', t2);
   if (m.al) doplnAlbum();
 }

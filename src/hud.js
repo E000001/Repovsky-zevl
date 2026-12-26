@@ -4,11 +4,16 @@ function panel(on, t) {
   $('pan').hidden = !on;
   $('pan').classList.remove('ceka');
   $('ubtn').setAttribute('aria-expanded', on);
-  if (!on) return;
+  if (!on) {
+    // zavřená nabídka krámu nesmí dál poslouchat číslice
+    if (hra) hra.nab = null;
+    return;
+  }
   kou.pust?.();
   for (const k in kl) delete kl[k];
   $('pt').textContent = t || 'Projeď se Řepovem';
   $('ph').hidden = !!t;
+  $('phd').hidden = jsemDite();
   // po dokončené práci je první tlačítko zpět do volného pohybu, přesně tam, kde hráč stojí
   const konec = hra && !hra.mise && t,
     volne = `<button data-u="v"${konec ? ' class="zn"' : ''}><b>${konec ? 'Zpět do volného pohybu' : 'Volně po obci'}</b><span>${konec ? 'Zůstaneš tam, kde jsi.' : 'Bez úkolu, kam chceš.'}</span></button>`;
@@ -27,7 +32,7 @@ function panel(on, t) {
     ukolySeznam() +
     (hra
       ? '<h3>Volný čas</h3><div class="ka">' +
-        MISTA2.map((m, i) => `<button data-m="${i}"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('') +
+        MISTA2.map((m, i) => `<button data-m="${i}"><b>${m[0]}</b><span>${mistoPop(i)}</span></button>`).join('') +
         '</div>' +
         kapsa()
       : '');

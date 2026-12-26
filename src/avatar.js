@@ -128,6 +128,8 @@ const avZena = t => [1, 3, 7, 11].includes(t),
   avMer = a => a.m * (avDite(a.t) ? AV_DITE : 1);
 // hraje se za dítě: žádný alkohol, cigarety ani řeči o nich
 const jsemDite = () => avDite((avM ?? avatarMuj()).t);
+// tvar podle pohlaví postavy, když hra mluví o hráči: rod('Pil', 'Pila')
+const rod = (muz, zena) => (avZena((avM ?? avatarMuj()).t) ? zena : muz);
 // typ těla pro dané pohlaví a věk
 const avTyp = (t, zena, dite) => (avZena(t) == zena && avDite(t) == dite ? t : dite ? 10 + zena : zena ? 1 : AV_ZAKLAD.t);
 // jméno píšou cizí lidé: pryč s řídicími, obousměrnými a neviditelnými znaky a s věžemi z diakritiky
