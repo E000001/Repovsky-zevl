@@ -544,7 +544,25 @@ function domy(tex) {
     let tvary = null;
     if (hm) {
       const rbt = '#' + rc.clone().multiplyScalar(0.8).getHexString();
-      tvary = hmDum({ H: hm, R: hmRam(P, fr), fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, rbt, P: pb && P });
+      tvary = hmDum({
+        H: hm,
+        R: hmRam(P, fr),
+        fr,
+        zem,
+        b,
+        MT,
+        stit,
+        rm,
+        W,
+        roof,
+        wall,
+        kva,
+        tyc,
+        komin,
+        preved,
+        rbt,
+        P: pb && P,
+      });
       if (hm.jenS) tvary = null;
       else od = W.p.length;
     }

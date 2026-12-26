@@ -18,6 +18,7 @@ Object.assign(PRUC, {
   127: 's#f1efe8 d21,0,11,21w o66,10,15,13w',
   '127b': '>3 a50,42,11,15w P50,26,86,34,#6a4a34',
   // západní čtvrť
+  '209b': '>2 s#f2ead6 a42,37,9,14b a60,37,9,14b b51,35,42,#3a2b22 o24,9,13,13b a55,3,14,19b',
   211: 's#dcc49a o31,39,9,11b o54,39,9,11b o27,10,9,12b d42,0,11,21b i61,11,5,9b g82,0,23,21b S42,26,22,14,#5a3226',
   216: 'g18,0,22,21w d45,0,11,21w i68,12,6,9w o84,8,12,14w',
   224: 'o35,32,12,17w b35,31,22,#e4e2dc o35,1,12,20w o19,8,9,13w o57,8,10,13w',
@@ -187,14 +188,31 @@ const JIHPOLE = [[-14, 118], [-22, 160], [-32, 212], [-40, 252], [-50, 300], [-5
 const JIHTRAVA = [
   [[-73, 34], [-59, 36], [-61, 55], [-75, 53]],
   [[4.5, 497], [21, 499], [20, 517], [-8, 523], [-8, 515], [5, 512]], // dvorek a parkoviště u cihelny
+  [[443, 112], [449, 93], [484, 99], [474, 117]], // zahrada s bazénem
+  [[412, 90], [424, 92], [425, 67], [430, 52], [437, 40], [432, 36]],
+  [[-303, 84], [-276, 84], [-284, 112], [-305, 112]], // staveniště
   [[507, 136], [520.4, 139.5], [520.4, 150], [507, 149]], // u garáží, zbyla jen kvetoucí třešeň
 ]; // prettier-ignore
 // volně stojící zídky a ploty: druh, barvy, lomená čára
 const JIHL = [
   ['R', { z: '#a5573a' }, -56.2, 52.4, -49.4, 51.1],
   ['T', { b: '#8d8d86' }, -17, 516, 7, 517.4],
+  // zahrady u cesty na východním okraji: kamenné sloupky a vodorovná prkna
+  ['V', { b: '#86725c', z: '#a8a095' }, 412.6, 88, 416.8, 77.6, 420.8, 66.7, 424.2, 59],
+  ['V2', { b: '#86725c', z: '#a8a095' }, 424.2, 59, 425.9, 55.3],
+  ['V', { b: '#86725c', z: '#a8a095' }, 425.9, 55.3, 430.6, 45, 434.3, 34],
   ['P', { b: '#4a2c22', z: '#a5573a', v: 0 }, -49.4, 51.1, -47.4, 50.7],
 ];
+// ploty podle místa: obdélník středů, původní druhy, nový druh a barvy, úprava vrat (1 branka, 2 vrata); prázdný druh plot ruší
+const JIHU = [
+  [329.4, 112, 331.8, 117, 'P', 'P', { b: '#a5522c', z: '#9a7862', v: 14 }, 2],
+  [327, 112, 329.4, 116, 'P', 'P', { b: '#a5522c', z: '#9a7862', v: 14 }, 1],
+  [355.7, 121, 373, 127, 'Z', 'K', { b: '#5a3a34', z: '#a3998a' }],
+  [267, 98, 280.4, 102.6, 'M', 'P', { b: '#33262a', z: '#a59a86', v: 0 }],
+  [55.7, 48, 66, 53, 'L', ''],
+  [443.3, 111.6, 471, 118.5, 'K', 'L', { b: '#6b6246' }],
+  [429, 42, 431.5, 44, 'N', ''],
+]; // prettier-ignore
 const jihRam = n => {
   const c = D.domy[n][4],
     P = Array.from({ length: c.length / 2 }, (_, i) => new THREE.Vector2(c[2 * i], c[2 * i + 1])),
@@ -257,6 +275,19 @@ function jihData() {
       q[0] = 'L';
       q[8] = { b: '#5f4c3c', z: '#a9a59b' };
     }
+  D.ploty = D.ploty.filter(q => {
+    const x = (q[2] + q[5]) / 2,
+      z = (q[4] + q[7]) / 2,
+      J = JIHU.find(j => x > j[0] && x < j[2] && z > j[1] && z < j[3] && j[4].includes(q[0]));
+    if (!J) return true;
+    q[0] = J[5];
+    q[8] = J[6];
+    if (J[7]) q[1] = J[7];
+    return J[5];
+  });
+  // smrky u garáží, túje u roubené štítové stěny čp. 209
+  for (const [x, z, v] of [[445.6, 109, 6.5], [448.6, 106, 7.5], [450.4, 102.4, 5.5]]) D.stromy.push([x, z, v, v * 0.2, 0x33482f, 1]); // prettier-ignore
+  for (const [x, z, v] of [[-207, 83, 4.2], [-205.6, 82.6, 4.6], [-204.3, 82.1, 4]]) D.stromy.push([x, z, v, 0.6, 0x33482f, 3]); // prettier-ignore
   // smrk na konci obce, šeřík za prkenným plotem
   for (const q of D.stromy) if (k2(q[0], q[1], 608.5, 165.5) < 1.5) q[5] = 1;
   for (const [x, z, r] of [[618, 150.4, 1.8], [621.5, 149.8, 2.2], [625.6, 150.6, 1.7]]) D.kere.push([x, z, r, 0x7d6a78]); // prettier-ignore
@@ -539,5 +570,102 @@ function jihDrobnosti(o) {
     for (let i = 0; i < 12; i++)
       dil(o, 'k', ['#a5a29a', '#8f8d87', '#b9b6ae'][i % 3], Math.sin(i * 2.4) * 0.09 * i ** 0.8, 0.34 - i * 0.02, Math.cos(i * 2.4) * 0.09 * i ** 0.8, 0.5, 0.2, 0.32, stoj(X, Z, i * 1.3)); // prettier-ignore
     obdel(X, Z, 1, 1, 0, 0.5);
+  }
+  // bílá kůlna s tmavou plechovou střechou vedle čp. 52
+  {
+    const r = -0.29,
+      M = stoj(60.4, 54.9, r);
+    dil(o, 'k', '#dcd9cf', 0, 1.2, 0, 7.2, 2.5, 4.4, M);
+    dil(o, 'k', '#a8a397', 0, 0.2, 0, 7.26, 0.7, 4.46, M);
+    dil(o, 'k', '#c4bfb2', -1.6, 1.3, -2.206, 1.9, 1, 0.01, M);
+    const S = M.clone().multiply(new THREE.Matrix4().makeRotationX(-0.55).setPosition(0, 3.55, -0.1));
+    dil(o, 'k', '#2b3036', 0, 0, 0, 7.6, 0.1, 5.5, S);
+    for (let i = 0; i < 16; i++) dil(o, 'k', '#1f2429', -3.7 + i * 0.49, 0.07, 0, 0.05, 0.05, 5.5, S);
+    dil(o, 'k', '#dcd9cf', 0, 3.4, 2.1, 7.2, 2.7, 0.2, M);
+    obdel(60.4, 54.9, 7.2, 4.4, r, 9);
+  }
+  // zahrada za garážemi: červený dřevěný domek a krytý bazén
+  {
+    const M = stoj(454.6, 110.6, -0.215);
+    dil(o, 'k', '#a13a26', 0, 1.15, 0, 5.8, 2.3, 2.6, M);
+    for (let i = 0; i < 7; i++) dil(o, 'k', '#842d1e', 0, 0.3 + i * 0.3, 0, 5.83, 0.025, 2.63, M);
+    dil(
+      o,
+      'k',
+      '#2a2624',
+      0,
+      0,
+      0,
+      6.3,
+      0.1,
+      3.2,
+      M.clone().multiply(new THREE.Matrix4().makeRotationX(0.07).setPosition(0, 2.38, 0)),
+    );
+    dil(o, 'k', '#39424a', 1.4, 1.35, -1.31, 1.5, 0.8, 0.03, M);
+    obdel(454.6, 110.6, 5.8, 2.6, -0.215, 9);
+    const B = stoj(462.6, 109.4, -0.215);
+    for (const [w, h] of [[3.2, 0.3], [2.8, 0.52], [2.1, 0.7], [1.2, 0.8]]) dil(o, 'k', '#b4c8d2', 0, h / 2, 0, 6.2, h, w, B); // prettier-ignore
+    for (let i = 0; i < 6; i++)
+      for (const [w, h] of [[3.24, 0.32], [2.84, 0.54], [2.14, 0.72], [1.24, 0.82]]) dil(o, 'k', '#6d7a82', -3.1 + i * 1.24, h / 2, 0, 0.06, h, w, B); // prettier-ignore
+    dil(o, 'k', '#cbc4b5', 0, 0.03, 0, 7.6, 0.1, 4.6, B);
+    obdel(462.6, 109.4, 6.2, 3.2, -0.215, 0.85);
+  }
+  // staveniště na západním okraji: rozestavěný bungalov, palety, prkna a mobilní záchod
+  {
+    const r = 0.27,
+      [x, z] = [-294.5, 101],
+      M = stoj(x, z, r);
+    dil(o, 'k', '#e6e3da', 0, 1.3, 0, 9, 3, 8, M);
+    dil(o, 'k', '#8f8b84', 0, 0.1, 0, 9.08, 0.6, 8.08, M);
+    // nízká valbová střecha
+    dil(
+      o,
+      new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).toNonIndexed(),
+      '#2f3336',
+      0,
+      3.7,
+      0,
+      10.4,
+      1.9,
+      9.4,
+      M,
+    );
+    dil(o, 'k', '#6a5242', 0, 2.76, 0, 10.2, 0.08, 9.2, M);
+    dil(o, 'k', '#8d5f42', 0.3, 4.6, 0.4, 0.5, 1, 0.5, M);
+    for (const [a, w, y, h] of [
+      [-2.6, 0.7, 1.45, 1.8],
+      [1.9, 1.7, 1.6, 1.2],
+    ]) {
+      dil(o, 'k', '#2b2f33', a, y, 4.01, w, h, 0.06, M);
+      dil(o, 'k', '#5d7280', a, y, 4.03, w - 0.16, h - 0.16, 0.06, M);
+    }
+    dil(o, 'k', '#2b2f33', 4.51, 1.25, 1, 0.06, 2.1, 1, M);
+    dil(o, 'k', '#5d7280', 4.51, 1.6, -2, 0.06, 1.1, 1.4, M);
+    obdel(x, z, 9, 8, r, 9);
+    // bílé tvárnice na paletách a prkna
+    const N = (a, b) => [x + a * Math.cos(r) + b * Math.sin(r), z - a * Math.sin(r) + b * Math.cos(r)];
+    for (const [a, b, h] of [
+      [-6.2, 2.4, 1.5],
+      [-6.3, 0.6, 1.2],
+    ]) {
+      const P = stoj(...N(a, b), r);
+      dil(o, 'k', '#8d7352', 0, 0.07, 0, 1.2, 0.14, 1, P);
+      dil(o, 'k', '#e8e9e6', 0, 0.14 + h / 2, 0, 1.15, h, 0.95, P);
+      for (let i = 1; i < 5; i++) dil(o, 'k', '#c3c6c4', 0, 0.14 + (i * h) / 5, 0, 1.17, 0.02, 0.97, P);
+      obdel(...N(a, b), 1.2, 1, r, 1.4);
+    }
+    for (let i = 0; i < 9; i++) dil(o, 'k', ['#c9a672', '#b48f5c', '#d8ba88'][i % 3], (i % 3) * 0.22 - 0.2, 0.08 + Math.floor(i / 3) * 0.09, 0, 0.16, 0.07, 4 - (i % 4) * 0.3, stoj(...N(1 + (i % 2) * 0.1, 6.2), r + 1.4 + ((i * 3) % 5) * 0.05)); // prettier-ignore
+    const [X, Y] = [-282.6, 88.6],
+      W = stoj(X, Y, 1.45);
+    dil(o, 'k', '#e9ebea', 0, 1.1, 0, 1.1, 2.1, 1.1, W);
+    for (const s of [-1, 1]) dil(o, 'k', '#2f6fae', s * 0.44, 1.1, 0, 0.26, 2.14, 1.14, W);
+    dil(o, 'k', '#dfe3e4', 0, 2.24, 0, 1.2, 0.18, 1.2, W);
+    dil(o, 'k', '#8b9296', 0.22, 1.1, 0.56, 0.05, 0.2, 0.03, W);
+    obdel(X, Y, 1.14, 1.14, 1.45, 9);
+    const C = stoj(-284.4, 88.8, 1.3);
+    dil(o, 'k', '#8d7352', 0, 0.07, 0, 1.2, 0.14, 1, C);
+    dil(o, 'k', '#b56a48', 0, 0.8, 0, 1.1, 1.35, 0.95, C);
+    for (let i = 1; i < 6; i++) dil(o, 'k', '#8f4c33', 0, 0.14 + i * 0.22, 0, 1.12, 0.025, 0.97, C);
+    obdel(-284.4, 88.8, 1.2, 1, 1.3, 1.45);
   }
 }
