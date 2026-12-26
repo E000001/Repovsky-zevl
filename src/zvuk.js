@@ -933,6 +933,7 @@ const ZVUKY = {
 };
 // zahraj zvuk jménem; s je síla, x a z místo ve světě (bez něj zní u hráče)
 function zv(d, s = 5, x, z) {
+  vib(d, s, x, z);
   if (!zvuk?.on || !hra) return;
   zvuk.log?.push(d);
   try {

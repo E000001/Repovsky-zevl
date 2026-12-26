@@ -372,17 +372,18 @@ function areal(o) {
       N = na(-24.4, 407.6, 0.05),
       Q = na(-13, 412.5, -0.25),
       C = (b, x, y, z, r, m) =>
-        dil(o, new THREE.CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2).toNonIndexed(), b, x, y, z, r, r, 0.03, m);
-    dil(o, 'v', '#9ea3a5', 0, 1.7, 0, 0.04, 3.4, 0.04, M);
+        dil(znO, new THREE.CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2).toNonIndexed(), b, x, y, z, r, r, 0.03, m);
+    const od = znOd();
+    znTyc('v', '#9ea3a5', 0, 0, 0.04, 3.4, M);
     C('#b5262a', 0, 3.1, -0.05, 0.42, M);
     C('#f1efe9', 0, 3.1, -0.07, 0.31, M);
-    dil(o, 'k', '#f1efe9', 0, 2.35, -0.06, 0.62, 0.62, 0.03, M);
-    for (let i = 0; i < 4; i++) dil(o, 'k', '#4a4e52', 0, 2.55 - i * 0.13, -0.085, 0.46 - (i % 2) * 0.1, 0.04, 0.01, M);
+    dil(znO, 'k', '#f1efe9', 0, 2.35, -0.06, 0.62, 0.62, 0.03, M);
+    for (let i = 0; i < 4; i++) dil(znO, 'k', '#4a4e52', 0, 2.55 - i * 0.13, -0.085, 0.46 - (i % 2) * 0.1, 0.04, 0.01, M);
     C('#1d55a5', 0, 1.65, -0.05, 0.38, M);
-    dil(o, 'k', '#ffffff', 0.04, 1.65, -0.075, 0.4, 0.08, 0.02, M);
+    dil(znO, 'k', '#ffffff', 0.04, 1.65, -0.075, 0.4, 0.08, 0.02, M);
     for (const s of [-1, 1])
       dil(
-        o,
+        znO,
         'k',
         '#ffffff',
         0,
@@ -393,10 +394,14 @@ function areal(o) {
         0.02,
         M.clone().multiply(new THREE.Matrix4().makeRotationZ(s * 0.8).setPosition(-0.14, 1.65 + s * 0.06, -0.075)),
       );
-    dil(o, 'v', '#9ea3a5', 0, 0.8, 0, 0.035, 1.6, 0.035, N);
+    znHotova(-27, 407, od);
+    const odN = znOd();
+    znTyc('v', '#9ea3a5', 0, 0, 0.035, 1.6, N);
     dil(o, 'k', '#c79a62', 0, 0.12, 0, 0.7, 0.2, 0.5, N);
     navesK.push([-27, 407, 0.4], [-24.4, 407.6, 0.5]);
-    for (const x of [-0.75, 0.75]) dil(o, 'v', '#2c4f8f', x, 1.1, 0, 0.05, 2.2, 0.05, Q);
+    const odQ = znOd();
+    for (const x of [-0.75, 0.75]) znTyc('v', '#2c4f8f', x, 0, 0.05, 2.2, Q);
+    const odK = znOd();
     const B = na(-11.5, 415.4, 0.3);
     for (let i = 0; i < 12; i++) {
       dil(o, 'k', i % 2 ? '#1c1d1f' : '#e9c21c', -1.65 + i * 0.3, 0.42, 0, 0.3, 0.84, 0.34, B);
@@ -410,8 +415,9 @@ function areal(o) {
       );
       t.geometry.applyMatrix4(m);
       scene.add(t);
+      return { m: t, a: 0, b: t.geometry.attributes.position.count };
     };
-    cd(0.75, 1.1, 192, 280, (c, w, h) => {
+    const tN = cd(0.75, 1.1, 192, 280, (c, w, h) => {
       c.fillStyle = '#f3f2ec';
       c.fillRect(0, 0, w, h);
       c.fillStyle = '#1b1c1e';
@@ -428,7 +434,7 @@ function areal(o) {
       c.font = '800 44px sans-serif';
       c.fillText('←', w / 2, 266);
     }, N, 1.35, -0.06); // prettier-ignore
-    cd(1.7, 1.25, 512, 376, (c, w, h) => {
+    const tQ = cd(1.7, 1.25, 512, 376, (c, w, h) => {
       // plánek dvora
       c.fillStyle = '#5f7d4c';
       c.fillRect(0, 0, w, h);
@@ -450,6 +456,9 @@ function areal(o) {
       c.lineWidth = 8;
       c.strokeRect(-78, -126, 236, 200);
     }, Q, 1.75, -0.06); // prettier-ignore
+    znHotova(-24.4, 407.6, odN, [tN], odQ);
+    znHotova(-13, 412.5, odQ, [tQ], odK);
+    for (const x of [-0.75, 0.75]) sloupky.push([-13 + x * Math.cos(0.25), 412.5 + x * Math.sin(0.25)]);
   }
   // osvětlovací stožár
   {

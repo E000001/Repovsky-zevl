@@ -157,5 +157,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Haly nesmějí jen mávat naprázdno. Cihelna: `ciRobot` bere čtveřice cihel z vozu na stolek před pásem, tempo mu dává pořadí cihly na pásu (`F`), proto stíhá i zrychlenou směnu. Svitky: `svPreklad` vede dva jeřáby a místa pro svitky (vagon, sklad, odkládací místo, návěs); vagon se vymění a návěs vyprázdní, jen když tam nemíří kamera.
 - Šála fanouška: `src/sala.js` ji tvaruje podle povrchu trupu a veze na stejné póze jako tělo (`OHYB`).
 - Doporučení a návrhy veřejného prostoru jsou vidět jen s `?navrh` v adrese.
+- Ohýbání (`src/ohyb.js`): lampy i značky jsou v `LAMPY`, značky (`zn`) až za lampami. Novou značku kresli přes `znTyc` a `dil(znO, …)`, uzavři ji `znHotova(x, z, od)` a dej ji do `sloupky`, jinak se neohne.
+- Vibrace telefonu (`src/vibrace.js`): vzor podle jména zvuku v `VIBRACE`, volá je `zv()` i se zvukem vypnutým. Vypínač je v pauze.
 - Motory vozidel: `motAuta(q)` řekne, který soubor vozidlo hraje. Vozidlo, které řídíš, má všech 12 smyček (`motHraj` + `motNastav`), cizí jen čtyři (`motCizi`), otáčky a řazení si počítá z rychlosti. Cizí motory se stahují až 10 s po zapnutí zvuku. Kamion a autobus po zastavení syknou (`vzduch`), při couvání pípají (`couva`). Kontrola: `node tests/run.mjs vozidla_zvuk` (`WAV=1` uloží ukázky).
 - `web/data.json` drž zaokrouhlený na tisíciny, start hry se má vejít do 7,2 MB.

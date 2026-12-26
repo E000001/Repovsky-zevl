@@ -32,6 +32,8 @@ function pauzaPopis() {
     '. Postup se ukládá sám.';
   t('zvuk').textContent = 'Zvuk: ' + (zvUr ? zvUr + ' ze 3' : 'vypnutý');
   t('motor').textContent = 'Motor: ' + MOTORY[motId()].n;
+  t('vibr').hidden = !vibJde();
+  t('vibr').textContent = 'Vibrace: ' + (vibZap() ? 'zapnuté' : 'vypnuté');
   t('kval').textContent = $('kval').textContent;
   t('nove').textContent = pauzaNove ? 'Opravdu smazat peníze a rekordy?' : 'Začít od nuly';
 }
@@ -48,6 +50,7 @@ function pauzaInit() {
     if (p == 'konec') return hraKonec();
     if (p == 'zvuk') $('hzv').click();
     if (p == 'motor') motDalsi();
+    if (p == 'vibr') vibDal();
     if (p == 'kval') $('kval').click();
     if (p == 'nove' && pauzaNove++) {
       hraKonec();

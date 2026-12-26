@@ -242,7 +242,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     // švih v běhu řídí klouby, ne dráha chodidla: pata jde dozadu k zadku, koleno dopředu jen do půli stehna.
     // Na krajích švihu váha mizí, odraz i dopad zůstávají přesně tam, kam noha došlápne.
     const q = (U[i] - op) / (1 - op),
-      wq = q > 0 && !se && !vzd ? g * hla(be * 5) * hla(q / 0.22) * hla((1 - q) / 0.34) : 0;
+      wq = q > 0 && !se && !vzd ? g * hla((be - 0.12) * 4) * hla(q / 0.22) * hla((1 - q) / 0.34) : 0;
     if (wq) {
       const Hm = 0.46 + 0.38 * be,
         Ht = q < 0.72 ? -0.3 + (Hm + 0.3) * hla(q / 0.72) : Hm - 0.2 * hla((q - 0.72) / 0.28),

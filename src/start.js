@@ -109,6 +109,7 @@ async function start() {
   plotZModelu(stavby_);
   await dech(94);
   silnice();
+  znSit();
   ovladani();
   hraOvladani();
   kouleInit();

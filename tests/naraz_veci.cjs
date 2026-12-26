@@ -212,9 +212,69 @@ require('./pomoc.cjs')(async (p, sn) => {
     },
     // každá lampa z LAMPY musí být nakreslená a svítit; jinak je z ní neviditelný sloup a náraz shodí hru
     lampy: () => {
-      const L = sim.LAMPY,
+      const L = sim.LAMPY.filter(q => !q.zn),
         bez = L.filter(q => !q.m || !q.inst || !q.L || !q.m.visible || !(q.b > q.a));
       return [[`nakreslené lampy ${L.length - bez.length} z ${L.length}`, L.length > 100 && !bez.length]];
+    },
+    // každá značka, ke které se dá dojet, se po nárazu ohne i s cedulí; ostatní se nehnou
+    znacky: () => {
+      const h = sim.hra,
+        m = sim.stoji[0],
+        l = m.userData.l,
+        Z = sim.LAMPY.filter(q => q.zn),
+        cti = q => q.cs.map(k => k.m.geometry.attributes.position.array.slice(k.a * 3, k.b * 3)),
+        bez = Z.filter(q => q.cs.some(k => !k.m || !(k.b > k.a))),
+        vady = [];
+      let n = 0;
+      const klid = cti(Z[0]);
+      for (const [i, q] of Z.entries()) {
+        let smer = null;
+        for (let a = 0; a < 24 && !smer; a++) {
+          const r = a * 0.2618,
+            c = Math.cos(r),
+            s = -Math.sin(r);
+          let v = true;
+          for (let d = 10; v && d > l / 2 + 0.5; d -= 0.25) v = sim.mistoAuta(q.x - c * d, q.z - s * d, r, l);
+          if (v) smer = [r, c, s];
+        }
+        if (!smer) continue;
+        n++;
+        const [r, c, s] = smer,
+          pr = cti(q);
+        m.skoda = 0;
+        for (const e of ['uv', 'dot', 'dt_', 'kot', 'st', 'ker']) h[e] = 0; // nic po minulém nárazu
+        Object.assign(h, { au: m, x: q.x - c * 9, z: q.z - s * 9, r, r0: r, vx: c * 12, vz: s * 12, w: 0, v: 12 });
+        Object.assign(h, { sk: null, avys: null, nab: null, nt: 0 });
+        for (let k = 0; k < 110; k++) {
+          // provoz nesmí vjet mezi auto a značku
+          for (const w of sim.auta) if (Math.hypot(w.position.x - q.x, w.position.z - q.z) < 40) w.position.x += 500;
+          sim.hraKrok(1 / 60);
+        }
+        const po = cti(q);
+        const ok = pr.every((A, k) => {
+          let posun = 0;
+          for (let e = 0; e < A.length; e++) posun = Math.max(posun, Math.abs(po[k][e] - A[e]));
+          return posun > 0.4 && posun < 6;
+        });
+        if (!(q.u > 0.4) || !ok || !po.every(A => A.every(isFinite)))
+          vady.push(`${q.x.toFixed(0)},${q.z.toFixed(0)}:${(q.u || 0).toFixed(2)}`);
+        // narovnat a zpátky přesně do původního tvaru
+        h.x = h.px = q.x + 300;
+        q.cas = 61;
+        q.v = 0;
+        q.u = q.cil;
+        sim.lamKrok(1 / 60);
+        if (cti(q).some((A, k) => A.some((e, j) => Math.abs(e - pr[k][j]) > 1e-4))) vady.push('nenarovnaná ' + i);
+      }
+      m.position.y -= 500;
+      h.au = null;
+      const beze = cti(Z[0]).every((A, k) => A.every((e, j) => Math.abs(e - klid[k][j]) < 1e-4));
+      return [
+        [
+          `značky: nakreslené ${Z.length - bez.length} z ${Z.length}, najetých ${n}, vady ${vady.join(' ') || 'žádné'}`,
+          !bez.length && n > 12 && !vady.length && beze,
+        ],
+      ];
     },
     lampa: () => {
       const h = sim.hra,

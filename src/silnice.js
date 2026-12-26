@@ -224,7 +224,7 @@ function sloupy(o, lam) {
   scene.add(l);
 }
 // svislé značky z jednoho atlasu
-function znacky(o) {
+function znacky() {
   const C = 128,
     t = platno(C * 4, C * 4, x => {
       const b = (i, f) => {
@@ -291,13 +291,14 @@ function znacky(o) {
         x.restore();
       }
     }),
-    p = [], u = [], n = [];
+    p = [], u = [], n = [], deska = [];
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   // místo, azimut, kam se dívá líc, a seznam [obrázek, výška středu]
   const da = (x, z, az, L) => {
       const f = Math.PI - (az * Math.PI) / 180, M = new THREE.Matrix4().makeRotationY(f).setPosition(x, vyska(x, z), z), s = L[0][0] > 7 && L[0][0] < 12, v = Math.max(...L.map(q => q[1])) + 0.3;
       sloupky.push([x, z]);
-      for (const e of s ? [-0.5, 0.5] : [0]) dil(o, OSM, '#9ea3a5', e, v / 2, -0.035, 0.032, v, 0.032, M);
+      const od = znOd(), a0 = p.length / 3;
+      for (const e of s ? [-0.5, 0.5] : [0]) znTyc(OSM, '#9ea3a5', e, -0.035, 0.032, v, M);
       for (const [i, h] of L) {
         const W = s ? 0.62 : 0.33, H = s ? 0.31 : 0.33, a = (i % 4) / 4 + 0.003, b = 1 - ((i / 4) | 0) / 4 - 0.003, dU = (s ? 0.5 : 0.25) - 0.006;
         for (const [q, w] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
@@ -307,6 +308,9 @@ function znacky(o) {
           n.push(Math.sin(f) * 0.9, 0.42, Math.cos(f) * 0.9);
         }
       }
+      const k = { a: a0, b: p.length / 3 };
+      deska.push(k);
+      znHotova(x, z, od, [k]);
     },
     u0 = krokem(D.ulice[0], 1.5),
     // vedle hlavní silnice v místě z; st: strana po směru (1) nebo proti (-1) úsečky
@@ -336,5 +340,7 @@ function znacky(o) {
   m.material.onBeforeCompile = q =>
     (q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.3,.32,.33);'));
   m.castShadow = true;
+  m.userData.celek = 1;
+  for (const k of deska) k.m = m;
   scene.add(m);
 }

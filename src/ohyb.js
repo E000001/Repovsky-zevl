@@ -1,4 +1,4 @@
-// ---------- lampa se při nárazu auta ohne, zhasne a mimo dohled se zase narovná; keře se projedou ----------
+// ---------- lampa i značka se při nárazu auta ohne, lampa zhasne a mimo dohled se zase narovnají; keře se projedou ----------
 // LAMPY plní mobiliar(): poloha paty, úsek vrcholů ve společné síti (m), hlavice (inst, ii) a světlo (L z lamL)
 const LAMPY = [],
   LAM_K = 0.7, // odkud výš se sloup ohýbá a na jaké délce
@@ -14,6 +14,34 @@ function lamOhyb(h, a, u) {
     z = Math.max(0, s - LAM_D);
   return [r * (1 - Math.cos(f)) + z * Math.sin(f) + a * Math.cos(f), LAM_K + r * Math.sin(f) + z * Math.cos(f) - a * Math.sin(f)];
 }
+// ---- značky, zrcadlo a tabule na sloupcích: ohýbají se stejně jako lampy, v LAMPY jsou až za nimi a mají zn
+// Sloupky a cedule se kreslí do vlastní sítě znO, díly z atlasu nebo s vlastním plátnem se připojí jako další úsek vrcholů.
+const znO = { p: [], c: [], no: [] },
+  znS = [];
+// svislá tyč po kouscích, ať se dole může ohnout do oblouku
+function znTyc(g, b, x, z, r, v, M) {
+  const Y = [0, 0.7, 0.88, 1.06, 1.24, 1.42, 1.6].filter(y => y < v - 0.1).concat(v);
+  for (let i = 1; i < Y.length; i++) dil(znO, g, b, x, (Y[i - 1] + Y[i]) / 2, z, r, Y[i] - Y[i - 1], r, M);
+}
+// co přibylo do znO od vrcholu od, patří značce na x, z; dalsi jsou úseky [{ m, a, b }] v jiných sítích
+function znHotova(x, z, od, dalsi = [], az = znOd()) {
+  znS.push({ x, y: vyska(x, z), z, zn: 1, u: 0, cs: [{ a: od, b: az }, ...dalsi] });
+}
+const znOd = () => znO.p.length / 3;
+// až jsou všechny postavené
+function znSit() {
+  const m = new THREE.Mesh(
+    geo(znO.p, { col: znO.c, no: znO.no }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: 2 }),
+  );
+  m.castShadow = m.receiveShadow = true;
+  m.userData.celek = 1;
+  scene.add(m);
+  for (const q of znS) {
+    q.cs[0].m = m;
+    LAMPY.push(q);
+  }
+}
 const lamV_ = new THREE.Vector3(),
   lamQ = new THREE.Quaternion(),
   lamR = new THREE.Quaternion(),
@@ -21,11 +49,7 @@ const lamV_ = new THREE.Vector3(),
   lamM_ = new THREE.Matrix4(),
   lamO = new THREE.Vector3();
 function lamKresli(q) {
-  const P = q.m.geometry.attributes.position,
-    A = P.array,
-    [c, n] = [Math.cos(q.s), Math.sin(q.s)],
-    od = q.a * 3;
-  q.puv ??= A.slice(od, q.b * 3);
+  const [c, n] = [Math.cos(q.s), Math.sin(q.s)];
   const bod = (x, y, z) => {
     const dx = x - q.x,
       dz = z - q.z,
@@ -34,22 +58,29 @@ function lamKresli(q) {
       [w, h] = lamOhyb(y - q.y, a, q.u);
     return [q.x + w * c - b * n, q.y + h, q.z + w * n + b * c];
   };
-  for (let i = 0; i < q.puv.length; i += 3) {
-    const v = bod(q.puv[i], q.puv[i + 1], q.puv[i + 2]);
-    A[od + i] = v[0];
-    A[od + i + 1] = v[1];
-    A[od + i + 2] = v[2];
+  for (const k of q.cs || [q]) {
+    const P = k.m.geometry.attributes.position,
+      A = P.array,
+      od = k.a * 3;
+    k.puv ??= A.slice(od, k.b * 3);
+    for (let i = 0; i < k.puv.length; i += 3) {
+      const v = bod(k.puv[i], k.puv[i + 1], k.puv[i + 2]);
+      A[od + i] = v[0];
+      A[od + i + 1] = v[1];
+      A[od + i + 2] = v[2];
+    }
+    // do karty jde jen úsek ohýbané lampy; víc lamp naráz se sloučí
+    const R = P.updateRange,
+      e = R.count < 0 || !P.lamN ? [od, k.b * 3] : [Math.min(R.offset, od), Math.max(R.offset + R.count, k.b * 3)];
+    R.offset = e[0];
+    R.count = e[1] - e[0];
+    P.lamN = 1;
+    P.onUploadCallback = () => {
+      P.lamN = 0;
+    };
+    P.needsUpdate = true;
   }
-  // do karty jde jen úsek ohýbané lampy; víc lamp naráz se sloučí
-  const R = P.updateRange,
-    e = R.count < 0 || !P.lamN ? [od, q.b * 3] : [Math.min(R.offset, od), Math.max(R.offset + R.count, q.b * 3)];
-  R.offset = e[0];
-  R.count = e[1] - e[0];
-  P.lamN = 1;
-  P.onUploadCallback = () => {
-    P.lamN = 0;
-  };
-  P.needsUpdate = true;
+  if (q.zn) return;
   const v = bod(q.hl.x, q.hl.y, q.hl.z);
   lamQ.setFromAxisAngle(lamO.set(0, 1, 0), q.uh);
   lamQ.premultiply(lamR.setFromAxisAngle(lamO.set(n, 0, -c), q.u));
@@ -63,6 +94,7 @@ function lamCil(q, u, s) {
   q.s = s;
   q.v ??= 0;
   q.cas = 0;
+  if (q.zn) return zv('popel', 6, q.x, q.z);
   if (q.cil > 0.35 && !q.L[2]) {
     q.L[2] = 1;
     lamN = null; // přepočítá mapu světel
@@ -72,16 +104,21 @@ function lamCil(q, u, s) {
 // náraz auta: bod dotyku (px, pz), normála k autu (nx, nz) a síla v m/s
 function lampaNaraz([nx, nz, px, pz], I) {
   if (I < 2) return;
-  for (const [i, q] of LAMPY.entries()) {
-    if (Math.abs(q.x - px) > 1.2 || Math.abs(q.z - pz) > 1.2 || (q.d && navrh)) continue;
-    lamCil(q, (q.cil || 0) + 0.12 + (I - 2) * 0.1, Math.atan2(-nz, -nx));
-    const k = lamMoje.findIndex(e => e[0] == i);
-    if (k >= 0) lamMoje.splice(k, 1);
-    lamMoje.push([i, Math.round(q.cil * 100), Math.round(q.s * 100)]);
-    if (lamMoje.length > 4) lamMoje.shift();
-    sitPole('l', lamMoje.slice());
-    return;
-  }
+  let i = -1,
+    d = 1.2;
+  LAMPY.forEach((q, k) => {
+    const e = Math.max(Math.abs(q.x - px), Math.abs(q.z - pz));
+    if (e < d && !(q.d && navrh)) [i, d] = [k, e];
+  });
+  if (i < 0) return;
+  const q = LAMPY[i];
+  // tenká trubka značky povolí dřív než lampa
+  lamCil(q, (q.cil || 0) + 0.12 + (I - 2) * (q.zn ? 0.16 : 0.1), Math.atan2(-nz, -nx));
+  const k = lamMoje.findIndex(e => e[0] == i);
+  if (k >= 0) lamMoje.splice(k, 1);
+  lamMoje.push([i, Math.round(q.cil * 100), Math.round(q.s * 100)]);
+  if (lamMoje.length > 4) lamMoje.shift();
+  sitPole('l', lamMoje.slice());
 }
 // ohnuté lampy spoluhráčů: [číslo, ohnutí, směr] v setinách, jen celá čísla v mezích
 function lamPrijmi() {
@@ -112,8 +149,10 @@ function lamKrok(dt) {
       lamKresli(q);
     } else if (q.cas > 60 && k2(X, Z, q.x, q.z) > 110 && [...sit.hraci.values()].every(h => k2(h.x, h.z, q.x, q.z) > 110)) {
       q.cil = q.u = q.v = 0;
-      q.L[2] = 0;
-      lamN = null;
+      if (!q.zn) {
+        q.L[2] = 0;
+        lamN = null;
+      }
       lamKresli(q);
       const k = lamMoje.findIndex(e => e[0] == i);
       if (k >= 0) {

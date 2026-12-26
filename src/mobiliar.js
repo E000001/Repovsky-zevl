@@ -359,12 +359,15 @@ function mobiliar() {
     const X = q.x + Math.sin(q.r) * 4 * s + e[0] * 2 * s,
       Z = q.z + Math.cos(q.r) * 4 * s + e[1] * 2 * s,
       M = new THREE.Matrix4().makeRotationY(q.r).setPosition(X, vyska(X, Z), Z);
-    dil(o, 'v', '#9ba0a2', 0, 1.3, 0, 0.03, 2.6, 0.03, M);
-    dil(o, 'k', '#1d58a8', 0.03 * s, 2.35, 0, 0.03, 0.62, 0.62, M);
-    dil(o, 'k', '#f4f4f0', 0.05 * s, 2.33, 0, 0.02, 0.36, 0.42, M);
+    const od = znOd();
+    znTyc('v', '#9ba0a2', 0, 0, 0.03, 2.6, M);
+    dil(znO, 'k', '#1d58a8', 0.03 * s, 2.35, 0, 0.03, 0.62, 0.62, M);
+    dil(znO, 'k', '#f4f4f0', 0.05 * s, 2.33, 0, 0.02, 0.36, 0.42, M);
+    znHotova(X, Z, od);
+    sloupky.push([X, Z]);
   }
   sloupy(o0, lam);
-  znacky(o0);
+  znacky();
   for (const d of [0, 1]) {
     const o = d ? oD : o0,
       mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });

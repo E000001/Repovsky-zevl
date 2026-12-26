@@ -1022,22 +1022,24 @@ function radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin }) {
     plotPridej(150, -263.4, 150.2, -263.4, 9);
     // značka je čelem k přijíždějícím z vedlejší ulice
     const Z = new THREE.Matrix4().makeRotationY(Math.PI / 2 - 0.35).setPosition(154.6, vyska(154.6, -260.9), -260.9);
-    dil(o, 'v', '#9aa0a0', 0, 1.45, 0, 0.035, 2.9, 0.035, Z);
-    const tr = (R, z, b) =>
-      poly(
-        Z,
-        [
-          [0, 2.55 - R, z],
-          [R * 0.87, 2.55 + R / 2, z],
-          [-R * 0.87, 2.55 + R / 2, z],
-        ],
-        b,
-      );
+    const od = znOd();
+    znTyc('v', '#9aa0a0', 0, 0, 0.035, 2.9, Z);
+    const tr = (R, z, b) => {
+      const V = new THREE.Vector3(),
+        c = barva(b);
+      for (const [x, y] of [[0, 2.55 - R], [R * 0.87, 2.55 + R / 2], [-R * 0.87, 2.55 + R / 2]]) {
+        znO.p.push(...V.set(x, y, z).applyMatrix4(Z).toArray());
+        znO.no.push(...V.set(0, 0, 1).transformDirection(Z).toArray());
+        znO.c.push(c.r, c.g, c.b);
+      }
+    }; // prettier-ignore
     tr(0.5, 0.05, '#c22a2a');
     tr(0.3, 0.06, '#f0efe9');
     tr(0.5, 0.04, '#8f9494');
-    k(Z, '#f0efe9', 0, 1.82, 0.05, 0.52, 0.34, 0.02);
-    k(Z, '#22262a', 0, 1.82, 0.065, 0.36, 0.07, 0.01);
+    dil(znO, 'k', '#f0efe9', 0, 1.82, 0.05, 0.52, 0.34, 0.02, Z);
+    dil(znO, 'k', '#22262a', 0, 1.82, 0.065, 0.36, 0.07, 0.01, Z);
+    znHotova(154.6, -260.9, od);
+    sloupky.push([154.6, -260.9]);
   }
   vila({ o, poly, komin, mat, k });
   ctyri({ o, poly, dum_, valba, okno, okap, svod, komin, kolem, sedlo, dlazba, mat, nat, k });

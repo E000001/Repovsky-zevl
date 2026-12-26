@@ -1000,7 +1000,7 @@ function haInit() {
     const b = e.target.closest('[data-k]');
     if (!b) return;
     e.preventDefault();
-    navigator.vibrate?.(8);
+    vibZap() && navigator.vibrate?.(8);
     kl_(b.dataset.k);
     b.classList.add('on');
     setTimeout(() => b.classList.remove('on'), 120);
