@@ -1,4 +1,4 @@
-// ---------- zvuk: vše se skládá ve Web Audio; jen motor tvého auta má předem spočítané smyčky (motory.js) ----------
+// ---------- zvuk: vše se skládá ve Web Audio; jen motory vozidel mají předem spočítané smyčky (motory.js) ----------
 // Cesty: svet (motor, rádio, okolí; při pauze ztichne) a ui (mince, pivo, gong) → out (hlasitost) → omezovač.
 // venku je část světa, kterou v autě tlumí karoserie. Stav hry se jen čte, zvukKrok běží každý snímek.
 const ZV_UR = [0, 0.32, 0.62, 1],
@@ -197,7 +197,30 @@ function zvGraf(c) {
     p.connect(z.venku);
     s.connect(f);
     z.bily.connect(k);
-    return { q: null, s, k, f, g, p, d: 0, dd: 0, uv: 0 };
+    const zak = G(1, f); // původní jednoduchý motor, než se stáhne pravý
+    s.disconnect(f);
+    s.connect(zak);
+    return {
+      q: null,
+      s,
+      k,
+      f,
+      g,
+      p,
+      d: 0,
+      dd: 0,
+      uv: 0,
+      zak,
+      sm: null,
+      ot: 800,
+      ply: 0,
+      pr: 0,
+      rz: -9,
+      v0: 0,
+      zr: 0,
+      vm: 0,
+      fz: 0,
+    };
   });
   z.vyr = [
     () => (z.buf.plyn = zvMotorBuf(c, 1)),
@@ -575,6 +598,33 @@ const ZVUKY = {
       zvSum(H, 0.325, 0, 0.2, 0.01, 'bandpass', 2600, 2);
     },
   ],
+  // vzduchové brzdy: ostré syknutí a krátké dofouknutí
+  vzduch: [
+    0.9,
+    0.3,
+    3,
+    'svet',
+    55,
+    (H, s) => {
+      zvSum(H, 0, 0.16, 0.03 + s * 0.012, 0.07, 'bandpass', 3400, 0.8, 1700);
+      zvSum(H, 0.3, 0.03, 0.05, 0.03, 'bandpass', 2600, 1);
+    },
+  ],
+  // dveře autobusu: vzduch, křídla dojedou na doraz
+  dverebus: [
+    1.6,
+    0.3,
+    3,
+    'svet',
+    40,
+    H => {
+      zvSum(H, 0, 0.3, 0.09, 0.09, 'bandpass', 2300, 0.9, 1200);
+      zvSum(H, 0.25, 0.6, 0.035, 0.05, 'lowpass', 520);
+      zvTon(H, 96, 0.92, 0.01, 0.3, 0.04, 'sine', 62);
+      zvSum(H, 0.92, 0.01, 0.12, 0.02, 'bandpass', 900, 1.2);
+    },
+  ],
+  couva: [0.6, 0.16, 2, 'svet', 50, H => zvTon(H, 1250, 0, 0.42, 0.22, 0.012, 'square', 0, 0.006)],
   startér: [
     0.75,
     0.3,
@@ -1061,7 +1111,8 @@ function zvMotorNovy(z, h, t) {
     lp = z.F('lowpass', 600, 0.6, vyst),
     volne = z.G(1, lp),
     tah = z.G(0, lp),
-    id = h.au === moje && motHotov(motId()) ? motId() : -1,
+    chci = motAuta(h.au),
+    id = motHotov(chci) ? chci : -1,
     a = z.smyc(kam ? z.buf.nafta || z.buf.motor : z.buf.motor),
     b = z.smyc(kam ? z.buf.nafta || z.buf.motor : z.buf.plyn || z.buf.motor),
     pis = z.G(0, z.svet),
@@ -1145,14 +1196,14 @@ function zvMotor(z, h, t, dt) {
   let m = z.m;
   if (!m) return;
   // motor se právě stáhl, nebo ho hráč v pauze vyměnil
-  if (h.au === moje && m.id != motId()) {
-    if (motHotov(motId())) {
+  if (m.id != motAuta(h.au)) {
+    if (motHotov(motAuta(h.au))) {
       const { pr, rz, ot, od } = m;
       if (z.zrus) z.zrus[1]();
       zvMotorPryc(z, t);
       zvMotorNovy(z, h, t);
       m = Object.assign(z.m, { pr, rz, ot, od });
-    } else motNacti();
+    } else motNacti(motAuta(h.au));
   }
   const v = Math.abs(h.v || 0),
     mrtvy = vrak(h.au),
@@ -1181,9 +1232,9 @@ function zvMotor(z, h, t, dt) {
     r = (m.ot * (1 + Math.sin(t * 7.3) * 0.004 + Math.sin(t * 2.1) * 0.006)) / (m.kam ? 1000 : 2000),
     n = Math.min(1, m.ot / (6000 * k));
   if (m.sm) {
-    motNastav(z, m.sm, motOt(m.sm.M, m.ot) * (1 + Math.sin(t * 7.3) * 0.003), tah);
+    motNastav(z, m.sm, (m.kam ? motOt(m.sm.M, m.ot, 560, 2394) : motOt(m.sm.M, m.ot)) * (1 + Math.sin(t * 7.3) * 0.003), tah);
     zvCil(m.lp.frequency, 2600 + n * 3000 + tah * 3500, 0.06);
-    zvCil(m.vyst.gain, mrtvy || t < m.od ? 0 : (0.08 + tah * 0.03 + n * 0.12) * m.sm.M.hl, 0.07);
+    zvCil(m.vyst.gain, mrtvy || t < m.od ? 0 : (0.08 + tah * 0.03 + n * 0.12) * m.sm.M.hl * (m.kam ? 1.35 : 1), 0.07);
     zvPrskani(m, g, n, t);
   } else {
     zvCil(m.a.playbackRate, r, 0.03);
@@ -1192,6 +1243,18 @@ function zvMotor(z, h, t, dt) {
     zvCil(m.tah.gain, tah * (m.kam ? 0.6 : 0.9), 0.05);
     zvCil(m.lp.frequency, 650 + n * 1500 + tah * 1500, 0.06);
     zvCil(m.vyst.gain, mrtvy || t < m.od ? 0 : (0.1 + tah * 0.11 + n * 0.07) * (m.kam ? 1.15 : 1), 0.07);
+  }
+  // velké vozidlo: po zastavení syknou vzduchové brzdy, při couvání pípá
+  if (m.kam && !mrtvy) {
+    m.vm = Math.max(m.vm || 0, v);
+    if (v < 0.25 && m.vm > 2) {
+      m.vm = 0;
+      zv('vzduch', 6);
+    }
+    if (h.v < -0.4 && t > (m.pip || 0)) {
+      m.pip = t + 1;
+      zv('couva', 5);
+    }
   }
   // kola: na asfaltu svistí, v trávě duní a šustí
   const w = Math.min(1, v / 30);
@@ -1238,7 +1301,7 @@ function zvAuta(z, t, dt) {
       a.q = null;
       a.uv = t + 0.25;
       zvCil(a.g.gain, 0, 0.05);
-    }
+    } else if (!a.q && a.sm && t > a.uv) motCiziPryc(z, a);
   for (const [d, q] of N) {
     let a = z.auta.find(a => a.q === q);
     if (!a) {
@@ -1248,6 +1311,19 @@ function zvAuta(z, t, dt) {
       a.d = d;
       a.dd = 0;
       a.kam = q.userData.l > 6;
+      a.v0 = Math.abs(q.userData.v || 0);
+      a.zr = a.vm = a.pr = 0;
+      a.fz = Math.random() * 6;
+      motCiziPryc(z, a);
+    }
+    if (!a.sm && t > a.uv) {
+      const i = motAuta(q);
+      if (motHotov(i)) {
+        a.sm = motHraj(z, i, a.f, MOT_CIZI);
+        a.ot = a.sm.M.lo;
+        a.ply = 0;
+      } else if (t > 10) motNacti(i); // cizí motory až po rozběhu hry, ať nezdrží začátek
+      zvCil(a.zak.gain, a.sm ? 0 : 1, 0.05);
     }
     const v = Math.abs(q.userData.v || 0),
       w = (d - a.d) / dt;
@@ -1255,10 +1331,18 @@ function zvAuta(z, t, dt) {
     a.d = d;
     const ot = v < 5 ? 850 + v * 330 : v < 11 ? 1400 + (v - 5) * 220 : 1600 + (v - 11) * 110,
       k = zvKde(q.position.x, q.position.z, 95);
-    zvCil(a.s.playbackRate, ((ot * (a.kam ? 0.62 : 1)) / 2000) * (343 / (343 + a.dd * 1.3)), 0.04);
+    const dop = 343 / (343 + a.dd * 1.3),
+      sil = a.sm ? motCizi(z, a, v, t, dt, dop) : 1;
+    zvCil(a.s.playbackRate, ((ot * (a.kam ? 0.62 : 1)) / 2000) * dop, 0.04);
+    // kamion a autobus po zastavení upustí vzduch z brzd
+    a.vm = Math.max(a.vm, v);
+    if (a.kam && v < 0.2 && a.vm > 2) {
+      a.vm = 0;
+      zv('vzduch', 5, q.position.x, q.position.z);
+    }
     zvCil(a.k.gain, Math.min(1, v / 14) * 0.9, 0.1);
     zvCil(a.f.frequency, 380 + (a.kam ? 3400 : 4200) * Math.exp(-d / 32), 0.08);
-    zvCil(a.g.gain, k.v * (0.16 + Math.min(1, v / 13) * 0.3) * (a.kam ? 1.5 : 1), 0.06);
+    zvCil(a.g.gain, k.v * ((a.kam && a.sm ? 0.24 : 0.16) + Math.min(1, v / 13) * 0.3) * (a.kam ? 1.5 : 1) * sil, 0.06);
     zvCil(a.p.pan, k.p, 0.05);
   }
 }
@@ -1404,7 +1488,7 @@ const zvukApi = {
   zv,
   radio,
   dal: zvukDal,
-  mot: { MOTORY, buf: motBuf, id: motId, nacti: motNacti },
+  mot: { MOTORY, buf: motBuf, id: motId, nacti: motNacti, auta: motAuta },
   ptak: zvPtak,
   ZVUKY,
   STAN,

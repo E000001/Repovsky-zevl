@@ -14,7 +14,7 @@ const SOUB = [
   ],
 ];
 // kolik bajtů se stáhne před startem, hlídá tests/stahovani.cjs
-const NAC_B = 6.32e6;
+const NAC_B = 6.16e6;
 let nacMam = 0;
 // ukazatel: stahování 0 až 70 %, stavba 70 až 100 %
 const nacUkaz = (p, t) => {

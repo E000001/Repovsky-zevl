@@ -327,11 +327,12 @@ function busZastavka(q, u, dt) {
     if (d < -12 && u.byl === k) u.byl = 0;
     if (u.byl === k || d < -3 || d > 70) continue;
     if (d < 1.5 && u.v < 0.3) {
-      if (!u.stz) zv('dvere', 6, q.position.x, q.position.z);
+      if (!u.stz) zv('dverebus', 6, q.position.x, q.position.z);
       u.stz = (u.stz || 0) + dt;
       if (u.stz > BUS_STOJI) {
         u.stz = 0;
         u.byl = k;
+        zv('dverebus', 6, q.position.x, q.position.z);
         continue;
       }
     }

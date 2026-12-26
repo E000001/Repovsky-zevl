@@ -1,4 +1,4 @@
-// Vyrobí web/motor0.mp3 až motor3.mp3: krátké smyčky motoru na stálých otáčkách, bez plynu a s plynem.
+// Vyrobí web/motor0.mp3 až motor6.mp3 (0 až 3 tvoje auto, 4 kamion, 5 autobus, 6 traktor): krátké smyčky motoru na stálých otáčkách, bez plynu a s plynem.
 //   git clone https://github.com/rayhe/firing-order-web <složka>
 //   node tools/motory/motory.mjs <složka>/firing-order.js
 // Zvuk počítá Firing Order (Meenic, port do JavaScriptu rayhe, licence MIT), potřebuje ffmpeg.
@@ -28,7 +28,25 @@ const ctyr = defineEngine({
   ],
   ...{ steep: 0.7, crackle: 0, inLevel: 0.4, mechLevel: 0.22, mass: 1150, vmax: 180, gears: 5, spread: 4.1, grip: 0.65 },
 });
-[naj('1.9 TDI'), ctyr, naj('Muscle V8'), naj('Fighter-plane V12')].forEach((s, id) => {
+const sest = [0, 120, 240, 360, 480, 600].map((fireDeg, i) => ({ fireDeg, bank: 0, headerLen: [0.34, 0.38, 0.42, 0.36, 0.4, 0.44][i], header: -1 })),
+  // tahač 12,5 l: mohutný spodek, turbo spíš šumí než píská
+  kamion = defineEngine({ ...naj('Semi-truck Diesel'), name: 'Kamion', litres: 12.5, redline: 2100, whistle: 0.9, mechLevel: 0.5 }),
+  // autobus 7,7 l s motorem vzadu v odhlučněné skříni
+  autobus = defineEngine({
+    ...naj('Semi-truck Diesel'),
+    ...{ name: 'Autobus', cyl: sest, litres: 7.7, idle: 650, redline: 2500, inertia: 1.6, whistle: 1.1, mechLevel: 0.3, boostBar: 1.5 },
+    exhaust: [[0.25, 0.07, 2400, 0.84], [1.6, 0.1, 4200, 0.95], [1.1, 0.28, 1700, 0.9], [0.5, 0.1, 4500, 0.96]],
+  }),
+  // starší čtyřválcový traktor: krátký výfuk nahoru, skoro bez tlumení
+  traktor = defineEngine({
+    ...naj('Semi-truck Diesel'),
+    ...{ name: 'Traktor', litres: 4.2, idle: 700, redline: 2400, inertia: 1.8, blown: 'none', mechLevel: 0.7, burnVar: 0.09 },
+    cyl: [0, 180, 360, 540].map((fireDeg, i) => ({ fireDeg, bank: 0, headerLen: [0.22, 0.3, 0.26, 0.34][i], header: -1 })),
+    exhaust: [[0.3, 0.06, 3600, 0.9], [0.5, 0.14, 3000, 0.92], [0.9, 0.06, 6000, 0.97]],
+  }), // prettier-ignore
+  JEN = process.argv[3]?.split(',').map(Number); // čísla motorů, když se nemají počítat všechny
+[naj('1.9 TDI'), ctyr, naj('Muscle V8'), naj('Fighter-plane V12'), kamion, autobus, traktor].forEach((s, id) => {
+  if (JEN && !JEN.includes(id)) return;
   const lev = measureLevels(s),
     L = [];
   for (let i = 0; i < KROKU; i++)

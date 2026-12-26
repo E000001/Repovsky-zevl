@@ -30,7 +30,7 @@ const R=k=>Math.max(...V.map(v=>v[k]))-Math.min(...V.map(v=>v[k]));
 console.log('vyska sedi',V.every(v=>v.shoda>.5&&Math.abs(v.nam/v.f-1)<.03));console.log('bez lupancu',V.every(v=>v.lup==0));console.log('hlasitost vyrovnana',R('tah')<5&&R('vol')<9,R('tah').toFixed(1),R('vol').toFixed(1));
 console.log('plny plyn hlasitejsi',V.every(v=>v.tah>v.vol+2&&v.sp<-.3));console.log('prska jen V8 a V12',V[0].prsk==0&&V[1].prsk<2&&V[2].prsk>0&&V[3].prsk>0);
 console.log(await p.evaluate(async()=>{const r=await jizda(0,3,t=>{sim.hra.v=8;if(t==1.5)sim.sklad.pam.motor='2'});return'za jizdy vymenen '+(r.id==2&&rms(r.x,2,3)>.01&&lup(r.x,1)==0)}));
-console.log(await p.evaluate(async()=>{const r=await jizda(0,2,()=>{},sim.stoji[1]);return'cizi auto po starem '+(r.id==-1&&rms(r.x,1,2)>.01)+' '+db(rms(r.x,1,2))}));
+console.log(await p.evaluate(async()=>{const M=sim.zvukApi.mot,q=sim.stoji[1],r=await jizda(3,2,()=>{},q);return'cizi auto ma svuj motor '+(r.id==M.auta(q)&&r.id!=3&&rms(r.x,1,2)>.01)+' '+q.druh_+' '+r.id+' '+db(rms(r.x,1,2))}));
 // ---- volba přežije nové načtení i začátek od nuly
 await p.evaluate(()=>localStorage.setItem('repov-motor',2));rozbij=1;st.length=0;await p.reload();await T();const a=await p.evaluate(()=>sim.zvukApi.mot.id()),b=await p.evaluate(()=>{sim.sklad.smaz();return[sim.zvukApi.mot.id(),localStorage.getItem('repov-motor')].join()});console.log('drzi po nacteni a po smazani',a==2&&b=='2,2',a,b);
 await p.click('#hbtn');await p.waitForFunction(()=>sim.zvukApi.z,null,{timeout:20000});await cekej(800);
