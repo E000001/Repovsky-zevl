@@ -605,7 +605,7 @@ function detaily(o, W) {
             if (Math.abs(det) < 0.2 * l) continue;
             const u = ((q[2] - X) * ez - (q[4] - Z) * ex) / det,
               w = ((q[2] - X) * F.n[1] - (q[4] - Z) * F.n[0]) / det;
-            if (u > 1.2 && u < 30 && w >= 0 && w <= 1 && (!b || u < b.u)) b = { u, w, q, l };
+            if (u > (PLOTYS[n] ? 0.5 : 1.2) && u < 30 && w >= 0 && w <= 1 && (!b || u < b.u)) b = { u, w, q, l };
           }
           if (!b || b.q[1] || b.l < sir) continue;
           const { q, l } = b,
