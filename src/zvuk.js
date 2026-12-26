@@ -820,7 +820,9 @@ const ZVUKY = {
     'ui',
     0,
     H => {
-      zvTon(H, 98, 0, 2, 0.16, 0.09, 'sawtooth', 104, 0.12);
+      // trojúhelník a dvě vyšší složky: hrany pily by v tichém hučení lupaly
+      zvTon(H, 98, 0, 2, 0.2, 0.09, 'triangle', 104, 0.12);
+      zvTon(H, 294, 0, 2, 0.05, 0.09, 'triangle', 312, 0.12);
       zvTon(H, 196, 0, 2, 0.08, 0.09, 'triangle', 206, 0.12);
       zvSum(H, 0, 2, 0.07, 0.09, 'bandpass', 900, 1.4, 1200, 0.15);
       zvSum(H, 0.1, 0, 0.3, 0.012, 'bandpass', 1700, 2);
