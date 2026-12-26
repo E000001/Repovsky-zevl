@@ -601,6 +601,13 @@ function lideKrok(dt, ted) {
         p.ux = p.uz = 0;
       }
     }
+    // koho drží na místě jiný člověk, ten nepřešlapuje: nohy jdou podle skutečné rychlosti a za chvíli zkusí jiný cíl
+    if (ok && p.volny && !p.sedi && dt > 0 && p.wx < 1e8) {
+      p.rs = (p.rs ?? rych) + (Math.min(9, k2(x, z, p.wx, p.wz) / dt) - (p.rs ?? rych)) * Math.min(1, dt * 6);
+      if (rych > 0.5 && p.rs < 0.2) p.zas += dt;
+      rych = Math.min(rych, p.rs * 1.25);
+      jde = rych > 0.15 ? Math.min(jde, 0.5 + rych / 2.6) : p.presl ? 0.22 : 0;
+    }
     // hlava za hráčem
     p.koukni = Math.max(0, (p.koukni || 0) - dt);
     let y_ = 0;

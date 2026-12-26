@@ -36,4 +36,35 @@ require('./pomoc.cjs')(async (p, sn) => {
     return o;
   });
   console.log(r.join('\n'));
+  // koho drží na místě jiný člověk, ten nešlape naprázdno
+  console.log(
+    await p.evaluate(() => {
+      const h = sim.hra,
+        S = new Map();
+      let m = 0,
+        kde = '',
+        n = 0;
+      for (const [hod, x, z] of [
+        [17, 104, -20],
+        [20, 118, 14],
+      ]) {
+        sim.cas(hod);
+        Object.assign(h, { px: x, pz: z, casStoji: 1 });
+        S.clear();
+        for (let i = 0; i < 100 * 30; i++) {
+          sim.krok(1 / 30, (window.T0 += 1 / 30));
+          for (const l of sim.lide) {
+            const q = S.get(l) || { b: 0 },
+              v = Math.hypot(l.wx - q.x, l.wz - q.z) * 30;
+            if (l.wx < 1e8 && !l.sedi) n++;
+            q.b = l.am > 0.6 && v < 0.25 && l.wx < 1e8 ? q.b + 1 / 30 : 0;
+            if (q.b > m) [m, kde] = [q.b, l.wx.toFixed(1) + ',' + l.wz.toFixed(1)];
+            Object.assign(q, { x: l.wx, z: l.wz });
+            S.set(l, q);
+          }
+        }
+      }
+      return `na místě nejdéle ${m.toFixed(2)} s ${kde} ${m < 0.6 && n > 1000}`;
+    }),
+  );
 });

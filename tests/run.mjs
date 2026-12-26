@@ -4,7 +4,7 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 // kde není flock (Windows, Mac), běží testy přímo a počet hlídá jen VLAKEN
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
- trasy_lidi:['kraj2','kraj3','nabr','east9'].map(t=>new RegExp('^'+t+' \\d+ m, skrz věci .* true výška','m')),
+ trasy_lidi:['kraj2','kraj3','nabr','east9'].map(t=>new RegExp('^'+t+' \\d+ m, skrz věci .* true výška','m')).concat(/^na místě nejdéle .* true$/m),
  haly_lide:['cihelna','kola','regaly','sedacky','svitky'].map(h=>new RegExp('^'+h+' záběrů .* v člověku 0 true, chůze skrz věci 0 +true$','m')).concat(/^radnice záběrů .* v člověku 0 true, od dveří .* true$/m),
  naraz_veci:[/^deti: běh na místě .*true$/m,/^deti: ve věcech .*true$/m,/^deti: naběhaly .*true$/m,/^utek: .*true$/m,/^auto: .*true$/m,/^ploty: pěšky .*true$/m,/^ploty: autem .*true$/m,/^ploty: skrz plot 0 true$/m,/^kere: .*true$/m,/^lampy: nakreslené .*true$/m,/^lampa: .*ohnutí.*true$/m,/^lampa: nesvítí.*true$/m,/^lampa: sousední.*true$/m,/^zpet: .*true$/m],
  posun:[/^ok v klidu je přejezd volný/m,/^ok souprava nestojí na trati/m,/^ok posun začne sám/m,/^ok zavře přejezd/m,/^ok jede krokem/m,/^ok auta do vlaku nevjedou/m,/^ok vagon je pevný/m,/^ok pěšky skrz neprojdu/m,/^ok kdo stojí v cestě, uhne/m,/^ok při zakázce hned uhne/m,/^ok přístřešek/m],
