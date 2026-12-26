@@ -1,0 +1,171 @@
+{
+ "voice_id": "1wQPdhjeIgkiT1YTFpF4",
+ "voice_name": "HoMar - Friendly",
+ "model_id": "eleven_v4",
+ "prompt": "[curious] Nevzal by sis jednou noční hlídku?\n\n[rushed] Fofr, ujede mi vlak!\n\n[annoyed] Zase kamiony přes náves, co?\n\n[happy] U Prajmesru se dá v neděli krásně driftovat.",
+ "duration_secs": 8.48,
+ "words": [
+  {
+   "text": "[curious]",
+   "type": "word",
+   "start": 0,
+   "end": 0.064
+  },
+  {
+   "text": "Nevzal",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.4
+  },
+  {
+   "text": "by",
+   "type": "word",
+   "start": 0.44,
+   "end": 0.48
+  },
+  {
+   "text": "sis",
+   "type": "word",
+   "start": 0.56,
+   "end": 0.8
+  },
+  {
+   "text": "jednou",
+   "type": "word",
+   "start": 0.853,
+   "end": 1.12
+  },
+  {
+   "text": "noční",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.44
+  },
+  {
+   "text": "hlídku?",
+   "type": "word",
+   "start": 1.52,
+   "end": 2.12
+  },
+  {
+   "text": "[rushed]",
+   "type": "word",
+   "start": 2.24,
+   "end": 2.288
+  },
+  {
+   "text": "Fofr,",
+   "type": "word",
+   "start": 2.304,
+   "end": 2.72
+  },
+  {
+   "text": "ujede",
+   "type": "word",
+   "start": 2.8,
+   "end": 2.96
+  },
+  {
+   "text": "mi",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.12
+  },
+  {
+   "text": "vlak!",
+   "type": "word",
+   "start": 3.16,
+   "end": 3.52
+  },
+  {
+   "text": "[annoyed]",
+   "type": "word",
+   "start": 3.76,
+   "end": 3.827
+  },
+  {
+   "text": "Zase",
+   "type": "word",
+   "start": 3.84,
+   "end": 4.16
+  },
+  {
+   "text": "kamiony",
+   "type": "word",
+   "start": 4.24,
+   "end": 4.64
+  },
+  {
+   "text": "přes",
+   "type": "word",
+   "start": 4.68,
+   "end": 4.88
+  },
+  {
+   "text": "náves,",
+   "type": "word",
+   "start": 4.92,
+   "end": 5.36
+  },
+  {
+   "text": "co?",
+   "type": "word",
+   "start": 5.48,
+   "end": 5.72
+  },
+  {
+   "text": "[happy]",
+   "type": "word",
+   "start": 5.84,
+   "end": 5.888
+  },
+  {
+   "text": "U",
+   "type": "word",
+   "start": 5.904,
+   "end": 5.92
+  },
+  {
+   "text": "Prajmesru",
+   "type": "word",
+   "start": 6,
+   "end": 6.48
+  },
+  {
+   "text": "se",
+   "type": "word",
+   "start": 6.56,
+   "end": 6.64
+  },
+  {
+   "text": "dá",
+   "type": "word",
+   "start": 6.68,
+   "end": 6.8
+  },
+  {
+   "text": "v",
+   "type": "word",
+   "start": 6.827,
+   "end": 6.853
+  },
+  {
+   "text": "neděli",
+   "type": "word",
+   "start": 6.88,
+   "end": 7.2
+  },
+  {
+   "text": "krásně",
+   "type": "word",
+   "start": 7.32,
+   "end": 7.72
+  },
+  {
+   "text": "driftovat.",
+   "type": "word",
+   "start": 7.76,
+   "end": 8.56
+  }
+ ]
+}
