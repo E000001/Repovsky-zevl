@@ -299,6 +299,62 @@ const clovekVolno = (x, z) =>
   !plotU(x, z, 0.24) &&
   !vRece(x, z) &&
   !pesKmen(x, z, 0.12);
+// Trasy chodců z dat vedou místy skrz plot, sloup nebo popelnici. Po půl metru se posunou do strany tam, kde se vejdou
+// oba směry; nejlevnější je zůstat, pak plynule uhnout, do vozovky až když vedle ní není kudy.
+function trasyPesi() {
+  const S = Array.from({ length: 25 }, (_, i) => (i - 12) * 0.25),
+    pevne = (x, z) =>
+      ![0.25, -0.25].every(a => volnoZdi(x + a, z) && volnoZdi(x, z + a)) ||
+      plotU(x, z, 0.3) ||
+      pesKmen(x, z, 0.2) ||
+      vRece(x, z);
+  for (const id of ['kraj2', 'kraj3', 'nabr', 'east9']) {
+    const t = cesty[id],
+      n = Math.round(t.L * 2),
+      B = Array.from({ length: n + 1 }, (_, i) => bod(t, (i / n) * t.L)),
+      odkud = [];
+    let cena = S.map(() => 0);
+    B.forEach((b, i) => {
+      // na které straně je ulice a kde od ní začíná plot: za ním jsou zahrady, tam chodník není
+      const bok = o => [b.x + Math.sin(b.r) * o, b.z + Math.cos(b.r) * o];
+      let ul = null,
+        mez = 99;
+      for (let o = 0; o < 7 && ul === null; o += 0.5) ul = naCeste(...bok(o)) ? o : naCeste(...bok(-o)) ? -o : null;
+      const k_ = ul > 0 || (ul === 0 && !naCeste(...bok(-2.5))) ? -1 : 1;
+      if (ul !== null)
+        for (let o = 0; o < 10 && mez > 90; o += 0.2)
+          if (plotU(...bok(ul + k_ * o), 0.15) || !volnoZdi(...bok(ul + k_ * o))) mez = o;
+      const c = S.map(s => {
+        let v = Math.abs(s) * 0.3 + ((s - ul) * k_ > mez ? 60 : 0);
+        for (const o of [-0.4, 0, 0.4]) {
+          const x = b.x + Math.sin(b.r) * (s + o),
+            z = b.z + Math.cos(b.r) * (s + o);
+          v += pevne(x, z) ? 30 : naCeste(x, z) ? 1 : 0;
+        }
+        return v;
+      });
+      odkud[i] = [];
+      cena = S.map((_, j) => {
+        let m = 1e9;
+        for (let k = Math.max(0, j - 1); k <= Math.min(S.length - 1, j + 1); k++) {
+          const v = cena[k] + Math.abs(k - j) * 0.4;
+          if (v < m) [m, odkud[i][j]] = [v, k];
+        }
+        return m + c[j];
+      });
+    });
+    let j = cena.indexOf(Math.min(...cena));
+    const P = [];
+    for (let i = n; i >= 0; i--) {
+      const b = B[i],
+        x = b.x + Math.sin(b.r) * S[j],
+        z = b.z + Math.cos(b.r) * S[j];
+      P.unshift(x, S[j] ? vyska(x, z) + 0.02 : b.y, z);
+      j = odkud[i][j];
+    }
+    Object.assign(t, trasa(P));
+  }
+}
 // posun stranou jen tam, kde není zeď
 function strc(p, x, z, dx, dz) {
   if (!clovekVolno(x + p.ux + dx, z + p.uz + dz)) {
@@ -544,6 +600,13 @@ function lideKrok(dt, ted) {
         p.z = z;
         p.ux = p.uz = 0;
       }
+    }
+    // koho drží na místě jiný člověk, ten nepřešlapuje: nohy jdou podle skutečné rychlosti a za chvíli zkusí jiný cíl
+    if (ok && p.volny && !p.sedi && dt > 0 && p.wx < 1e8) {
+      p.rs = (p.rs ?? rych) + (Math.min(9, k2(x, z, p.wx, p.wz) / dt) - (p.rs ?? rych)) * Math.min(1, dt * 6);
+      if (rych > 0.5 && p.rs < 0.2) p.zas += dt;
+      rych = Math.min(rych, p.rs * 1.25);
+      jde = rych > 0.15 ? Math.min(jde, 0.5 + rych / 2.6) : p.presl ? 0.22 : 0;
     }
     // hlava za hráčem
     p.koukni = Math.max(0, (p.koukni || 0) - dt);

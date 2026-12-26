@@ -115,6 +115,7 @@ function hraPriprav() {
   popel.L.forEach(popPrekazka);
   for (const [a, b] of [...stozary, ...sloupky]) pevne(a, b, 0.1);
   for (const [t, a, , b] of D.prvky) if (!naCeste(a, b)) dej(a, b, 0.4, 1);
+  trasyPesi();
 }
 const ix = (x, z) =>
   (Math.min(D.H - 1, Math.max(0, Math.floor(z + D.H / 2))) * D.W + Math.min(D.W - 1, Math.max(0, Math.floor(x + D.W / 2)))) * 4;

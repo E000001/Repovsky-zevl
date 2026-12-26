@@ -971,6 +971,11 @@ function rdKrok(dt) {
   o.position.x = d.hx;
   o.position.z = 1.2 + (h.pod ? 0.2 * hla(h.pod.t / 0.8) * hla((2.7 - h.pod.t) / 0.5) : 0);
   o.hyb(o.f, o.am, 0, Math.sin((h.dech || 0) * 1.6), o.ge);
+  // host v kameře nebo těsně před ní se nekreslí; p.visible patří otevírací době, proto se schová jen síť
+  for (const p of [...rdVse(), ...d.stoji]) {
+    const v = !cloni(p.position.x + d.ox, p.position.z + d.oz, h.px, h.pz);
+    for (const q of p.children) q.visible = v && (q === p.piv || q === p.kof ? q.visible : true);
+  }
 }
 // gesta uvnitř: odpoví nejbližší host nebo hostinská
 function rdGesto(k) {

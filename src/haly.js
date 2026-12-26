@@ -590,6 +590,8 @@ function haLide(d, dt) {
     z = h.pz - d.oz;
   for (const p of d.lidi) {
     geKrok(p, dt);
+    // kdo stojí v kameře nebo před ní, toho je líp nevidět, stejně jako venku
+    p.visible = !!d.hra || !cloni(p.position.x + d.ox, p.position.z + d.oz, h.px, h.pz);
     const D_ = k2(x, z, p.position.x, p.position.z);
     let v = 0;
     if (p.cesta && (p.cek -= dt) < 0) {

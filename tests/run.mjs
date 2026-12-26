@@ -6,6 +6,10 @@ const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync
 const T={
  noc_okna:[/rozvržení true/],
  noc_nabidky:[/číslice po krámu nekupuje true/,/gamepad v pauze true/,/ve vzduchu se nepije true/,/tvary slov true/,/konec basketu chvíli čeká true/,/radar bez peněz true/,/pivo pustí ruce hned true/,/dítě: nic o alkoholu true/,/rod podle postavy true/],
+ let_kamera:[/^snímků \d+, v domě .* true$/m],
+ trasy_lidi:['kraj2','kraj3','nabr','east9'].map(t=>new RegExp('^'+t+' \\d+ m, skrz věci .* true výška','m')).concat(/^na místě nejdéle .* true$/m),
+ haly_lide:['cihelna','kola','regaly','sedacky','svitky'].map(h=>new RegExp('^'+h+' záběrů .* v člověku 0 true, chůze skrz věci 0 +true$','m')).concat(/^radnice záběrů .* v člověku 0 true, od dveří .* true$/m),
+ naraz_veci:[/^deti: běh na místě .*true$/m,/^deti: ve věcech .*true$/m,/^deti: naběhaly .*true$/m,/^utek: .*true$/m,/^auto: .*true$/m,/^ploty: pěšky .*true$/m,/^ploty: autem .*true$/m,/^ploty: skrz plot 0 true$/m,/^kere: .*true$/m,/^lampy: nakreslené .*true$/m,/^lampa: .*ohnutí.*true$/m,/^lampa: nesvítí.*true$/m,/^lampa: sousední.*true$/m,/^zpet: .*true$/m],
  posun:[/^ok v klidu je přejezd volný/m,/^ok souprava nestojí na trati/m,/^ok posun začne sám/m,/^ok zavře přejezd/m,/^ok jede krokem/m,/^ok auta do vlaku nevjedou/m,/^ok vagon je pevný/m,/^ok pěšky skrz neprojdu/m,/^ok kdo stojí v cestě, uhne/m,/^ok při zakázce hned uhne/m,/^ok přístřešek/m],
  vila:[/^ok do domu se neprojde/m,/^ok pod arkádu ze dvora/m,/^ok zeď arkády drží/m,/^ok zídka terasy drží/m,/^ok v nádrži neroste strom/m,/^ok stojí na střeše haly/m],
  zastavka:[/^ok vlak zastaví u nástupiště/m,/^ok stojí aspoň 9 s/m,/^ok jede plynule/m,/^ok výstraha včas/m,/^ok výstraha skončí/m,/^ok do čekárny se vejde/m,/^ok zdí se neprojde/m,/^ok hala se svitky/m,/^ok zastávky v hale/m,/^ok jeřáb jezdí/m,/^ok vagonem se neprojde/m],

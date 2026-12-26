@@ -72,7 +72,12 @@ require('./pomoc.cjs')(async (p, sn) => {
         }
       }
       h.prom = 0;
-      return [[`útěk: na místě nejdéle ${m.toFixed(2)} s, přešlapování v koutě ${kout} z ${n} vteřin běhu`, m < 0.4 && kout <= n * 0.12]];
+      return [
+        [
+          `útěk: na místě nejdéle ${m.toFixed(2)} s, přešlapování v koutě ${kout} z ${n} vteřin běhu`,
+          m < 0.4 && kout <= n * 0.12,
+        ],
+      ];
     },
     auto: () => {
       // přes hřiště na děti s plynem na podlaze: žádné nesmí být pod autem
@@ -92,6 +97,8 @@ require('./pomoc.cjs')(async (p, sn) => {
           for (const D of [14, 10, 7]) {
             const x = d.x - c * D,
               z = d.z - n * D;
+            // auto se nesmí objevit rovnou na jiném dítěti
+            if (sim.deti.some(e => Math.hypot(e.x - x, e.z - z) < l / 2 + 1.5)) continue;
             if (sim.mistoAuta(x, z, r, l)) {
               Object.assign(h, { au: m, x, z, r, r0: r, vx: c * 9, vz: n * 9, w: 0, v: 9, sk: null, avys: null, nab: null });
               ok = 1;
@@ -176,8 +183,21 @@ require('./pomoc.cjs')(async (p, sn) => {
           for (let d = -6; v && d <= 6; d += 0.5) v = sim.mistoAuta(q[0] + c * d, q[1] + s * d, r, l);
           if (!v) continue;
           n++;
-          h.ker = 0;
-          Object.assign(h, { au: m, x: q[0] - c * 6, z: q[1] - s * 6, r, r0: r, vx: c * 7, vz: s * 7, w: 0, v: 7, sk: null, avys: null, nab: null });
+          h.ker = m.skoda = 0; // z dřívějších částí může být auto vrak
+          Object.assign(h, {
+            au: m,
+            x: q[0] - c * 6,
+            z: q[1] - s * 6,
+            r,
+            r0: r,
+            vx: c * 7,
+            vz: s * 7,
+            w: 0,
+            v: 7,
+            sk: null,
+            avys: null,
+            nab: null,
+          });
           sim.kl.KeyW = 1;
           for (let i = 0; i < 100; i++) sim.hraKrok(1 / 60);
           delete sim.kl.KeyW;
@@ -189,6 +209,12 @@ require('./pomoc.cjs')(async (p, sn) => {
       m.position.y -= 500;
       h.au = null;
       return [[`keře v parku projeté ${ok} z ${n}, zašustilo ${ker}`, n > 8 && ok >= n * 0.9 && ker > n * 0.8]];
+    },
+    // každá lampa z LAMPY musí být nakreslená a svítit; jinak je z ní neviditelný sloup a náraz shodí hru
+    lampy: () => {
+      const L = sim.LAMPY,
+        bez = L.filter(q => !q.m || !q.inst || !q.L || !q.m.visible || !(q.b > q.a));
+      return [[`nakreslené lampy ${L.length - bez.length} z ${L.length}`, L.length > 100 && !bez.length]];
     },
     lampa: () => {
       const h = sim.hra,
@@ -217,7 +243,20 @@ require('./pomoc.cjs')(async (p, sn) => {
         pr = A.slice(q.a * 3, q.b * 3),
         jina = L.find(e => e !== q && e.m === q.m),
         dal = A.slice(jina.a * 3, jina.b * 3);
-      Object.assign(h, { au: m, x: q.x - c * 13, z: q.z - s * 13, r, r0: r, vx: c * 12, vz: s * 12, w: 0, v: 12, sk: null, avys: null, nab: null });
+      Object.assign(h, {
+        au: m,
+        x: q.x - c * 13,
+        z: q.z - s * 13,
+        r,
+        r0: r,
+        vx: c * 12,
+        vz: s * 12,
+        w: 0,
+        v: 12,
+        sk: null,
+        avys: null,
+        nab: null,
+      });
       sim.kl.KeyW = 1;
       for (let k = 0; k < 90; k++) sim.hraKrok(1 / 60);
       delete sim.kl.KeyW;
@@ -234,7 +273,10 @@ require('./pomoc.cjs')(async (p, sn) => {
       }
       const beze = A.slice(jina.a * 3, jina.b * 3).every((e, k) => e === dal[k]),
         o = [
-          [`${L.length} lamp, ohnutí ${(u * 57.3).toFixed(0)}°, vršek níž o ${(v0 - vr).toFixed(1)} m`, u > 0.4 && v0 - vr > 0.8 && !nan],
+          [
+            `${L.length} lamp, ohnutí ${(u * 57.3).toFixed(0)}°, vršek níž o ${(v0 - vr).toFixed(1)} m`,
+            u > 0.4 && v0 - vr > 0.8 && !nan,
+          ],
           ['nesvítí, stojí dál jako překážka', q.L[2] === 1 && !sim.pesVolno(q.x, q.z)],
           ['sousední lampa beze změny', beze],
         ];
