@@ -367,14 +367,15 @@ function mobiliar() {
   znacky(o0);
   for (const d of [0, 1]) {
     const o = d ? oD : o0;
-    if (!o.p.length) continue;
+    // lampy se kreslí, i když ve skupině není nic jiného
+    if (!o.p.length && !oL[d].p.length) continue;
     const m = new THREE.Mesh(
       geo(o.p, { col: o.c, no: o.no }),
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
     );
     m.castShadow = m.receiveShadow = true;
-    scene.add(m);
-    if (d) jenDnes.push(m);
+    if (o.p.length) scene.add(m);
+    if (d && o.p.length) jenDnes.push(m);
     const mL = new THREE.Mesh(geo(oL[d].p, { col: oL[d].c, no: oL[d].no }), m.material);
     mL.castShadow = mL.receiveShadow = true;
     mL.userData.celek = 1; // kvalita.js ji nesmí rozdělit na kusy
