@@ -776,7 +776,12 @@ function koHra(m) {
       const hv = o.ok < 8 || o.chyb > o.ok ? 0 : o.ok >= 25 && o.chyb <= 2 ? 3 : o.ok >= 16 && o.chyb <= 5 ? 2 : 1;
       haTlac();
       m.vyd = Math.max(0, m.vyd);
-      if (!hv) return hotovo(m, 0, `Linka stála moc dlouho: ${pocet(o.ok, 'kolo', 'kola', 'kol')}, chyb ${o.chyb}. Pomůže koukat o kolo napřed.`);
+      if (!hv)
+        return hotovo(
+          m,
+          0,
+          `Linka stála moc dlouho: ${pocet(o.ok, 'kolo', 'kola', 'kol')}, chyb ${o.chyb}. Pomůže koukat o kolo napřed.`,
+        );
       const r = o.ok > (postup.rek.kola || 0);
       if (r) postup.rek.kola = o.ok;
       hotovo(

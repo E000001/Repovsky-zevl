@@ -468,7 +468,7 @@ const PROM = () =>
     'V krvi ' +
     hra.prom.toFixed(1).replace('.', ',') +
     ' ‰' +
-    (hra.prom > 0.05 ? ', střízlivý asi za ' + Math.ceil(hra.prom / 0.0035 / 10) * 10 + ' s' : ''),
+    (hra.prom > 0.05 ? rod(', střízlivý', ', střízlivá') + ' asi za ' + Math.ceil(hra.prom / 0.0035 / 10) * 10 + ' s' : ''),
   KOUR = () => hra.kouri > 0;
 function napij(d) {
   if (jsemDite()) return;
@@ -491,7 +491,7 @@ function okno() {
   h.px = b[0];
   h.pz = b[1];
   rano();
-  zprava('Přebral jsi. Budíš se ráno na návsi.', 6);
+  zprava(rod('Přebral', 'Přebrala') + ' jsi. Budíš se ráno na návsi.', 6);
 }
 function rano() {
   $('cas').value = 7.5;
@@ -625,7 +625,7 @@ function hospoda() {
     ],
     [
       'Vyspat se',
-      'Ráno střízlivý, zase můžeš řídit.',
+      rod('Ráno střízlivý', 'Ráno střízlivá') + ', zase můžeš řídit.',
       () => {
         hra.prom = 0;
         hra.nab = null;
@@ -666,7 +666,7 @@ function zapal() {
   if (!h.inv.c) return zprava('Cigára mají v krámu');
   h.inv.c--;
   h.kouri = 35;
-  zprava('Zapálil sis');
+  zprava(rod('Zapálil', 'Zapálila') + ' sis');
   ulozInv();
 }
 const uDeti = () => Math.min(k2(hra.px, hra.pz, 91, -56), k2(hra.px, hra.pz, 82, -66)) < 17;
@@ -735,7 +735,7 @@ function houpani(i) {
     konec() {
       hra.px = HOUPX + 2.3;
       pan.rotation.set(0, 0, 0);
-      zprava(this.k ? 'Vysoko! Děti tleskají.' : 'Seskočil jsi');
+      zprava(this.k ? 'Vysoko! Děti tleskají.' : rod('Seskočil', 'Seskočila') + ' jsi');
     },
   });
   hra.cr = 0.5;
@@ -810,7 +810,7 @@ function pruzina(i) {
     konec() {
       hra.pz += 1.3;
       pan.rotation.set(0, 0, 0);
-      zprava(this.k ? 'Pružina to přežila' : 'Slezl jsi');
+      zprava(this.k ? 'Pružina to přežila' : rod('Slezl', 'Slezla') + ' jsi');
     },
   });
   hra.cr = g.rotation.y + 0.6;
@@ -1009,13 +1009,15 @@ function baba() {
       if (n == 5 || t <= 0 || k2(h.px, h.pz, 91, -56) > 30)
         konecAkt(
           n == 5
-            ? 'Všechny jsi pochytal, zbývalo ' +
+            ? 'Všechny jsi ' +
+                rod('pochytal', 'pochytala') +
+                ', zbývalo ' +
                 Math.floor(t) +
                 ' s! Děti chtějí odvetu.' +
                 zapisRekord('baba', Math.floor(t)) +
                 odmena(hra.babT > 0 ? 10 : 50, 'na babu s dětmi') +
                 ((hra.babT = 180), '')
-            : 'Děti vyhrály, chytil jsi ' + n + ' z 5.',
+            : 'Děti vyhrály, ' + rod('chytil', 'chytila') + ' jsi ' + n + ' z 5.',
         );
     },
     konec() {
@@ -1059,7 +1061,7 @@ function basket() {
       zprava('Basket skončil, ' + pocet(body, 'bod', 'body', 'bodů') + odmena(body * 5, 'basket'), 4);
     },
     rada: () =>
-      (mysl() ? 'Podrž mezerník' : 'Podrž Střela') + ' a pusť v zeleném poli. ' + (mysl() ? 'E' : 'Tlačítko Konec') + ' končí.',
+      (mysl() ? 'Podrž mezerník' : 'Podrž Střelu') + ' a pusť v zeleném poli. ' + (mysl() ? 'E' : 'Tlačítko Konec') + ' končí.',
     krok(dt) {
       t -= dt;
       for (const q of KU.kose) {
@@ -1457,7 +1459,9 @@ function bodBlizko() {
   const B = [
     [...KRAMB, 2.6, 'nakoupit v Potravinách', kram, 1],
     [...ZMRB, 1.6, 'koupit zmrzlinu', zmrzlinar, 1],
-    h.mise ? [...HOSP, 3, jsemDite() ? 'na kofolu na Radnici' : 'na pivko na Radnici', hospoda, 1] : [...RADV, 1.4, 'vejít do Radnice', rdVstup, 1],
+    h.mise
+      ? [...HOSP, 3, jsemDite() ? 'na kofolu na Radnici' : 'na pivko na Radnici', hospoda, 1]
+      : [...RADV, 1.4, 'vejít do Radnice', rdVstup, 1],
   ];
   if (!h.mise) for (const id in HALY) B.push([HALY[id].dv[0], HALY[id].dv[1], 1.4, HALY[id].vstup, () => haVstup(id), 1]);
   if (!h.mise)
@@ -1504,7 +1508,7 @@ function bodBlizko() {
 }
 const dt_ = f => {
   const h = hra;
-  if (h.prom > 0.05) return zprava('Pil jsi. K dětem až střízlivý.');
+  if (h.prom > 0.05) return zprava(rod('Pil', 'Pila') + ' jsi. K dětem až ' + rod('střízlivý.', 'střízlivá.'));
   if (h.kouri > 0) return zprava('Nejdřív típni cigáro');
   f();
 };
@@ -1618,7 +1622,7 @@ function zabavaKrok(dt, X, Z) {
     }
     if (h.prom > 0.05 && !h.odm) {
       h.odm = 1;
-      zprava('Děti od tebe radši odešly. Přijď střízlivý.', 4);
+      zprava('Děti od tebe radši odešly. Přijď ' + rod('střízlivý.', 'střízlivá.'), 4);
     }
   } else h.odm = 0;
   if ((h.ukl = (h.ukl || 0) + dt) > 2) {

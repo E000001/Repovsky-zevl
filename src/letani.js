@@ -73,7 +73,7 @@ function letat(vys) {
   }
   if (h.mise) return zprava('Nejdřív dokonči nebo zruš úkol');
   if (h.akt) return zprava('Nejdřív dokonči, co děláš');
-  if (h.prom > 0.05) return zprava('Pil jsi, nelítej. Vyspi se na Rku.', 4);
+  if (h.prom > 0.05) return zprava(rod('Pil', 'Pila') + ' jsi, nelítej. Vyspi se na Rku.', 4);
   if (h.au) {
     vystup();
     if (h.au) return;

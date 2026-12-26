@@ -411,7 +411,7 @@ function akce() {
     b = bodBlizko();
   if (b && !(q && hra.prom <= 0.05)) return b[4]();
   if (q) {
-    if (hra.prom > 0.05) return zprava('Pil jsi. Auto nech stát, vyspi se na Rku.', 4);
+    if (hra.prom > 0.05) return zprava(rod('Pil', 'Pila') + ' jsi. Auto nech stát, vyspi se na Rku.', 4);
     nastup(q);
   } else zprava(mysl() ? 'Poblíž není auto. R přivolá tvoje.' : 'Poblíž není auto. Klepni sem a přijede.');
 }

@@ -18,4 +18,9 @@ require('./pomoc.cjs')(async (p, sn) => {
     sim.rdVen(); const h = sim.hra, o = []; h.prom = 0; sim.avatarUloz({ t: 10, n: 'Kuba' }); $_('ubtn').click(); const t = $_('pan').innerText; o.push(!/vodka|cigár|cigaret|plze|piv|panák/i.test(t) && /kofol/.test(t)); $_('panz').click();
     sim.ukol(0); st(.3); if (h.au) sim.akce(); h.px = 96.6; h.pz = -33.6; document.body.classList.add('dotyk'); sim.kos.at = 0; sim.kouleKrok(.03); const n = document.querySelector('#kos [data-s=d]').textContent; o.push(n == 'Na kofolu' || n); sim.akce(); o.push(/kofola/.test($_('pan').innerText)); return [o.every(q => q === true), o, t.match(/.{9}(vodka|cigár|plze|piv).{9}/i)?.[0]];
   });
+  await v('rod podle postavy', () => {
+    const h = sim.hra, o = []; if (sim.dum) sim.rdVen(); h.mise = null; if (h.au) sim.akce(); $_('pan').hidden || $_('panz').click();
+    for (const [t, a, b] of [[4, /^Pil jsi, nelítej/, /^Zapálil sis/], [1, /^Pila jsi, nelítej/, /^Zapálila sis/]]) { sim.avatarUloz({ t, n: 'Kuba' }); h.zam = null; h.kouri = 0; h.px = 118; h.pz = 30; h.prom = .5; kla('KeyL'); const l = h.zpr; h.prom = 0; h.inv.c = 5; kla('KeyC'); const c = h.zpr; o.push(a.test(l) || l, b.test(c) || c); }
+    return [o.every(q => q === true), o];
+  });
 });

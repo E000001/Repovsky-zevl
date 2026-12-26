@@ -4,7 +4,7 @@ function ukol(i) {
   const h = hra;
   if (h.prom > 0.05) {
     panel(false);
-    return zprava('Pil jsi, řídit nemůžeš. Vyspi se na Rku.', 5);
+    return zprava(rod('Pil', 'Pila') + ' jsi, řídit nemůžeš. Vyspi se na Rku.', 5);
   }
   if (!UKOLY[i] || zamceno(i)) return;
   // práce v hale začíná rovnou tam, kde hráč stojí
@@ -140,7 +140,7 @@ function ukolKrok(dt, X, Z) {
   if (dt > 0) {
     casKrok(dt);
     napovedaKrok(dt, X, Z);
-    if (m && h.prom > 0.05) return konecUkolu(false, 'Pil jsi, zakázku dodělá někdo střízlivý.');
+    if (m && h.prom > 0.05) return konecUkolu(false, rod('Pil', 'Pila') + ' jsi, zakázku dodělá někdo střízlivý.');
   }
   if (zakA && zakA !== m) zakUklid();
   maj.visible = !!m;
