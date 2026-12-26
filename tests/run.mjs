@@ -4,6 +4,7 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 // kde není flock (Windows, Mac), běží testy přímo a počet hlídá jen VLAKEN
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
+ noc_okna:[/rozvržení true/],
  noc_nabidky:[/číslice po krámu nekupuje true/,/gamepad v pauze true/,/ve vzduchu se nepije true/,/tvary slov true/,/konec basketu chvíli čeká true/,/radar bez peněz true/,/pivo pustí ruce hned true/,/dítě: nic o alkoholu true/,/rod podle postavy true/],
  posun:[/^ok v klidu je přejezd volný/m,/^ok souprava nestojí na trati/m,/^ok posun začne sám/m,/^ok zavře přejezd/m,/^ok jede krokem/m,/^ok auta do vlaku nevjedou/m,/^ok vagon je pevný/m,/^ok pěšky skrz neprojdu/m,/^ok kdo stojí v cestě, uhne/m,/^ok při zakázce hned uhne/m,/^ok přístřešek/m],
  vila:[/^ok do domu se neprojde/m,/^ok pod arkádu ze dvora/m,/^ok zeď arkády drží/m,/^ok zídka terasy drží/m,/^ok v nádrži neroste strom/m,/^ok stojí na střeše haly/m],
