@@ -426,6 +426,7 @@ function domy(tex) {
       }
     });
     const pc = vel ? null : prucStena(n, P, fr),
+      pb = vel ? null : prucStena(n + 'b', P, fr), // druhá popsaná stěna
       dv = pc?.dvere ? pc.i : S > 60 ? (gab == 2 && fr % 2 == 1 ? (fr + 1) % L : fr) : mi;
     domI[n] = { P, fr, dv, zem, ok, S, T: Tr };
     const kvo = (A, Q, l, h0, h1, bu, bv) => {
@@ -465,7 +466,7 @@ function domy(tex) {
         pr.includes('S') ? 1 : MT == 1 ? 1 : 0,
       );
       // stěna podle pohledu: jen holá omítka, prvky přidá pruceli()
-      if (pc?.i == i) return kva(a, q, x0, zem, ok, 2, 0);
+      if (pc?.i == i || pb?.i == i) return kva(a, q, x0, zem, ok, 2, 0);
       const k = Math.max(1, Math.round(l / 3.9)),
         garaz = S < 60 && vy < 4,
         w = l / k;
@@ -543,7 +544,7 @@ function domy(tex) {
     let tvary = null;
     if (hm) {
       const rbt = '#' + rc.clone().multiplyScalar(0.8).getHexString();
-      tvary = hmDum({ H: hm, R: hmRam(P, fr), fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, rbt });
+      tvary = hmDum({ H: hm, R: hmRam(P, fr), fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, rbt, P: pb && P });
       if (hm.jenS) tvary = null;
       else od = W.p.length;
     }
@@ -551,6 +552,11 @@ function domy(tex) {
       const stit_ = gab && pc.i % 2 == (gab != 2 && P[0].distanceTo(P[1]) < P[1].distanceTo(P[2]) ? 0 : 1);
       pruceli(n, pc, { zem, ok, hr, b, MT, rm, stit: stit_, tvary, hm, stitB: stit, W, ko });
       domI[n].dvu = pc.dvere ? pc.du : pc.i == dv ? null : undefined;
+    }
+    if (pb) {
+      const stit_ = gab && pb.i % 2 == (gab != 2 && P[0].distanceTo(P[1]) < P[1].distanceTo(P[2]) ? 0 : 1);
+      pruceli(n, pb, { zem, ok, hr, b, MT, rm, stit: stit_, tvary: hm && !hm.jenS ? hmBok(hm, P, fr, pb) : null, hm: null, stitB: stit, W, ko }); // prettier-ignore
+      if (pb.i == dv) domI[n].dvu = pb.dvere ? pb.du : null;
     }
     // balkon na uliční straně
     if (pr.includes('B') && !vel && !/ b/.test(PRUC[n])) {
@@ -610,7 +616,7 @@ function domy(tex) {
           W.c.push(B.r, B.g, B.b);
         }
         W.v && W.v.push(0, ok - zem, stit[1], l, ok - zem, stit[1], l / 2, hr - zem, stit[1]);
-        const jeP = pc && [P[pc.i], P[(pc.i + 1) % L]].every(q => q === A || q === E);
+        const jeP = [pc, pb].some(p => p && [P[p.i], P[(p.i + 1) % L]].every(q => q === A || q === E));
         if (hr - ok > 2.5 && W.v && !bezo && !jeP) {
           const dd = E.clone().sub(A).normalize(),
             nn = O.clone()
@@ -843,6 +849,7 @@ function domy(tex) {
   matDum = matFasada();
   plotyDruhy();
   detaily(ko, st);
+  jihDrobnosti(ko, st);
   const add = (g, m) => {
       const q = new THREE.Mesh(g, m);
       q.castShadow = q.receiveShadow = true;

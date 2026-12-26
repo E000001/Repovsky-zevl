@@ -49,11 +49,13 @@ async function start() {
   T = Float32Array.from(h, v => v / 100);
   parkData();
   radovkyData();
+  jihPred();
   detailyData();
   ctyriData();
   vilaData();
   strechyData();
   naroziData();
+  jihData();
   zmrzlinaData();
   rohData();
   arealData();
