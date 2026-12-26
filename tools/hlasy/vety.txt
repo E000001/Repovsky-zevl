@@ -150,35 +150,39 @@ Kafe mi mezitím vystydlo.|sad|vr
 „Slyší na pískání. A bojí se, když na něj někdo běží.“|worried|fy
 „Bobíku! Ty lumpe. Děkuju moc!“|happy|fy
 „Jo jo, už balíme.“|calm|mo
-Dobrý den, jakou si dáte?|piper|fy
-Ahoj, jakou zmrzku si dáš?|piper|fy
-Prosím. Ať vám chutná!|piper|fy
-Tady máš. Ať ti chutná!|piper|fy
-Jedno pivo, prosím.|piper|my fy
-Jednu kofolu, prosím.|piper|my fy
-Jednu zmrzlinu, prosím.|piper|my fy
-Jeden rum, prosím.|piper|my fy
-Jednou guláš, prosím.|piper|my fy
-Vem jídlonosiče u okénka. Polévka je po okraj!|piper|ff
-Kdybys potkal paní s vodítkem, ztratil se jí pes.|piper|ff
-Bobík utekl někam k řece!|piper|ff
-U řeky je ale nepořádek. Bobík tam pořád něco žere.|piper|ff
-Nechtěl bys jednou obejít noční hlídku?|piper|mm
-Ještě jeden koš a jdeme.|piper|my
-Fofr, ujede mi vlak!|piper|mm
-Opatrně, vezu dort.|piper|ff
-Na Řepov!|piper|my fy
-Příští platím já. Možná.|piper|my fy
-Hele, a zítra zase?|piper|my fy
-Dobře, žes mávnul.|piper|my fy
-Díky, už mám dost.|piper|my fy
-Zase kamiony přes náves, co?|piper|mm
-U Preymesseru se dá v neděli krásně driftovat.|piper|mm
-Mám tě!|piper|my fy dk dh
-Výš! Výš!|piper|fy dk dh
-Ještě jednou!|piper|fy dk dh
-To se nepočítá!|piper|fy dk dh
-Ty jo, ty seš rychlej!|piper|fy dk dh
-Dobrou chuť!|piper|ff
+Dobrý den, jakou si dáte?|cheerful|fy
+Ahoj, jakou zmrzku si dáš?|cheerful|fy
+Prosím. Ať vám chutná!|warm|fy
+Tady máš. Ať ti chutná!|warm|fy
+Jedno pivo, prosím.|friendly|my fy
+Jednu kofolu, prosím.|friendly|my fy
+Jednu zmrzlinu, prosím.|happy|my fy
+Jeden rum, prosím.|friendly|my fy
+Jednou guláš, prosím.|friendly|my fy
+Vem jídlonosiče u okénka. Polévka je po okraj!|friendly|ff
+Kdybys potkal paní s vodítkem, ztratil se jí pes.|worried|ff
+Bobík utekl někam k řece!|worried|ff
+U řeky je ale nepořádek. Bobík tam pořád něco žere.|annoyed|ff
+Ještě jeden koš a jdeme.|excited|my
+Fofr, ujede mi vlak!|rushed|mm
+Opatrně, vezu dort.|nervous|ff
+Na Řepov!|cheerful|my fy
+Příští platím já. Možná.|laughing|my fy
+Hele, a zítra zase?|happy|my fy
+Dobře, žes mávnul.|friendly|my fy
+Díky, už mám dost.|satisfied|my fy
+Zase kamiony přes náves, co?|annoyed|mm
+U Preymesseru se dá v neděli krásně driftovat.|happy|mm
+Mám tě!|excited|my fy dk dh
+Výš! Výš!|excited|fy dk dh
+Ještě jednou!|excited|fy dk dh
+To se nepočítá!|annoyed|fy dk dh
+Ty jo, ty seš rychlej!|amazed|fy dk dh
+Dobrou chuť!|warm|ff
 Nechytíš, nechytíš!|teasing|dk dh
 He, he, he, he!|laughing|dk dh
+Znáš to tu. Nafotíš mi místa pro návrh?|friendly|fy
+Každé místo jednou dnes a jednou po úpravách.|calm|fy
+S tímhle můžu na projednání. Lidi teď budou potřebovat odvoz.|happy|fy
+Ukaž mi, jak to tu dneska vypadá.|curious|my
+Nevzal by sis jednou noční hlídku?|curious|mm

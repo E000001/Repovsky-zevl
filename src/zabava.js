@@ -1539,7 +1539,10 @@ function bodBlizko() {
     return [0, 0, 0, 'zahrát si basket na Leťáku', basket, 1];
   if (naChlumu(x, z)) return [0, 0, 0, 'zahrát si fotbálek na Chlumu', () => fotbal(HRCH), 1];
   const [u, v] = zHr(x, z);
-  return Math.abs(u) < HR.l + 2 && Math.abs(v) < HR.w + 2.5 ? [0, 0, 0, 'zahrát si fotbálek na Leťáku', () => fotbal(), 1] : null;
+  // jen uvnitř sítě, jinak by hra přenesla dovnitř i toho, kdo jde kolem
+  return Math.abs(u) < HR.l + 1.5 && Math.abs(v) < HR.w + 1.3
+    ? [0, 0, 0, 'zahrát si fotbálek na Leťáku', () => fotbal(), 1]
+    : null;
 }
 const dt_ = f => {
   const h = hra;

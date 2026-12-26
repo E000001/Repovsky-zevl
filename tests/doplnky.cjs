@@ -16,17 +16,18 @@ require('./pomoc.cjs')(async (p, sn) => {
     kam(...H(10, -1.2));
     jdi(...H(10, 6), { max: 6 });
     O.push('plotem se neprojde ' + ((h.pz + 553 - 0.342 * 10) < 1.5));
-    // Leťák: vstupy v síti, sítí ne
+    // Leťák: vstupy v síti, sítí ne; kurt až nakonec, na něm začne basket
     const hr = (u, v) => [47.2 + 0.986 * u - 0.166 * v, -186 + 0.166 * u + 0.986 * v];
-    for (const [n, a, b] of [['od kurtu', [24, 0.8], [19, 0.8]], ['od strojů', [-11.2, 14], [-11.2, 8]], ['od parku', [10.7, -14], [10.7, -8]]]) {
-      kam(...hr(...a));
-      if (h.akt || !$_('pan').hidden) O.push('ruší to jiná aktivita');
-      const t = cestou([hr(...b)]);
-      O.push('na hřiště ' + n + ' ' + t);
-    }
     kam(...hr(0, 14.5));
     jdi(...hr(0, 8), { max: 4, r: 0.4 });
     O.push('síť drží ' + ((h.px - 47.2) * -0.166 + (h.pz + 186) * 0.986 > 11));
+    for (const [n, a, b] of [['od strojů', [-11.2, 14], [-11.2, 8]], ['od parku', [10.7, -14], [10.7, -8]], ['od kurtu', [24, 0.8], [19, 0.8]]]) {
+      kam(...hr(...a));
+      // uvnitř se sám spustí fotbálek a postaví hráče k míči, stačí tedy být za sítí
+      jdi(...hr(...b), { max: 25, r: 0.6 });
+      const X = h.px - 47.2, Z = h.pz + 186, t = Math.abs(X * 0.986 + Z * 0.166) < 22 && Math.abs(Z * 0.986 - X * 0.166) < 11;
+      O.push('na hřiště ' + n + ' ' + t);
+    }
     // z místa pro fotbálek je volná cesta
     kam(60, -176);
     O.push('u fotbálku se dá stát ' + sim.volno(h.px, h.pz));

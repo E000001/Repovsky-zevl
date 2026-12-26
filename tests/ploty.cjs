@@ -4,6 +4,7 @@ const stred=[],strana=(q,x,z)=>Math.sign((x-q[0])*(q[3]-q[1])-(z-q[1])*(q[2]-q[0
 const lide=sim.lide.splice(0);
 for(const q of V){const[a,b,c,d]=q,l=Math.hypot(c-a,d-b);if(l<.8)continue;const nx=-(d-b)/l,nz=(c-a)/l,mx=(a+c)/2,mz=(b+d)/2;
  for(const s of[1,-1]){const X=mx+nx*1.2*s,Z=mz+nz*1.2*s;if(!sim.pesVolno(X,Z))continue;n++;
+  if(h.akt){sim.konecAkt();document.getElementById('pan').hidden=true} // fotbálek z minulého pokusu by hráče držel v hřišti
   Object.assign(h,{px:X,pz:Z,pv:0,vys:0,vy:0,pel:null,naz:0,zam:null,ws:0});h.pr=h.cr=Math.atan2(nz*s,-nx*s);h.ct=0;h.co=0;let P=0,x=X,z=Z,zle=0;
   for(let i=0;i<34;i++){sim.kl.KeyW=1;h.cr=Math.atan2(nz*s,-nx*s);sim.hraKrok(1/30);if(h.pel)P=1;
    if(!P&&strana(q,x,z)!=strana(q,h.px,h.pz)){const t=((h.px-a)*(c-a)+(h.pz-b)*(d-b))/l/l;if(t>0&&t<1)zle=1}x=h.px;z=h.pz}pust();

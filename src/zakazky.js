@@ -673,7 +673,9 @@ const ZAK = {
           m.L = h.nav.d[uzelR(X, Z)];
           m.lim = m.L / 9.5 + 6;
           zv('dvere', 5, X, Z);
-          if (m.dr < 2) rekni(m.dr ? 'Opatrně, vezu dort.' : 'Fofr, ujede mi vlak!', { typ: m.dr ? 3 : 2 });
+          rekni(['Fofr, ujede mi vlak!', 'Opatrně, vezu dort.', 'Ukaž mi, jak to tu dneska vypadá.'][m.dr], {
+            typ: [2, 3, 5][m.dr],
+          });
           zprava(z.D[m.dr] + ' ' + z.M[m.kam][0][0].toUpperCase() + z.M[m.kam][0].slice(1) + '.', 5);
         }
         return;
@@ -695,7 +697,7 @@ const ZAK = {
         z.nove(m);
       }
     },
-    dal: 'Večer se hlásí obec: „Nechtěl bys jednou obejít noční hlídku?“',
+    dal: 'Večer se hlásí obec: „Nevzal by sis jednou noční hlídku?“',
   },
   10: {
     uvod: 'Vezmi baterku a obejdi pět míst.',
@@ -915,6 +917,7 @@ function zakStart(i) {
   zakA = h.mise;
   z.start(h.mise);
   if (z.uvod) zprava(z.uvod, 7);
+  if (z === ZAK[8]) rekni('Každé místo jednou dnes a jednou po úpravách.', { typ: 1 });
   if (i == 5) rekni('Vem jídlonosiče u okénka. Polévka je po okraj!', { typ: 3 });
   if (i == 6) rekni('Bobík utekl někam k řece!', { typ: 3 });
   for (const q of auta)

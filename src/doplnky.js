@@ -54,7 +54,7 @@ const PLOTYC = [
   [61.5, -357.2, 48.6, -358.2, 'L7.6,#7a3626 _3.6 L1.8,#7a3626'],
   [47.2, -358.4, 40.5, -359.65, 'O1,#1f4a42'],
   // 226: kovaná brána mezi cihlovými sloupky a túje podél zahrady
-  [397.9, -263.7, 393.8, -259, 'a1.3,#1f2226,#a9724c A0.4,#1f2226,#a9724c a4.4,#1f2226,#a9724c'],
+  [396.8, -264.6, 392.7, -259.9, 'a1.3,#1f2226,#a9724c A0.4,#1f2226,#a9724c a4.4,#1f2226,#a9724c'],
   [394, -296, 397.6, -266, 'H1'],
   // 184: červená vrata areálu
   [-0.4, -358.3, -7.6, -360.2, 'q3.6,#8f2430,#8f2430,3 q3.6,#8f2430,#8f2430,3'],
@@ -126,8 +126,7 @@ function doplnkyData() {
   // tři tmavé túje těsně u sebe před čp. 163
   for (const [u, w, c] of [[1.8, 6.4, 7], [2.9, 6.9, 7.8], [4, 6.4, 7.3]]) D.stromy.push([...severMisto(170, u, w), c, 0.85, 84, 4]); // prettier-ignore
   // túje za severním plotem čp. 96
-  for (let i = 0; i < 9; i++)
-    D.stromy.push([-15.6 + i * 0.95, -80 + i * 0.14 - (i > 6 ? 0.2 : 0), 2.5 + (i % 3) * 0.3, 0.55, 84, 4]);
+  for (let i = 0; i < 7; i++) D.stromy.push([-15.6 + i * 1.2, -80 + i * 0.14, 2.5 + (i % 3) * 0.3, 0.55, 84, 4]);
   // keře v čistírně a zlatý keř u budovy
   D.kere.push([-134.5, -284, 2.2, 0xa79a4a], [-168, -283, 2.4, 0x4f6a34], [-167, -290, 2.8, 0x4a6432]);
 }
