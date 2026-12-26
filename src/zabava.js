@@ -434,7 +434,7 @@ function nabidka(t, L) {
       L()
         .map(
           (q, i) =>
-            `<button data-n="${i}"${+(q[0].match(/, (\d+) Kč/) || [0, 0])[1] > hra.pen ? ' class="ne"' : ''}><b>${q[0]}</b><span>${q[1]}</span></button>`,
+            `<button data-n="${i}"${+(q[0].match(/, (\d+) Kč/) || [0, 0])[1] > hra.pen ? ' class="ne"' : ''}><b>${q[0].replace(' Kč', '&nbsp;Kč')}</b><span>${q[1]}</span></button>`,
         )
         .join('') +
       '<button data-n="x"><b>Odejít</b></button>';
