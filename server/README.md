@@ -7,8 +7,9 @@ Jeden Worker vydává soubory z `web/` a předává zprávy mezi hráči (`/ws`)
 - Přehled: `https://adresa/prehled`, jméno libovolné, heslo `PREHLED`. Tabulky: `/prehled.csv`, `?co=veci`, `?co=hraci` a `?co=hracveci`.
 - Zda cookie vyžaduje souhlas hráčů, ověř před veřejným nasazením.
 
-## Napojení na GitHub (bez příkazové řádky)
-Cloudflare → Workers & Pages → Create → Import a repository → tento repozitář.
+## Napojení na GitHub (nasazení po každém uložení do `main`)
+Hra běží na https://repov.upcykl.com, doména je ve `wrangler.toml`. Dokud napojení není zapnuté, nasazuje se příkazem níže z počítače.
+Cloudflare → Workers & Pages → `repovsky-zevl` → Settings → Builds → Connect → tento repozitář, větev `main`. (Nový projekt: Create → Import a repository.)
 - Název projektu: `repovsky-zevl` (musí sedět s `server/wrangler.toml`)
 - Build command: `npm ci && npm run build`
 - Deploy command: `npx wrangler@4.177.0 deploy -c server/wrangler.toml`

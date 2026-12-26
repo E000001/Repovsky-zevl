@@ -1,6 +1,10 @@
 name = "repovsky-zevl"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+# jen vlastní doména, náhradní adresa workers.dev je vypnutá
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "repov.upcykl.com", custom_domain = true }]
 
 [assets]
 directory = "../web"
