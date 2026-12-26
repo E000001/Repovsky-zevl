@@ -181,7 +181,7 @@ function kosInit() {
       b.setPointerCapture(e.pointerId);
       kos.drzi[s] = 1;
       b.classList.add('on');
-      vibZap() && navigator.vibrate?.(8);
+      vibTuk();
       kos.A[s].on();
     };
     b.onpointerup = () => kosPust(s, true);

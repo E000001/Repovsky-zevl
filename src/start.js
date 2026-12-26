@@ -314,6 +314,7 @@ async function start() {
     sklouznout,
     kolotoc,
     konecAkt,
+    vibTuk,
     kram,
     RADV,
     STARI,

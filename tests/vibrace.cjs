@@ -10,9 +10,13 @@ const maly=await ud('bum',3),velky=await ud('bum',15);console.log('silnější n
 console.log('bez zvuku',await p.evaluate(()=>{while(sim.zvukApi.z?.on)sim.zvukApi.dal(0);return 1})&&n(await ud('bum',9))>0);
 console.log('u mě',n(await ud('popel',9,'u'))>0,'daleko nic',await ud('popel',9,400,400)=='[]','jiný zvuk nic',await ud('mince')=='[]');
 await cekej();console.log('nehrčí',await p.evaluate(()=>{V.length=0;for(let i=0;i<30;i++)sim.zvukApi.zv('bum',5);return V.length==1}));
+await cekej();console.log('tlačítko náraz nezruší',await p.evaluate(()=>{V.length=0;sim.zvukApi.zv('klik');sim.zvukApi.zv('bum',15);sim.vibTuk();return V.length==2&&V[1][0]>200&&V.flat().every(x=>x>=30)}));
+await cekej();console.log('série neškube',await p.evaluate(async()=>{V.length=0;const t=performance.now();while(performance.now()-t<250){sim.zvukApi.zv('bum',15);await new Promise(r=>setTimeout(r,20))}return V.length==1}));
+await cekej();console.log('ťuknutí',await p.evaluate(()=>{V.length=0;sim.vibTuk();return V.length==1&&V[0]>=30}));
 await p.keyboard.press('Escape');const t=()=>p.evaluate(()=>{const b=document.querySelector('[data-p=vibr]');return b.hidden?'skryté':b.textContent});
 const a=await t();await p.evaluate(()=>document.querySelector('[data-p=vibr]').click());const b=await t();await p.screenshot({path:__dirname+'/out/z_vibrace.jpg',type:'jpeg',quality:85});await p.keyboard.press('Escape');
 console.log('vypínač',a=='Vibrace: zapnuté'&&b=='Vibrace: vypnuté','ticho',await ud('bum',15)=='[]');
+await p.keyboard.press('Escape');console.log('odmítnutí ohlásí',await p.evaluate(()=>{const v=navigator.vibrate,b=document.querySelector('[data-p=vibr]');navigator.vibrate=()=>false;b.click();const o=b.textContent=='Vibrace: prohlížeč je blokuje';navigator.vibrate=v;b.click();return o&&b.textContent=='Vibrace: vypnuté'}));await p.keyboard.press('Escape');
 await p.reload();await p.waitForFunction(()=>window.sim,null,{timeout:90000});await priprav();console.log('pamatuje si',await ud('bum',15)=='[]');
 await p.keyboard.press('Escape');console.log('na počítači skryté',await p.evaluate(()=>{sim.pauzaDej(false);document.body.classList.remove('dotyk');sim.pauzaDej(true);return document.querySelector('[data-p=vibr]').hidden}));
 await konec()})();
