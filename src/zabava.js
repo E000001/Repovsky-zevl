@@ -418,6 +418,7 @@ const zaplat = c => {
     return false;
   }
   penize(-c, nabCo || 'Nákup');
+  pocUdal('k', /^Runda/.test(nabCo) ? 'Runda' : nabCo || 'Nákup');
   return true;
 };
 let nabT = '';
@@ -686,6 +687,7 @@ const uDeti = () => Math.min(k2(hra.px, hra.pz, 91, -56), k2(hra.px, hra.pz, 82,
 function zacni(a) {
   const h = hra;
   h.akt = a;
+  pocUdal('a', a.nazev);
   if (/Basket|Fotb/.test(a.nazev)) {
     const L = hosteTu('hra', a.nazev == 'Basket' ? 'kurt' : 'hriste', 30);
     if (L[0]) odpovez(L[0], 'Do toho! Fandím ti!');

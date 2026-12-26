@@ -9,6 +9,7 @@ function ukol(i) {
   if (!UKOLY[i] || zamceno(i)) return;
   // práce v hale začíná rovnou tam, kde hráč stojí
   if (!(dum?.hala && dum.zak == i)) rdVen();
+  pocUdal('u', UKOLY[i][0]);
   letKonec();
   konecAkt();
   zakUklid();
@@ -267,7 +268,10 @@ function konecUkolu(ok, t) {
   if (h.doj) rozestav(...h.cil);
   h.zt = 0;
   h.mise = h.cil = h.nav = null;
+  // drift se spouští sám průjezdem, jako úkol se počítá až podle výsledku
+  if (m.zde) pocUdal('u', UKOLY[m.i][0]);
   if (ok) {
+    pocUdal('h', UKOLY[m.i][0]);
     penize(m.vyd, 'Úkol: ' + UKOLY[m.i][0]);
     h.hotovo = (h.hotovo || 0) + 1;
     const hv = m.hv ?? hvezdy(m, h.nar || 0),

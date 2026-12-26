@@ -3,7 +3,10 @@ import { DurableObject } from 'cloudflare:workers';
 
 const PLATI = 400 * 86400, // sekund; víc prohlížeče nedovolí, každé hraní platnost prodlouží
   DEN = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }),
-  SLOUPCE = ['hraci', 'novi', 'mesic', 'start', 'startTel', 'min', 'minTel', 'minSpol', 'd5', 'd15', 'd30'],
+  CAS = ['volPes', 'volAuto', 'volLet', 'ukol', 'akt', 'nab'], // sekundy podle toho, co hráč dělal
+  SLOUPCE = ['hraci', 'novi', 'mesic', 'start', 'startTel', 'min', 'minTel', 'minSpol', 'd5', 'd15', 'd30', ...CAS],
+  DRUHY = { k: 'koupeno', a: 'aktivita', u: 'úkol spuštěn', h: 'úkol dokončen' },
+  NAZEV = /^\p{L}[\p{L}\p{N} ,.:?!()–-]{1,39}$/u,
   dnes = () => DEN.format(new Date());
 
 // v cookie je jen den posledního hraní; HttpOnly a od serveru, aby jí Safari nezkrátilo platnost na týden
@@ -15,30 +18,35 @@ export async function hraje(q, env, u) {
   if (o !== u.origin) return new Response('Odjinud ne', { status: 403 });
   if (q.method == 'DELETE') return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(u, 'x', 0) } });
   if (q.method != 'POST') return new Response('Jen pro hru', { status: 405 });
-  if (+(q.headers.get('Content-Length') || 1e9) > 200) return new Response('Moc dlouhé', { status: 413 });
+  if (+(q.headers.get('Content-Length') || 1e9) > 4000) return new Response('Moc dlouhé', { status: 413 });
   let d;
   try {
     d = JSON.parse(await q.text());
   } catch {}
   const n = d?.n;
-  if (!Number.isInteger(n) || n < 0 || n > 1440) return new Response('Nerozumím', { status: 400 });
+  const sek = d?.c ?? CAS.map(() => 0),
+    cele = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+  if (!(n === null || cele(n, 1440)) || !Array.isArray(sek) || sek.length != CAS.length || !sek.every(v => cele(v, 900)))
+    return new Response('Nerozumím', { status: 400 });
   const den = dnes(),
     kdy = /(?:^|;\s*)zevl=(\d{4}-\d\d-\d\d)(?:;|$)/.exec(q.headers.get('Cookie') || '')?.[1],
     z = {
-      start: +!n,
-      startTel: +(!n && d.tel === true),
+      start: +(n === 0),
+      startTel: +(n === 0 && d.tel === true),
       min: +!!n,
       minTel: +(!!n && d.tel === true),
       minSpol: +(!!n && d.spol === true),
     };
   // bez cookie se hráč počítá jen na začátku, jinak by byl nový každou minutu; s ní i když hraje přes půlnoc
-  if (kdy ? kdy != den : !n) {
+  if (kdy ? kdy != den : n === 0) {
     z.hraci = 1;
     z.novi = +!kdy;
     z.mesic = +(kdy?.slice(0, 7) != den.slice(0, 7));
   }
+  CAS.forEach((s, i) => (z[s] = sek[i]));
+  const U = (Array.isArray(d.u) ? d.u.slice(0, 40) : []).filter(q => Array.isArray(q) && DRUHY[q[0]] && NAZEV.test(q[1]));
   for (const m of [5, 15, 30]) z['d' + m] = +(n == m);
-  if (!(await env.POCITADLO.get(env.POCITADLO.idFromName('vse')).pricti(den, z)))
+  if (!(await env.POCITADLO.get(env.POCITADLO.idFromName('vse')).pricti(den, z, U)))
     return new Response('Moc najednou', { status: 429 });
   return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(u, den, PLATI), 'Cache-Control': 'no-store' } });
 }
@@ -50,23 +58,45 @@ export class Pocitadlo extends DurableObject {
     this.sql.exec(
       `CREATE TABLE IF NOT EXISTS dny (den TEXT PRIMARY KEY, ${SLOUPCE.map(s => s + ' INTEGER NOT NULL DEFAULT 0').join(', ')})`,
     );
+    // nový sloupec se doplní i do tabulky z dřívější verze
+    const jsou = new Set(this.sql.exec('PRAGMA table_info(dny)').toArray().map(r => r.name)); // prettier-ignore
+    for (const s of SLOUPCE) if (!jsou.has(s)) this.sql.exec(`ALTER TABLE dny ADD COLUMN ${s} INTEGER NOT NULL DEFAULT 0`);
+    this.sql.exec(
+      'CREATE TABLE IF NOT EXISTS veci (den TEXT, druh TEXT, nazev TEXT, n INTEGER NOT NULL, PRIMARY KEY (den, druh, nazev))',
+    );
     this.okno = [0, 0];
   }
   // pojistka proti zahlcení: nejvýš 300 zápisů za minutu dohromady
-  pricti(den, z) {
+  pricti(den, z, U) {
     const t = Math.floor(Date.now() / 60000);
     if (this.okno[0] != t) this.okno = [t, 0];
     if (++this.okno[1] > 300) return false;
     const S = SLOUPCE.filter(s => z[s]);
     if (S.length)
       this.sql.exec(
-        `INSERT INTO dny (den, ${S.join(', ')}) VALUES (?, ${S.map(() => '1').join(', ')}) ON CONFLICT(den) DO UPDATE SET ${S.map(s => `${s} = ${s} + 1`).join(', ')}`,
+        `INSERT INTO dny (den, ${S.join(', ')}) VALUES (?, ${S.map(s => z[s]).join(', ')}) ON CONFLICT(den) DO UPDATE SET ${S.map(s => `${s} = ${s} + ${z[s]}`).join(', ')}`,
         den,
       );
+    for (const [druh, nazev] of U) {
+      // cizí skript by mohl posílat vymyšlené názvy, víc než 100 různých v jednom druhu se nevede
+      const q = this.sql
+        .exec('SELECT COUNT(DISTINCT nazev) AS n, MAX(nazev = ?) AS je FROM veci WHERE druh = ?', nazev, druh)
+        .one();
+      if (q.je || q.n < 100)
+        this.sql.exec(
+          'INSERT INTO veci VALUES (?, ?, ?, 1) ON CONFLICT(den, druh, nazev) DO UPDATE SET n = n + 1',
+          den,
+          druh,
+          nazev,
+        );
+    }
     return true;
   }
   vse() {
-    return this.sql.exec('SELECT * FROM dny ORDER BY den').toArray();
+    return {
+      D: this.sql.exec('SELECT * FROM dny ORDER BY den').toArray(),
+      V: this.sql.exec('SELECT * FROM veci ORDER BY den, druh, nazev').toArray(),
+    };
   }
 }
 
@@ -98,19 +128,20 @@ export async function prehled(q, env, u) {
       status: 401,
       headers: { ...text, 'WWW-Authenticate': 'Basic realm="Prehled hrani", charset="UTF-8"' },
     });
-  const D = await env.POCITADLO.get(env.POCITADLO.idFromName('vse')).vse();
-  if (u.pathname == '/prehled.csv')
-    return new Response(
-      ['den', ...SLOUPCE].join(';') + '\n' + D.map(r => ['den', ...SLOUPCE].map(s => r[s]).join(';')).join('\n') + '\n',
-      {
-        headers: {
-          ...text,
-          'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': 'attachment; filename="prehled-hrani.csv"',
-        },
+  const { D, V } = await env.POCITADLO.get(env.POCITADLO.idFromName('vse')).vse();
+  if (u.pathname == '/prehled.csv') {
+    const veci = u.searchParams.get('co') == 'veci',
+      H = veci ? ['den', 'druh', 'nazev', 'n'] : ['den', ...SLOUPCE],
+      R = veci ? V.map(r => ({ ...r, druh: DRUHY[r.druh] })) : D;
+    return new Response([H, ...R.map(r => H.map(s => r[s]))].map(r => r.join(';')).join('\n') + '\n', {
+      headers: {
+        ...text,
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="prehled-${veci ? 'veci' : 'hrani'}.csv"`,
       },
-    );
-  return new Response(stranka(D, dnes()), {
+    });
+  }
+  return new Response(stranka(D, V, dnes()), {
     headers: {
       ...text,
       'Content-Type': 'text/html; charset=utf-8',
@@ -121,7 +152,10 @@ export async function prehled(q, env, u) {
 }
 
 const cislo = n => Math.round(n).toLocaleString('cs-CZ'),
-  cas = m => (m < 60 ? cislo(m) + ' min' : cislo(Math.floor(m / 60)) + ' h ' + (Math.round(m) % 60) + ' min'),
+  cas = m => ((m = Math.round(m)) < 60 ? cislo(m) + ' min' : cislo(Math.floor(m / 60)) + ' h ' + (m % 60) + ' min'),
+  sekund = r => CAS.reduce((a, s) => a + r[s], 0),
+  volno = r => (r.volPes + r.volAuto + r.volLet) / 60,
+  html = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`),
   datum = d => +d.slice(8) + '. ' + +d.slice(5, 7) + '.',
   soucet = (D, s) => D.reduce((a, r) => a + r[s], 0),
   posun = (den, o) => new Date(Date.parse(den + 'T12:00:00Z') + o * 86400000).toISOString().slice(0, 10);
@@ -135,14 +169,45 @@ function graf(P, s, popis, slovy) {
   ).join('')}</div>
 <div class="osa"><span>${datum(P[0].den)}</span><span>${datum(P[14].den)}</span><span>dnes</span></div></section>`;
 }
-export function stranka(D, den) {
+export function stranka(D, V, den) {
   const nula = Object.fromEntries(SLOUPCE.map(s => [s, 0])),
     mapa = new Map(D.map(r => [r.den, r])),
     P = Array.from({ length: 30 }, (_, i) => mapa.get(posun(den, i - 29)) || { ...nula, den: posun(den, i - 29) }),
     T = P[29],
     M = D.filter(r => r.den.slice(0, 7) == den.slice(0, 7)),
     st = soucet(D, 'start'),
-    mi = soucet(D, 'min'),
+    minut = L => L.reduce((a, r) => a + sekund(r), 0) / 60,
+    mi = minut(D),
+    vol = D.reduce((a, r) => a + volno(r), 0),
+    od = posun(den, -29),
+    // [název, posledních 30 dní, celkem] od nejčastějšího
+    veci = druh => {
+      const m = new Map();
+      for (const r of V) {
+        if (r.druh != druh) continue;
+        const q = m.get(r.nazev) || [html(r.nazev), 0, 0];
+        q[2] += r.n;
+        if (r.den >= od) q[1] += r.n;
+        m.set(r.nazev, q);
+      }
+      return [...m.values()].sort((a, b) => b[2] - a[2]);
+    },
+    kusu = L => L.reduce((a, r) => a + r[2], 0),
+    [K, A, U, H] = ['k', 'a', 'u', 'h'].map(veci),
+    splneno = n => H.find(r => r[0] == n)?.[2] || 0,
+    tab = (nadpis, hl, R) =>
+      `<section><h2>${nadpis}</h2>${
+        R.length
+          ? `<div class="tab"><table><tr>${hl.map(h => '<th>' + h).join('')}</tr>${R.map(
+              r => '<tr>' + r.map(v => '<td>' + (typeof v == 'number' ? cislo(v) : v)).join('') + '</tr>',
+            ).join('')}</table></div>`
+          : '<p>Zatím nic.</p>'
+      }</section>`,
+    pruhy = (R, slovy) =>
+      `<div class="pas">${R.map(
+        ([n, v]) =>
+          `<span>${n}</span><i style="width:${((100 * v) / Math.max(1, ...R.map(q => q[1]))).toFixed(1)}%"></i><span>${slovy(v)}</span>`,
+      ).join('')}</div>`,
     [d5, d15, d30] = ['d5', 'd15', 'd30'].map(s => soucet(D, s)),
     pod = (a, b) => (b ? Math.round((100 * a) / b) + ' %' : '–'),
     dlazdice = (n, v, x) => `<div class="dl"><h3>${n}</h3><strong>${v}</strong><p>${x}</p></div>`,
@@ -170,26 +235,47 @@ h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 2px}h3{font-siz
 <h1>Přehled hraní</h1><p>Řepovský zevl${D.length ? ', počítá se od ' + datum(D[0].den) + ' ' + D[0].den.slice(0, 4) : ', zatím nikdo nehrál'}</p>
 <div class="dlz">${
     dlazdice('Hráčů dnes', cislo(T.hraci), 'z toho nových ' + cislo(T.novi)) +
-    dlazdice('Hráčů tento měsíc', cislo(soucet(M, 'mesic')), 'odehráli ' + cas(soucet(M, 'min'))) +
+    dlazdice('Hráčů tento měsíc', cislo(soucet(M, 'mesic')), 'odehráli ' + cas(minut(M))) +
     dlazdice('Hráčů celkem', cislo(soucet(D, 'novi')), 'hru spustili ' + cislo(st) + '×') +
     dlazdice('Odehráno celkem', cas(mi), 'průměr na spuštění ' + (st ? cas(mi / st) : '–')) +
+    dlazdice('Volný pohyb', cas(vol), pod(vol, mi) + ' odehraného času') +
+    dlazdice('Koupených věcí', cislo(kusu(K)), 'spuštěných aktivit ' + cislo(kusu(A))) +
+    dlazdice('Dokončených úkolů', cislo(kusu(H)), 'z ' + cislo(kusu(U)) + ' spuštěných') +
     dlazdice('Na telefonu nebo tabletu', pod(soucet(D, 'startTel'), st), 'ze všech spuštění') +
-    dlazdice('Ve společné hře', pod(soucet(D, 'minSpol'), mi), 'z odehraného času')
+    dlazdice('Ve společné hře', pod(soucet(D, 'minSpol'), soucet(D, 'min')), 'z odehraného času')
   }</div>
 ${graf(P, 'hraci', 'Hráči po dnech', cislo)}
-${graf(P, 'min', 'Odehraný čas po dnech', cas)}
-<section><h2>Jak dlouho hrají na jedno spuštění</h2><div class="pas">${pas
-    .map(
-      ([n, v]) =>
-        `<span>${n}</span><i style="width:${st ? ((100 * v) / Math.max(1, ...pas.map(q => q[1]))).toFixed(1) : 0}%"></i><span>${cislo(v)}</span>`,
-    )
-    .join('')}</div></section>
-<section><h2>Den po dni</h2><p>Posledních 30 dní, <a href="/prehled.csv" download>všechno jako tabulka CSV</a></p><div class="tab"><table><tr><th>Den<th>Hráčů<th>Nových<th>Spuštění<th>Odehráno<th>Průměr</tr>${P.slice()
+${graf(
+  P.map(r => ({ den: r.den, min: sekund(r) / 60 })),
+  'min',
+  'Odehraný čas po dnech',
+  cas,
+)}
+<section><h2>Jak dlouho hrají na jedno spuštění</h2>${pruhy(pas, cislo)}</section>
+<section><h2>Čím tráví čas</h2>${pruhy(
+    [
+      ['Volně pěšky', 'volPes'],
+      ['Volně autem', 'volAuto'],
+      ['Volné létání', 'volLet'],
+      ['Úkoly', 'ukol'],
+      ['Aktivity', 'akt'],
+      ['Nabídky', 'nab'],
+    ].map(([n, s]) => [n, soucet(D, s) / 60]),
+    v => cas(v) + ' (' + pod(v, mi) + ')',
+  )}</section>
+${tab('Koupené produkty', ['Produkt', '30 dní', 'Celkem'], K)}
+${tab('Aktivity', ['Aktivita', '30 dní', 'Celkem'], A)}
+${tab(
+  'Úkoly celkem',
+  ['Úkol', 'Spuštěno', 'Dokončeno', 'Úspěšnost'],
+  U.map(r => [r[0], r[2], splneno(r[0]), pod(splneno(r[0]), r[2])]),
+)}
+<section><h2>Den po dni</h2><p>Posledních 30 dní, <a href="/prehled.csv" download>dny jako CSV</a>, <a href="/prehled.csv?co=veci" download>nákupy, aktivity a úkoly jako CSV</a></p><div class="tab"><table><tr><th>Den<th>Hráčů<th>Nových<th>Spuštění<th>Odehráno<th>Volně<th>Průměr</tr>${P.slice()
     .reverse()
     .map(
       r =>
-        `<tr><td>${datum(r.den)}<td>${cislo(r.hraci)}<td>${cislo(r.novi)}<td>${cislo(r.start)}<td>${cas(r.min)}<td>${r.start ? cas(r.min / r.start) : '–'}</tr>`,
+        `<tr><td>${datum(r.den)}<td>${cislo(r.hraci)}<td>${cislo(r.novi)}<td>${cislo(r.start)}<td>${cas(sekund(r) / 60)}<td>${cas(volno(r))}<td>${r.start ? cas(sekund(r) / 60 / r.start) : '–'}</tr>`,
     )
     .join('')}</table></div></section>
-<p class="pozn">Hráč je jeden prohlížeč: kdo hraje na telefonu i počítači, je tu dvakrát, a kdo si smaže cookies, je tu jako nový. Čas se počítá po celých minutách bez pauzy a schované stránky. Kdo si počítání vypnul, tu není.</p></html>`;
+<p class="pozn">Hráč je jeden prohlížeč: kdo hraje na telefonu i počítači, je tu dvakrát, a kdo si smaže cookies, je tu jako nový. Pauza a schovaná stránka se do času nepočítají. Volný pohyb je čas bez úkolu, aktivity a otevřené nabídky. Kdo si počítání vypnul, tu není.</p></html>`;
 }

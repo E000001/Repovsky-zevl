@@ -2,9 +2,9 @@
 Jeden Worker vydává soubory z `web/` a předává zprávy mezi hráči (`/ws`). Nejvýš 10 hráčů na jeden kód party. Hovor ani poloha se neukládají, jen součty hraní po dnech (níže).
 
 ## Počítadlo hraní
-`pocitadlo.js` sčítá po dnech hráče, spuštění a odehrané minuty. Hra (`src/pocitadlo.js`) pošle začátek a pak každou odehranou minutu, bez jména a čísla hráče; server adresu neukládá. Cookie `zevl` nese jen datum posledního hraní, platí 400 dní (víc prohlížeče nedovolí) a každým hraním se prodlouží. Hráč to vypne v pauze.
+`pocitadlo.js` sčítá po dnech hráče, spuštění a odehrané minuty. Vede i sekundy volného pohybu (pěšky, autem, ve vzduchu), úkolů, aktivit a nabídek a počty koupených věcí, aktivit a spuštěných a dokončených úkolů. Hra (`src/pocitadlo.js`) to posílá po minutách a při odchodu, bez jména a čísla hráče; nový nákup přes `zaplat`, aktivita přes `zacni` a úkol přes `ukol` se počítají samy. Server adresu neukládá. Cookie `zevl` nese jen datum posledního hraní, platí 400 dní (víc prohlížeče nedovolí) a každým hraním se prodlouží. Hráč to vypne v pauze.
 - Settings → Variables and Secrets → Secret `PREHLED` = heslo, nejmíň 12 znaků. Bez něj je přehled vypnutý, počítá se i tak.
-- Přehled: `https://adresa/prehled`, jméno libovolné, heslo `PREHLED`. Tabulka: `/prehled.csv`.
+- Přehled: `https://adresa/prehled`, jméno libovolné, heslo `PREHLED`. Tabulky: `/prehled.csv` a `/prehled.csv?co=veci`.
 - Zda cookie vyžaduje souhlas hráčů, ověř před veřejným nasazením.
 
 ## Napojení na GitHub (bez příkazové řádky)
