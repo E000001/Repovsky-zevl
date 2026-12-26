@@ -444,7 +444,7 @@ function ploty() {
     const dx = X1 - X0,
       dz = Z1 - Z0;
     // živé ploty a zdi se nepřelézají; otevřená brána má jen sloupky a křídla
-    if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYRBSIQO'.includes(t) && !g ? 9 : 1.35);
+    if (g != 2) plotPridej(X0, Z0, X1, Z1, 'HGZYRBSIQO'.includes(t) && !g ? 9 : U.b == '-' ? 0.5 : 1.35);
     if ((t == 'H' || t == 'J') && !g) {
       const n_ = t == 'J' ? 0.52 : 1;
       const L = Math.hypot(dx, dz);
@@ -527,8 +527,9 @@ function ploty() {
       if (U.k) sloup(X0, Y0 + T[2] + 0.32, Z0, 0.07, 0.4, U.k);
     } else if (t == 'F') sloup(X0, Y0, Z0, T[2] + 0.06, 0.09, BZ);
     else if (t == 'I') sloup(X0, Y0, Z0, 1.75, 0.15, BZ);
-    else sloup(X0, Y0, Z0, T[2] + 0.03, 0.06, BV);
-    lst(X0, Y0, Z0, X1, Y1, Z1, T[1] + (T[4] ? 0.03 : -0.02), T[2], T[0], BV);
+    else if (BV != '-') sloup(X0, Y0, Z0, T[2] + 0.03, 0.06, BV);
+    // výplň - je jen nízká zídka se sloupky
+    if (BV != '-') lst(X0, Y0, Z0, X1, Y1, Z1, T[1] + (T[4] ? 0.03 : -0.02), T[2], T[0], BV);
   }
   const g = geo(p, { uv: u, col: pc });
   g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));

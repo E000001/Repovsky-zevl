@@ -5,6 +5,8 @@
 //   PLOTYS   plot před domem: začátek[,odstup vlevo[,odstup vpravo]]|úseky. Úsek je druh z ploty(), délka a barvy ,výplň,zdivo,pole vrat;
 //            Další čára téhož domu je za středníkem; malé písmeno jsou vrata, _ mezera, čára s + stojí za plotem navíc. Bez odstupu se plot drží toho, který tam v datech je.
 const KRABICE = {
+  121: ['S'],
+  352: ['W'],
   42: ['S'],
   65: ['', -4.4, 0, 17.2, 6.8],
   66: ['', -3, 0, 8.5, 14.9],
@@ -22,6 +24,8 @@ const KRABICE = {
   143: ['', 0, 0, 10.1, 10.4],
 }; // prettier-ignore
 Object.assign(FASN, {
+  23: ['#e8d28e', 'o', '-', 'w', '-', '-', 'h'],
+  25: ['#bdb09c', 'o', '-', 'b', '-', '-', 'c'],
   0: ['#e8e6df', 'o', '-', 'd', '-', '-', 't'],
   17: ['#e0ae7c', 'o', '-', 'b', '-', '-', 'c'],
   22: ['#cfcabd', 'o', '-', 'w', '-', '-', 's'],
@@ -67,6 +71,13 @@ Object.assign(FASN, {
 });
 Object.assign(NAROZD, {
   21: ['#a59b8d', 'o', '-', 'd', '-', '-', 'h'],
+  44: ['#e0c9a2', 'o', '-', 'd', '-', '-', 'h'],
+  51: ['#e0c2a4', 'o', '-', 'w', '-', '-', 'c'],
+  80: ['#cfc6b8', 'o', '-', 'b', '-', '-', 'c'],
+  121: ['#efe4cc', 'o', '-', 'd', '-', '-', 'c'],
+  139: ['#ddd4cd', 'o', '-', 'w', '-', '-', 'c'],
+  147: ['#ab9f88', 'o', '-', 'w', '-', '-', 'h'],
+  197: ['#e6e2d8', 'o', '-', 'w', '-', '-', 't'],
   65: ['#c4c0b8', 'o', '-', 'w', '-', '-', 'h'],
   84: ['#b8a680', 'k', '-', 'b', '-', '-', 'c'],
   85: ['#e8cda2', 'o', '-', 'b', '-', '-', 'h'],
@@ -80,6 +91,16 @@ Object.assign(NAROZD, {
   163: ['#e9e8e3', 'o', '-', 'd', '-', 'F'],
 });
 Object.assign(HMOTY, {
+  23: 'S0-100,40,78,p40',
+  25: 'S0-100,40,72',
+  44: 'P0-100,46,80',
+  51: 'P0-100,50,68',
+  80: 'P0-100,56,90 S16-88,56,112',
+  121: 'P0-62,58,76 F60-100,82',
+  139: 'V0-56,92,106 P54-100,62,80',
+  147: 'V0-100,42,66',
+  168: 'P0-100,40,82 F13-59,70,z0-68',
+  352: 'P0-100,41,62',
   0: 'V0-100,28,48',
   42: 'P0-100,36,75 D40,44,42,64',
   65: 'P0-100,47,66,z18-100 F26-54,38,z0-22',
@@ -122,6 +143,18 @@ Object.assign(HMOTY, {
   359: 'U0-100,70,66',
 });
 Object.assign(PRUC, {
+  21: 'z14,4,8,8,#33291f o12,52,10,13b o80,52,10,13b',
+  23: 'z50,0,999,6,#8f93a0 z42,6,6,35,#e2a55c z92,6,4,32,#e2a55c z42,42,34,3,#e2a55c z28,45,3,18,#e2a55c z56,45,3,18,#e2a55c o22,13,14,14w o67,13,18,14w o42,46,16,14w i10,44,4,10w i79,44,4,10w',
+  25: 'z50,29,999,1,#8f8474 o48,44,11,10b o46,16,13,13b',
+  44: 'z50,0,999,4,#c4b48c o45,14,10,13d z32,22,4,4,#4a4038 z34,11,6,5,#3f7a5a C70,18,40,16,#cdbc90 C16,20,30,14,#dccb9e',
+  51: 'o27,18,15,12w z45,18,7,7,#e6e2da o57,38,8,6w o57,25,8,5w o83,18,13,11w',
+  80: 'z50,-3,999,11,#e6e3da o28,24,21,15b o54,24,18,15b o77,24,16,15b o54,61,18,13b i46,87,6,7b i61,87,6,7b',
+  121: 'z50,54,999,1,#c9b182 o20,40,11,11d o48,22,14,14d o77,54,14,14d o77,22,13,14d b3,38,16,#3a2a26',
+  139: 'z28,0,56,11,#b09a70,4 z28,58,56,1,#c9beb6 z28,90,56,1,#c9beb6 o29,63,18,17w o29,20,18,17w o77,20,16,17w',
+  147: 'z71,28,136,14,#b8935a z71,4,136,24,#c0b6a6 z19,4,88,38,#a3967e g10,0,24,20b z27,8,14,8,#4a3530 i37,21,6,7 O48,14,18,13w i60,21,5,7 O74,14,17,13w i88,20,5,7 C52,2,60,12,#a89a8c',
+  168: 'z50,0,999,6,#6a3a34 o36,49,20,14b o36,16,20,14b d6,2,9,20b o82,12,14,12b',
+  197: 'z50,25,999,9,#3a2c24,2 o30,12,10,9w o52,12,10,9w d42,0,9,19b o78,12,10,9w',
+  352: 'o22,12,17,12d d58,0,14,22d S58,25,24,9,#a8452a i82,12,7,13d',
   0: 'z57,0,31,27,#aeaba4,4 o16,9,13,12d d37,0,12,21d o57,13,10,8d o83,9,13,12d',
   17: 'z50,-6,999,14,#cfc9bd o18,17,9,12b i36,20,6,9b o62,48,9,14b o30,48,9,13b o80,17,9,12b i46,50,6,9b z36,5,8,8,#4a403a',
   42: 's#b5702e O43,9,26,15w d58,0,11,22w i64,10,5,8w O84,10,18,13w b42,37,46,#4a5a4c i12,10,8,10',
@@ -179,12 +212,26 @@ Object.assign(PRUC, {
   359: 'o19,60,11,5w i44,52,5,8w o79,53,15,14w d19,2,11,20w o78,22,15,11w C50,8,90,20,#ab9a80',
 });
 Object.assign(DROBNE, {
+  23: '',
+  25: 'Pcb Bh Bs',
+  44: '',
+  51: 'Prc Pbs O2',
+  80: '',
+  121: 'O1',
+  139: 'O1',
+  147: '',
+  168: 'Pbz',
+  197: 'Pcc Pcc',
+  352: 'O3 Bs',
+  186: '',
   0: 'Pbb', 72: 'Pbs Bs', 81: '', 82: 'Pbb', 84: 'T Bs', 85: 'Prb Bs O1', 87: 'Pbz', 88: 'Pbb', 90: 'Pbh Pbh', 92: '', 93: 'Pbs Pcs T', 94: '', 98: 'Bc',
   105: 'Pbs O2', 107: 'Pbh Pbs O1', 108: 'Pcs', 110: 'Bc', 111: 'Pbs O2', 112: 'Pbh', 113: 'Pbb Bs', 119: 'Psb', 122: 'Pbb Bh', 130: 'Pbs O3', 133: 'Pbs Psc',
   135: 'Pbh O1', 137: 'Bs', 138: 'Pbh Pbs O1', 140: 'Pbz Bs', 141: 'O1', 143: 'Pbs', 144: 'Bs', 146: 'Pch', 154: 'Prh', 155: 'Pcz', 157: 'Bh', 158: 'Bh',
   159: 'Pbh', 160: 'Pcs', 163: 'Pbh Bh', 187: 'Pbs Bs', 239: 'Psh', 359: 'Pcs Bc', 106: '', 78: 'Bc', 95: '', 191: '', 97: '', 277: '', 306: '', 22: '', 66: '', 65: '', 69: 'O3', 17: '', 42: 'O1', 190: '',
 }); // prettier-ignore
 Object.assign(ZELEN, {
+  186: 't5.6,6.6,4.6 t6.8,6.6,4.8 t8,6.6,5 t9.2,6.6,5.2 t10.4,6.6,5.4 t11.6,6.6,5.6 t12.8,6.6,5.8',
+  230: 't0,3.6,6 t1.7,3.4,6.6 t3.4,3.6,6.2 t5.1,3.4,6.8 t6.8,3.6,6.4',
   0: 'x-2,13,0.5,7',
   95: 'x0,19,0,3 t7.8,1.4,4.4 t10.8,1.4,5',
   105: 'x-1,9,0,1.7',
@@ -195,6 +242,14 @@ Object.assign(ZELEN, {
   160: 'x-3,14,0.5,7 s-3.4,1.2,7.5 t14.6,1.5,3',
 });
 const PLOTYS = {
+  25: '-2.2|E8.6,#2a2c33,#a39d92 e1.2,#2a2c33 e3.4,#2a2c33 E1.6,#2a2c33,#a39d92',
+  51: '-1.4,2.6,2.2|M15,#4f6a5e,#a8a294',
+  80: '-2.9|P14,-,#b0a698',
+  139: '-2|P2.6,#3f2a24,#a89c8c p1.2,#3f2a24,#a89c8c P4.6,#3f2a24,#a89c8c p3.6,#3f2a24,#a89c8c P2.6,#3f2a24,#a89c8c',
+  186: '-9,7.5|G26,,#b3a48e',
+  197: '-0.6|P2.4,#33261f,#a89e90 p3.4,#33261f,#a89e90 P13.6,#33261f,#a89e90',
+  215: '-7,11.4,12.1|k4.6,#2a2c2e,#a8803c K4.4,#2a2c2e,#a8803c k1.2,#2a2c2e,#a8803c Z10,,#a8803c',
+  230: '-5.5,4.7|q3.4,#5a3a2e,#9a7a70 q1.3,#5a3a2e,#9a7a70 H13',
   0: '-3.8,4.3|N3.6,#2f6a4c n1.1,#2f6a4c N12.4,#2f6a4c',
   17: '-4.8|L1.1,#6a6056,#a8a294 l3.6,#6a6056 L8.8,#6a6056,#a8a294',
   22: '5,0,-0.1|Z17.5,,#46552f p3.6,#2e211d,#e6e3da Z1.2,,#46552f',
@@ -288,8 +343,9 @@ function severDomy() {
     D.fas[n][0] = 0;
   }
 }
-// přístřešky vedle domů: vlevo, předsazení, šířka, hloubka, výška dm, střecha (- pergola), sloupky[, f dříví w prkna c cihly vzadu]
+// přístřešky vedle domů: vlevo, předsazení, šířka, hloubka, výška dm, střecha (- pergola), sloupky[, f dříví w prkna c cihly vzadu g uzavřená garáž]
 const PRISTRESKY = {
+  215: '0.4,10,6.4,5.6,27,#4a3f3a,#8a4a28,g',
   42: '22,2.5,4.4,4.5,28,#9a4a32,#7a5c40,c',
   81: '-4.3,-2,3.7,5,27,#6b5a48,#6b4a30',
   85: '-5.1,-3.5,4.4,6,27,#8a4632,#7a3a22,f',
@@ -301,6 +357,7 @@ const PRISTRESKY = {
 };
 // keře podle pohledů: dům, podél, ven, výška, barva
 const KERE = [
+  [23, 1.5, 0.7, 0.6, 0x4f6a3a], [23, 4.6, 0.7, 0.7, 0x4a6034], [25, 4.6, 1, 2.6, 0x6a7a44],
   [54, 0.7, 0.75, 1.5, 0x6f4a68], [54, 2.1, 0.8, 1.9, 0x7a4f74], [54, 3.4, 0.8, 1.6, 0x5f7a45], [54, 5.6, 0.8, 1, 0x5f7a45],
   [85, 7.4, -1, 1.7, 0x8a2f34], [98, 2, 0.45, 0.9, 0x4f6a3a], [98, 9.6, 0.45, 0.8, 0x8aa04a], [107, -3.3, 0.9, 1.3, 0xa8ac4a], [107, 1.4, 0.9, 1.4, 0xb0b04a],
   [110, 6.4, 2.2, 1.9, 0x4f5f2c], [88, 1.9, 0.9, 1.5, 0x3a5a30], [88, 4.6, 0.9, 1.5, 0x3a5a30], [137, 3.4, 1.4, 2.6, 0x7a4a5c],
@@ -312,6 +369,23 @@ const severMisto = (n, u, o) => {
 };
 // po naroziData(): ploty před domy z PLOTYS
 function severData() {
+  // u dřevěné garáže smrky vpravo a řada túji podél příjezdu vlevo
+  for (const [u, v, h] of [
+    [10.5, 8.2, 7],
+    [13, 7.5, 5.5],
+    [-8.6, 9.6, 3.6],
+    [-8.6, 8.2, 3.8],
+    [-8.6, 6.8, 3.6],
+  ]) {
+    const [x, z] = severMisto(215, u, v);
+    D.stromy.push([x, z, h, h > 5 ? 1.7 : 0.7, 60, 4]);
+  }
+  // před dlouhým stavením je jen drátěnka na tenkých sloupcích, žádná vrata
+  D.ploty.forEach(
+    q => q[2] > 121 && q[2] < 122.6 && q[4] > -52 && q[4] < -41 && ((q[0] = 'M'), (q[1] = 0), (q[8] = { b: '#6b5a4c' })),
+  );
+  D.brany = D.brany.filter(q => k2(q[0], q[1], 122.1, -46.9) > 1.5);
+
   for (const n in PLOTYS) for (const p of PLOTYS[n].split(';')) plotSever(severR[n] || severRam(n), p);
   for (const n in PRISTRESKY) {
     const [u, o, w, h] = PRISTRESKY[n].split(',').map(Number),
@@ -408,6 +482,26 @@ function plotSever({ A, t, N }, zapis) {
     [q[0], q[1]] = m;
   }
 }
+// sedlová střecha: štít šířky w ve směru osy x, délka h, okap H, převýšení v
+function sedlo(o, M, w, H, h, v, b, st) {
+  const T = new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(-Math.PI / 2).toNonIndexed();
+  dil(o, T, st, 0, H + v / 3, 0, w / Math.sqrt(3), v / 1.5, h - 0.02, M);
+  const u = Math.atan2(v, w / 2),
+    l = Math.hypot(v, w / 2) + 0.45;
+  for (const s of [-1, 1])
+    dil(
+      o,
+      'k',
+      b,
+      0,
+      0,
+      0,
+      l,
+      0.12,
+      h + 0.7,
+      M.clone().multiply(new THREE.Matrix4().makeRotationZ(-s * u).setPosition(s * (w / 4 + 0.16), H + v / 2 - 0.05, 0)),
+    );
+}
 // drobné stavby mimo tabulky domů, vše do společné sítě z naves()
 function sever(o) {
   const ram = (n, u, v, y) => {
@@ -422,6 +516,16 @@ function sever(o) {
       H = y / 10,
       s = q[6],
       a = s == '#e3dfd5' ? 0.42 : s == '#a5573d' ? 0.34 : 0.14;
+    if (q[7] == 'g') {
+      // dřevěná garáž se štítem do ulice
+      dil(o, 'k', s, 0, H / 2 - 0.1, 0, w, H + 0.2, h, M);
+      dil(o, 'k', '#a8331f', 0, 1.05, h / 2 + 0.02, w - 1.5, 2.1, 0.06, M);
+      for (let i = 1; i < 7; i++) dil(o, 'k', '#8f2a1a', 0, i * 0.3, h / 2 + 0.05, w - 1.5, 0.03, 0.03, M);
+      sedlo(o, M, w, H, h, 1.5, q[5], s);
+      const K = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3((a * w) / 2, 0, (b * h) / 2).applyMatrix4(M)); // prettier-ignore
+      K.forEach((a, i) => plotPridej(a.x, a.z, K[(i + 1) % 4].x, K[(i + 1) % 4].z, 9));
+      continue;
+    }
     for (const x of [-1, 1])
       for (const z of [-1, 1]) {
         const X = x * (w / 2 - a / 2),
@@ -479,8 +583,8 @@ function sever(o) {
     for (let i = 0, m = Math.round(h / 0.11); i < m; i++) {
       const k = 1 - Math.abs((i + 0.5) / m - 0.5) * 0.7,
         W = w * k * (0.8 + r() * 0.3);
-      if (c) dil(o, 'k', '#c4b592', x + (r() - 0.5) * 0.1, y - h / 2 + i * 0.11, 0.012, W + 0.16, 0.125, 0.02, F);
-      dil(o, 'k', c ? ['#9a5a40', '#a8674a', '#8a4e38'][i % 3] : '#cbbd96', x + (r() - 0.5) * 0.12, y - h / 2 + i * 0.11, 0.02, W, c ? 0.09 : 0.12, 0.03, F);
+      if (c) dil(o, 'k', '#c4b592', x + (r() - 0.5) * 0.1, y - h / 2 + i * 0.11, 0.02, W + 0.16, 0.125, 0.02, F);
+      dil(o, 'k', c ? ['#9a5a40', '#a8674a', '#8a4e38'][i % 3] : '#cbbd96', x + (r() - 0.5) * 0.12, y - h / 2 + i * 0.11, 0.05, W, c ? 0.09 : 0.12, 0.03, F);
     }
   // jeho přístavek: vrapovaný červený svod a zděné sloupky vjezdu
   const E = ram(272, 0, 0);
@@ -505,6 +609,56 @@ function sever(o) {
     if (u > -3) dil(o, 'k', '#b9bcb9', 0, 0.85, 0.232, 0.55, 0.55, 0.02, M);
     navesK.push([M.elements[12], M.elements[14], 0.45]);
   }
+  // dlouhé stavení u hlavní silnice: hnědá sedlová střecha, šedá pole v bílých lizénách, modrá okna
+  {
+    const [a, b] = STAVENI,
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+      N = [t[1], -t[0]],
+      y = D.domy[288][1],
+      H = D.domy[288][2] - y,
+      M = new THREE.Matrix4().makeRotationY(Math.atan2(N[0], N[1])).setPosition(a[0], y, a[1]),
+      d = (b, ...q) => dil(o, 'k', b, -q[0], ...q.slice(1), M);
+    d('#e6e3da', l / 2, H / 2 - 0.2, 0, l, H + 0.4, 0.1);
+    d('#b7b0a2', l / 2, 0.35, 0.05, l, 0.9, 0.08);
+    // štítová stěna k jihu
+    {
+      const [e, f] = STAVENI[2],
+        k = Math.hypot(a[0] - e, a[1] - f),
+        J = new THREE.Matrix4().makeRotationY(Math.atan2(-(a[1] - f), a[0] - e)).setPosition(e, y, f),
+        g = (b, x, y, ...q) => dil(o, 'k', b, k - x, y, -q[0], ...q.slice(1), J);
+      g('#e6e3da', k / 2, H / 2 - 0.2, 0, k, H + 0.4, 0.1);
+      g('#6a6870', k / 2 + 0.3, H / 2 + 0.6, 0.06, k - 1.4, H - 1.6, 0.08);
+      g('#a08c6c', k / 2, 0.4, 0.08, k - 0.1, 1, 0.1);
+      for (const [y, h] of [
+        [1.9, 1.3],
+        [4.1, 0.9],
+      ]) {
+        g('#e6e3da', 0.95, y, 0.12, 1.3, h + 0.5, 0.08);
+        g('#4a2f28', 0.95, y, 0.15, 0.85, h, 0.08);
+        g('#39444c', 0.95, y, 0.17, 0.65, h - 0.2, 0.08);
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const w = l / 5,
+        x = w * (i + 0.5);
+      d('#a59d90', x, H / 2 + 0.2, 0.12, w - 0.7, H - 1, 0.06);
+      for (const e of i ? [-0.85, 0.85] : [-1.1, 1.1]) {
+        const W = i ? 0.95 : 1.5,
+          h = i ? 1.35 : 1.6;
+        d('#e6e3da', x + e, 1.9, 0.2, W + 0.4, h + 0.4, 0.06);
+        d('#27396e', x + e, 1.9, 0.27, W, h, 0.06);
+        d('#39444c', x + e, 1.9, 0.34, W - 0.2, h - 0.2, 0.06);
+        d('#27396e', x + e, 1.9, 0.4, 0.07, h, 0.05);
+        if (!i)
+          (d('#e6e3da', x + e, 4.2, 0.2, 1.8, 1, 0.06),
+            d('#27396e', x + e, 4.2, 0.27, 1.5, 0.7, 0.06),
+            d('#39444c', x + e, 4.2, 0.34, 1.3, 0.5, 0.06));
+      }
+    }
+    const S = M.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-l / 2, 0, -5.4));
+    sedlo(o, S, 10.8, H, l, 3.6, '#6e5346', '#d9d5cb');
+  }
   // měřič rychlosti pro příjezd od severu
   {
     const [x, z] = MERIC,
@@ -521,4 +675,5 @@ function sever(o) {
     ]) dil(o, 'k', '#ff9a2a', a, b, 0.165, w, h, 0.01, M); // prettier-ignore
   }
 }
+const STAVENI = [[122.3, -40.1], [137.1, -58.8], [122.4, -36.1]]; // prettier-ignore
 const MERIC = [125.3, -180.6];

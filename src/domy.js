@@ -810,7 +810,6 @@ function domy(tex) {
   for (const [a, b, c, d, n] of [
     [122.4, -36.1, 127.2, -28.9, 2],
     [127.2, -28.9, 139.7, -45.4, 4],
-    [137.1, -58.8, 122.3, -40.1, 4],
   ]) {
     const l = Math.hypot(c - a, d - b),
       M = new THREE.Matrix4()

@@ -93,8 +93,8 @@ function rohZmrzlina() {
     M.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42)));
     dil(o, 'k', ['#8a7156', '#7a6248', '#96805f'][i % 3], 0, 1.2, 0, 0.018, 2.4 + n() * 0.5, 0.018, M);
   }
-  // rezavé sloupky mřížového plotu na betonových kvádrech
-  for (let i = 0; i <= 9; i++) {
+  // rezavé sloupky mřížového plotu na betonových kvádrech (dál k východu už stojí zděné sloupky, viz detaily_sever.js)
+  for (let i = 0; i <= 3; i++) {
     const t = i / 9,
       x = 134.6 + 21.3 * t,
       z = -353.2 + 5.3 * t - Math.sin(t * 3.14) * 0.15;
