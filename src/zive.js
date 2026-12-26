@@ -148,7 +148,7 @@ async function hovorBuf(c) {
     o = b.getChannelData(0),
     // výkřiky a děti do hospodského šumu nepatří
     R = Object.entries(recI)
-      .filter(([r]) => r != 'dite' && r != 'vr')
+      .filter(([r]) => r[0] != 'd' && r != 'vr')
       .map(([, v]) => Object.entries(v).filter(([t, k]) => k[2] > 1100 && !/!/.test(t)))
       .filter(v => v.length > 5),
     pam = new Map();

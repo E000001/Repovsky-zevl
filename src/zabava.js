@@ -732,7 +732,7 @@ function houpani(i) {
       if (this.m > 0.95 && !this.k) {
         this.k = 1;
         zprava('Děti: „Výš! Výš!“', 3);
-        rekni('Výš! Výš!', deti[0]);
+        rekni('Výš! Výš!', deti[diteNahodou()]);
         zv('cil');
       }
       const y = g.position.y - Math.cos(g.a) * 1.55,
@@ -786,7 +786,7 @@ function sklouznout() {
       pan.rotation.set(0, 0, 0);
       const k = (Math.random() * 3) | 0;
       zprava(['Jupí!', 'Děti: „Ještě jednou!“', 'Trochu tě přibrzdily kalhoty.'][k]);
-      if (k == 1) rekni('Ještě jednou!', deti[0]);
+      if (k == 1) rekni('Ještě jednou!', deti[diteNahodou()]);
     },
   });
 }
@@ -991,9 +991,13 @@ function detiAuto(h, L, dt) {
   }
   h.detZ = Math.max(0, (h.detZ || 0) - dt);
 }
+// čím se děti posmívají tomu, kdo je honí
+const BABA_POSM = ['Nechytíš, nechytíš!', 'He, he, he, he!'],
+  diteNahodou = () => (Math.random() * deti.length) | 0;
 function baba() {
   if (hodina() > 20.4 || hodina() < 7.5) return zprava('Děti už spí, přijď ve dne', 3);
-  let t = 50;
+  let t = 50,
+    posm = 3;
   deti.forEach((p, i) => {
     p.chyt = 0;
     // kdo byl ještě ve škole, na babu přiběhne
@@ -1007,17 +1011,34 @@ function baba() {
     krok(dt) {
       t -= dt;
       const h = hra;
-      let n = 0;
-      for (const p of deti) {
-        if (!p.chyt && k2(p.x, p.z, h.px, h.pz) < 1.15) {
+      let n = 0,
+        bl = 12,
+        kdo = -1;
+      deti.forEach((p, i) => {
+        const d = k2(p.x, p.z, h.px, h.pz);
+        if (!p.chyt && d < 1.15) {
           p.chyt = 1;
+          // chycený se přestane posmívat a chvíli je slyšet jen on
+          if (mluvi === p) mluvT = 0;
+          posm = Math.max(posm, 3);
           zv('cil');
           const k = (Math.random() * 3) | 0;
           zprava(['„Mám tě!“', '„To se nepočítá!“', '„Ty jo, ty seš rychlej!“'][k]);
-          if (k) rekni(k == 1 ? 'To se nepočítá!' : 'Ty jo, ty seš rychlej!', deti[0], p.x, p.z);
+          if (k) rekni(k == 1 ? 'To se nepočítá!' : 'Ty jo, ty seš rychlej!', deti[i], p.x, p.z);
           else rekni('Mám tě!', pan);
         }
         n += p.chyt ? 1 : 0;
+        if (!p.chyt && d > 2.5 && d < bl) {
+          bl = d;
+          kdo = i;
+        }
+        // bublina běží s dítětem
+        if (mluvi === p) bubL.position.set(p.x, vyska(p.x, p.z) + 1.6, p.z);
+      });
+      // posmívá se nejbližší, na koho hráč nedosáhne
+      if ((posm -= dt) < 0 && kdo >= 0) {
+        posm = nah(5, 9);
+        povidej(deti[kdo], deti[kdo].x, deti[kdo].z, BABA_POSM);
       }
       this.stav = n + '/5, ' + Math.ceil(t) + ' s';
       if (n == 5 || t <= 0 || k2(h.px, h.pz, 91, -56) > 30)

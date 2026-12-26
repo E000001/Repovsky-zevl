@@ -19,7 +19,9 @@ const TU = path.dirname(fileURLToPath(import.meta.url)),
   // řekne jen jeden konkrétní člověk, i když ho volání nepojmenuje
   // hostinská a zmrzlinářka
   JEDEN = ['Hned to bude!', 'Dobrý den, jakou si dáte?', 'Ahoj, jakou zmrzku si dáš?', 'Prosím. Ať vám chutná!', 'Tady máš. Ať ti chutná!'],
-  ROLE = ['my', 'mm', 'mo', 'fy', 'ff', 'fo'],
+  ROLE = ['my', 'mm', 'mo', 'fy', 'ff', 'fo', 'dk', 'dh'],
+  // pole dětí: co říká někdo z nich, musí mít nahrávku kluka i holky
+  DETI = ['deti', 'D_'],
   ciste = t => t.replace(/[„“]/g, ''),
   radky = f =>
     cti(f)
@@ -142,15 +144,17 @@ for (const { f, ast } of stromy)
     for (const L of S) {
       if (!L.length) continue;
       for (const t of L) rekl.add(ciste(t));
-      const vr = n.callee.name == 'krikni';
+      const vr = n.callee.name == 'krikni',
+        dite = kdo?.type == 'MemberExpression' && DETI.includes(kdo.object.name);
       // jedna věta od kohokoli musí jít říct mužsky i žensky, seznam stačí pokrýt aspoň jednou větou pro každý hlas
       const kdokoli = kdo?.type == 'Identifier' || L.length > 1;
       for (const t of L) {
         const c = chtene.get(ciste(t));
         if (!(vr ? ma('vr', t) : ['vr', ...ROLE].some(r => ma(r, t)))) chyby.push(`${kde} bez nahrávky: ${t}`);
+        else if (dite && !(I.dk?.[ciste(t)] && I.dh?.[ciste(t)])) chyby.push(`${kde} chybí hlas kluka nebo holky: ${t}`);
         else if (!c) chyby.push(`${kde} není v tools/hlasy/vety.txt: ${t}`);
       }
-      if (vr || !kdokoli || JEDEN.includes(L[0])) continue;
+      if (vr || dite || !kdokoli || JEDEN.includes(L[0])) continue;
       for (const [r, s] of [
         ['mm', 'mužský'],
         ['ff', 'ženský'],

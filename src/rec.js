@@ -1,6 +1,6 @@
 // ---------- řeč obyvatel: nahrávky podle věku a pohlaví, když chybí, hlas prohlížeče, jinak nesrozumitelné brblání ----------
 // hlasy.mp3 jsou krátké nahrávky za sebou, hlasy.json jejich místa: {role: {věta: [začátek, délka, ms]}}; skládá je tools/hlasy
-// role: m muž, f žena; y mladý, m střední, o starý; vr vrátný; dite mluví výš posazeným mladým hlasem
+// role: m muž, f žena; y mladý, m střední, o starý; vr vrátný; dk kluk, dh holka, co nemají namluvené, řekne fy výš posazeným hlasem
 const REC_TYP = ['my', 'fy', 'mm', 'ff', 'my', 'mo', 'mm', 'fo', 'my', 'mm'],
   // čí nahrávkou se věta nahradí, když ji role nemá; nikdy ne opačným pohlavím
   REC_NAHR = {
@@ -11,9 +11,10 @@ const REC_TYP = ['my', 'fy', 'mm', 'ff', 'my', 'mo', 'mm', 'fo', 'my', 'mm'],
     ff: ['ff', 'fy', 'fo'],
     fo: ['fo', 'ff', 'fy'],
     vr: ['vr'],
-    dite: ['fy'],
+    dk: ['dk', 'fy'],
+    dh: ['dh', 'fy'],
   },
-  REC_F0 = { my: 125, mm: 108, mo: 96, vr: 92, fy: 225, ff: 200, fo: 180, dite: 290 };
+  REC_F0 = { my: 125, mm: 108, mo: 96, vr: 92, fy: 225, ff: 200, fo: 180, dk: 280, dh: 300 };
 const REC_DOSP = /pivk|\bRk|Plzeň|Pěna|dopíjím|[Jj]edno (dám|ještě|\.)|na jedno|Auto nech|na zdraví/i;
 let recI = null, // rejstřík
   recB = null, // celý balík, dekódují se jen vyslovené věty
@@ -40,11 +41,12 @@ function recRole(p) {
   if (p && p === vrat) return 'vr';
   const i = lide.indexOf(p),
     t = p?.typ ?? (i < 0 ? 2 : DAV[i % POSTAVY]);
-  return t > 9 ? 'dite' : REC_TYP[t];
+  return t > 9 ? (t % 2 ? 'dh' : 'dk') : REC_TYP[t];
 }
 // aby dva lidé se stejným hlasem nezněli stejně: každý je o kousek výš nebo níž
-function recTon(p, r) {
-  if (r == 'dite') return 1.2;
+function recTon(p, r, k) {
+  // dětská nahrávka je dost vysoko sama, zvedá se jen půjčený hlas dospělé
+  if (r[0] == 'd') return k && Object.values(recI[r] || {}).includes(k) ? 1 : 1.2;
   if (r == 'vr') return 1;
   const i = lide.indexOf(p);
   return 1 + ((((i < 0 ? Math.round((p?.s || 0) * 10) : i) * 7) % 9) - 4) * 0.012;
@@ -84,7 +86,7 @@ function rekni(t, p, x, z) {
   recNacti();
   const r = recRole(p),
     k = recKlip(p, t),
-    u = recTon(p, r),
+    u = recTon(p, r, k),
     o = { pri: 3, dosah: r == 'vr' ? 90 : 45, sila: r == 'vr' ? 1.6 : 1.15 };
   if (x !== undefined && !dum) Object.assign(o, { x, z });
   if (k) {

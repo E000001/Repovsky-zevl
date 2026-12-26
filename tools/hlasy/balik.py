@@ -1,4 +1,6 @@
 # Složí nastříhané věty (vety.pkl z rez.py) do web/hlasy.mp3 a rejstříku web/hlasy.json: {role: {věta: [začátek, délka v bajtech, ms]}}
+#   python balik.py vety.pkl web            složí celý balík znovu
+#   python balik.py vety.pkl web pridat     jen přilepí nové věty na konec, dosavadní nahrávky nechá být
 import json,pickle,subprocess,sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -12,6 +14,9 @@ def mp3(a):
 V=[(k[:2],t,c.astype(np.float64)) for k,R in pickle.load(open(vstup,'rb')).items() for t,c in R]
 with ThreadPoolExecutor(4) as p:L=list(p.map(mp3,V))
 I={};B=b''
-for v,t,o,ms in L:I.setdefault(v,{})[t.strip('„“')]=[len(B),len(o),ms];B+=o
+if 'pridat' in sys.argv:I=json.load(open(web+'/hlasy.json'));B=open(web+'/hlasy.mp3','rb').read()
+for v,t,o,ms in L:
+    assert t.strip('„“') not in I.get(v,{}),('nahrávka už v balíku je',v,t)
+    I.setdefault(v,{})[t.strip('„“')]=[len(B),len(o),ms];B+=o
 open(web+'/hlasy.mp3','wb').write(B);json.dump(I,open(web+'/hlasy.json','w'),ensure_ascii=False,separators=(',',':'))
 print(len(L),'vět',round(len(B)/1e6,2),'MB',{k:len(v) for k,v in I.items()},'nejdelší',max(l[3] for l in L),'ms')

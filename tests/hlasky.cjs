@@ -38,4 +38,10 @@ const pos=await p.evaluate(async()=>{const h=sim.hra,l=sim.lide[2],o={};await ne
  zh.rekni('Tady dřív byl jen asfalt.',l,x+2,z);await new Promise(r=>setTimeout(r,300));const hral=!!zh.h;sim.pauzaDej(true);o.pauza=hral&&!zh.h;return o});
 console.log('hlasitost',JSON.stringify(pos));
 console.log('slysitelne',pos.blizko>.05,'slabne',pos.dal<pos.blizko*.6&&pos.dal>0,'daleko ticho',pos.pryc===0,'brble',pos.brble>.02,'vypnuto',pos.ticho===0,'pauza utne',pos.pauza,'delka',pos.delka>1.5);
+// děti: kluk a holka vlastním hlasem bez zvyšování, při babě se posmívají a bublina běží s nimi
+console.log('deti',await p.evaluate(async()=>{const D=sim.deti,h=sim.hra,A=sim.recApi,V=['Nechytíš, nechytíš!','He, he, he, he!'],o=[];sim.pauzaDej(false);
+ o.push('role '+D.map(A.role).join());o.push('vlastni hlas '+D.every(d=>['Mám tě!','Výš! Výš!','To se nepočítá!',...V].every(t=>A.klip(d,t)===A.i[A.role(d)][t]&&Math.abs(A.rekni(t,d)-A.i[A.role(d)][t][2]/1000)<.001)));
+ o.push('pujceny '+D.every(d=>Math.abs(A.rekni('Jednu kofolu, prosím.',d)-A.i.fy['Jednu kofolu, prosím.'][2]/1200)<.001));
+ h.px=91;h.pz=-56;h.prom=0;document.getElementById('pan').hidden=true;sim.baba();let n=0,m=null;const kdo=new Set();for(let i=0;i<2400&&h.akt;i++){D.forEach(d=>d.chyt=0);sim.hraKrok(1/60);const q=sim.mluvi;if(q&&q!==m){n++;kdo.add(D.indexOf(q))}m=q}
+ o.push('posmech '+(n>=3&&n<=9&&!kdo.has(-1))+' '+n+'x');return o.join(' ')}));
 await b.close();sv.close()})()
