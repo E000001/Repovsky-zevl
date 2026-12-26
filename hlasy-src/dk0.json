@@ -1,0 +1,171 @@
+{
+ "voice_id": "XjGYkUkzth8BPs29fmcV",
+ "voice_name": "Teddy Twinkle - Cute Cartoon",
+ "model_id": "eleven_v4",
+ "prompt": "[excited] Mám tě!\n\n[excited] Výš! Výš!\n\n[excited] Ještě jednou!\n\n[annoyed] To se nepočítá!\n\n[amazed] Ty jo, ty seš rychlej!\n\n[nervous] Mamka říkala, ať s cizíma nikam nechodím.",
+ "duration_secs": 10.72,
+ "words": [
+  {
+   "text": "[excited]",
+   "type": "word",
+   "start": 0,
+   "end": 0.133
+  },
+  {
+   "text": "Mám",
+   "type": "word",
+   "start": 0.16,
+   "end": 0.4
+  },
+  {
+   "text": "tě!",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.88
+  },
+  {
+   "text": "[excited]",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.104
+  },
+  {
+   "text": "Výš!",
+   "type": "word",
+   "start": 1.12,
+   "end": 1.68
+  },
+  {
+   "text": "Výš!",
+   "type": "word",
+   "start": 1.76,
+   "end": 2.36
+  },
+  {
+   "text": "[excited]",
+   "type": "word",
+   "start": 2.48,
+   "end": 2.544
+  },
+  {
+   "text": "Ještě",
+   "type": "word",
+   "start": 2.56,
+   "end": 2.88
+  },
+  {
+   "text": "jednou!",
+   "type": "word",
+   "start": 2.92,
+   "end": 3.56
+  },
+  {
+   "text": "[annoyed]",
+   "type": "word",
+   "start": 3.68,
+   "end": 3.737
+  },
+  {
+   "text": "To",
+   "type": "word",
+   "start": 3.749,
+   "end": 3.76
+  },
+  {
+   "text": "se",
+   "type": "word",
+   "start": 3.84,
+   "end": 3.92
+  },
+  {
+   "text": "nepočítá!",
+   "type": "word",
+   "start": 4.08,
+   "end": 5.12
+  },
+  {
+   "text": "[amazed]",
+   "type": "word",
+   "start": 5.28,
+   "end": 5.344
+  },
+  {
+   "text": "Ty",
+   "type": "word",
+   "start": 5.36,
+   "end": 5.6
+  },
+  {
+   "text": "jo,",
+   "type": "word",
+   "start": 5.72,
+   "end": 6
+  },
+  {
+   "text": "ty",
+   "type": "word",
+   "start": 6.16,
+   "end": 6.32
+  },
+  {
+   "text": "seš",
+   "type": "word",
+   "start": 6.4,
+   "end": 6.64
+  },
+  {
+   "text": "rychlej!",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.44
+  },
+  {
+   "text": "[nervous]",
+   "type": "word",
+   "start": 7.68,
+   "end": 7.744
+  },
+  {
+   "text": "Mamka",
+   "type": "word",
+   "start": 7.76,
+   "end": 8.08
+  },
+  {
+   "text": "říkala,",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.72
+  },
+  {
+   "text": "ať",
+   "type": "word",
+   "start": 8.88,
+   "end": 9
+  },
+  {
+   "text": "s",
+   "type": "word",
+   "start": 9.04,
+   "end": 9.12
+  },
+  {
+   "text": "cizíma",
+   "type": "word",
+   "start": 9.16,
+   "end": 9.6
+  },
+  {
+   "text": "nikam",
+   "type": "word",
+   "start": 9.72,
+   "end": 9.92
+  },
+  {
+   "text": "nechodím.",
+   "type": "word",
+   "start": 10,
+   "end": 10.8
+  }
+ ]
+}
