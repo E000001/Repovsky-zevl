@@ -88,7 +88,7 @@ const T={
  gesta:[/pozvan true/,/cestou .* true/,/s hostem 1 true/,/runda Runda pro oba.*true/,/host zustal true/,/jde se mnou true/,/rozlouceni true/,/zahrat true dojde sam true hriste na hristi true/,/tanec true/,/ukonci true/,/deti nejdou true/,/rano odmitne true/,/nabidka true 7/,/klik true zavre true/],postoj:[/nohy neklouzou/],
  rezim:[/směny true/,/děti true/,/okna true/,/postav nepřibylo true/],
  multi10:[/deset hráčů true/,/snímek true/,/data true/,/pohyb plynulý true/,/jména true/,/výpadek a návrat true/,/odchod true/],
- nohy:[/nohy drží true/],
+ nohy:[/nohy drží true/],plynulost:[/pohyb plynulý true/],
  novacek:[/haly true/,/zadání jasné true/,/rada znovu true/,/proč neúspěch true/,/na náves true/,/okna mají zpět true/],
  ukol_skok:[/nabídka true/,/zadání true/,/R na start true/,/první true/,/pomalu true/,/konec true/,/provoz nevadí true/,/provoz jede true/,/neúspěch true/],
  ukol_balik:[/^0 Hotovo/m,/konec true/],ukol_fotbal:[/^1 Hotovo/m,/konec true/],ukol_prejezd:[/^2 Hotovo/m,/konec true/],ukol_okruh:[/^3 Hotovo/m,/konec true/]};

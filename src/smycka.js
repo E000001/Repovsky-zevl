@@ -5,7 +5,20 @@ const KROK = 1 / 60,
   DT_MAX = 0.25,
   plynule = [], // další pohyblivé objekty řízené v pevném kroku: plynule.push(mesh)
   IP_ = ['x', 'z', 'r', 'px', 'pz', 'pr', 'cr'],
-  ip = { a: IP_.map(() => 0), b: IP_.map(() => 0), au: null, let: null, y: 0, y1: 0, n: 0, on: 0, L: [] };
+  ip = {
+    a: IP_.map(() => 0),
+    b: IP_.map(() => 0),
+    au: null,
+    let: null,
+    y: 0,
+    y1: 0,
+    n: 0,
+    on: 0,
+    L: [],
+    m: null,
+    P: new Float32Array(23),
+    Q: new Float32Array(23),
+  };
 let akum = 0,
   svetT = 0,
   mT = 0,
@@ -37,6 +50,9 @@ function ipUloz() {
   ip.let = h.let;
   ip.y = h.let ? h.let.y : 0;
   ip.n = 1;
+  // i klouby hráče, jinak by se nohy hýbaly trhaněji než tělo
+  ip.m = h.au ? null : pan.children[0];
+  if (ip.m) ip.P.set(ip.m.poz.array.subarray(0, 23));
   for (const q of ip.L) {
     const s = (q.ip_ ??= {
       p: new THREE.Vector3(),
@@ -69,6 +85,14 @@ function ipZap() {
     ip.y1 = h.let.y;
     h.let.y = ip.y + (h.let.y - ip.y) * k;
   }
+  if (ip.m) {
+    const A = ip.m.poz.array;
+    for (let j = 0; j < 23; j++) {
+      ip.Q[j] = A[j];
+      A[j] = ip.P[j] + (A[j] - ip.P[j]) * k;
+    }
+    ip.m.poz.needsUpdate = true;
+  }
   for (const q of ip.L) {
     const s = q.ip_;
     s.p1.copy(q.position);
@@ -84,6 +108,7 @@ function ipVyp() {
   for (let j = 0; j < 6; j++) hra[IP_[j]] = ip.b[j];
   hra.cr += ip.b[6]; // kamera mezitím mohla cr posunout
   if (hra.let && hra.let === ip.let) hra.let.y = ip.y1;
+  if (ip.m) ip.m.poz.array.set(ip.Q);
   for (const q of ip.L) {
     q.position.copy(q.ip_.p1);
     q.quaternion.copy(q.ip_.q1);
