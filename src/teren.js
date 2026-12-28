@@ -45,11 +45,17 @@ function matZeme(tex, i, j, strecha) {
        float zb=smoothstep(.004,.04,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*1.2))*(1.-vo)*(1.-smoothstep(8.,55.,d));if(zb>0.){float s1=texture2D(sum,wp.xz*vec2(5.1,1.3)).g,s2=texture2D(sum,wp.xz*vec2(1.7,6.3)+.4).g;diffuseColor.rgb*=mix(1.,.45+.55*s1+.55*s2,zb*.8);}
 #endif
 }
+      if(vo>0.){float z2=texture2D(sum,wp.xz*.045).r;vec3 as=vec3(.142,.134,.123)*mix(1.,mix(.58,1.3,mk.b),smoothstep(.7,.95,mk.g));
 #if !defined(NIZKA)||NIZKA<2
-      if(vo>0.){float z1=texture2D(sum,wp.xz*1.15).g,z2=texture2D(sum,wp.xz*.045).r,z3=texture2D(sum,wp.xz*.4+.3).r;float tr=1.-smoothstep(.0,.035,abs(texture2D(sum,wp.xz*.06+.5).r-.5));vec3 as=vec3(.142,.134,.123)*(.80+.30*z2+.12*z3)*mix(1.,.55+.9*z1,1.-smoothstep(6.,40.,d));as*=1.-.16*tr*(1.-smoothstep(12.,60.,d))*step(.5,z3);diffuseColor.rgb=mix(diffuseColor.rgb,mix(as,vec3(lu),.08),vo*.94);}
+       float z3=texture2D(sum,wp.xz*.4+.3).r,tr=1.-smoothstep(.0,.02,abs(texture2D(sum,wp.xz*.06+.5).r-.5));
+       as*=(.80+.30*z2+.12*z3)*mix(1.,.58+.84*texture2D(sum,wp.xz*1.03).b,1.-smoothstep(4.,30.,d))*(1.-.22*tr*(1.-smoothstep(12.,60.,d))*step(.5,z3));
 #else
-if(vo>0.)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.142,.134,.123)*(.86+.30*texture2D(sum,wp.xz*.045).r),vec3(lu),.08),vo*.94);
+       as*=.86+.30*z2;
 #endif
+#ifndef NIZKA
+       as*=mix(1.,.80+.40*texture2D(sum,vec2(wp.x*.866+wp.z*.5,wp.z*.866-wp.x*.5)*.23+.37).b,1.-smoothstep(10.,70.,d));
+#endif
+       diffuseColor.rgb=mix(diffuseColor.rgb,mix(as,vec3(lu),.08),vo*.94);}
       float cp=(1.-vo)*smoothstep(.3,.7,mk.b)*(1.-ze);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.02,1.,.96)*.5,cp*.8);
 #if !defined(NIZKA)||NIZKA<2
       float ch=(1.-vo)*smoothstep(.35,.65,mk.b)*(1.-ze)*(1.-smoothstep(12.,60.,d));if(ch>0.){vec2 t=fract(wp.xz/.5);float sp=smoothstep(.0,.03,t.x)*smoothstep(.0,.03,t.y);float h=fract(sin(dot(floor(wp.xz/.5),vec2(12.7,78.2)))*4375.5);diffuseColor.rgb*=mix(1.,(.6+.4*sp)*(.86+.24*h),ch*.8);}
@@ -101,6 +107,48 @@ function maska() {
   for (const [a, b] of KRIZP) x.lineTo((a + D.W / 2) * k, (b + D.H / 2) * k);
   x.fill();
   cary('#00f', i => (i == 1 ? 9 : i ? 8.6 : 9.4));
+  // tón asfaltu z ortofota (ulice_data.js) do modrého kanálu uvnitř vozovky; vně vozovky v něm zůstává pás chodníku.
+  // Násobení žlutou modrý kanál pod tahem vynuluje a přičtení modré do něj zapíše úroveň, ostatní kanály se nemění.
+  const ton = (u, f) => {
+    for (const [o, b] of [
+      ['multiply', '#ff0'],
+      ['lighter', `rgb(0,0,${Math.round((u * 255) / 35)})`],
+    ]) {
+      x.globalCompositeOperation = o;
+      x.strokeStyle = x.fillStyle = b;
+      x.beginPath();
+      f();
+    }
+  };
+  [NAVESP, KRIZP].forEach((P, i) =>
+    ton(UL_TONP[i], () => {
+      for (const [a, b] of P) x.lineTo((a + D.W / 2) * k, (b + D.H / 2) * k);
+      x.fill();
+    }),
+  );
+  // vedlejší ulice nejdřív, hlavní přes ně; každá nejdřív celá svým středním tónem, pak úseky po čtyřech metrech
+  for (const i of [...D.ulice.keys()].sort((a, b) => (a < 2) - (b < 2) || a - b)) {
+    const l = D.ulice[i],
+      T = UL_TON[i] || '',
+      P = krokem(l, 1),
+      u = [];
+    for (let j = 0; j < T.length; j += 2) for (let n = parseInt(T[j + 1], 36); n--;) u.push(parseInt(T[j], 36));
+    if (!u.length) u.push(20);
+    x.lineWidth = (i == 0 ? 6.2 : i == 1 ? 8.4 : 5.2) * k;
+    x.lineCap = 'round';
+    ton([...u].sort((a, b) => a - b)[u.length >> 1], () => {
+      for (let j = 0; j < l.length; j += 2) x.lineTo((l[j] + D.W / 2) * k, (l[j + 1] + D.H / 2) * k);
+      x.stroke();
+    });
+    x.lineCap = 'butt';
+    for (let a = 0, b; a < u.length; a = b) {
+      for (b = a + 1; b < u.length && u[b] == u[a]; b++);
+      ton(u[a], () => {
+        for (let j = a * 4; j <= Math.min(P.length - 1, b * 4); j++) x.lineTo((P[j][0] + D.W / 2) * k, (P[j][1] + D.H / 2) * k);
+        x.stroke();
+      });
+    }
+  }
   // koryto Klenice (i pod mostem) zůstane břehem, ne asfaltem
   x.globalCompositeOperation = 'multiply';
   x.strokeStyle = '#f00';
@@ -167,7 +215,26 @@ function teren(tex) {
         }
         for (let i = 0; i < o.length; i++) d.data[i * 4 + c] = o[i] * 255;
       }
-      for (let i = 0; i < w * h; i++) d.data[i * 4 + 3] = 255;
+      // kanál B: zrno asfaltu, světlá zrna kameniva v tmavém pojivu (vlastní generátor, ať se nepohne pořadí rnd())
+      let s = 4711;
+      const r = () => (s = (s * 16807) % 2147483647) / 2147483647,
+        v = new Float32Array(w * h);
+      for (let i = 0; i < v.length; i++) v[i] = 0.2 + r() * 0.2;
+      for (let i = 0; i < 5200; i++) {
+        const a = r() * w,
+          b = r() * h,
+          q = 0.9 + r() * r() * 1.7,
+          j = 0.58 + r() * 0.42;
+        for (let f = Math.floor(b - q - 1); f <= b + q + 1; f++)
+          for (let e = Math.floor(a - q - 1); e <= a + q + 1; e++) {
+            const n = ((f + h) % h) * w + ((e + w) % w);
+            v[n] += Math.max(0, j - v[n]) * Math.min(1, Math.max(0, q + 0.5 - Math.hypot(e + 0.5 - a, f + 0.5 - b)));
+          }
+      }
+      for (let i = 0; i < w * h; i++) {
+        d.data[i * 4 + 2] = v[i] * 255;
+        d.data[i * 4 + 3] = 255;
+      }
       x.putImageData(d, 0, 0);
     },
     0,

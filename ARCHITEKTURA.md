@@ -64,6 +64,15 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `src/hrbitov.js`: hřbitov ve vlastní soustavě `HRB` (počátek severozápadní roh). Náhrobky jsou bez jmen a mizí na dálku. Zkouška všech tří: `node tests/run.mjs doplnky`.
 - Volant: `s.zl` ve `fyzika.js` se dotáčí 0,3 s a s rychlostí má menší doraz; s ruční brzdou a ve smyku je plný a hned, na tom stojí drift.
 
+## Povrch a značení ulic (`src/silnice.js`, `src/ulice_data.js`, `tools/ulice/`)
+- Tvar ulic se nemění: vozovka je pořád zelený kanál masky terénu (`maska()` v `teren.js`) s pevnými šířkami. Všechno ostatní na ní je podle ortofota ČÚZK.
+- `src/ulice_data.js` je vyrobený soubor, ručně se neupravuje. Vzniká v `tools/ulice`: `stahni_orto.py` stáhne dlaždice (do gitu nepatří), `pasy.py` narovná každou ulici do pásu se staničením `s` a odstupem `u` (kladný vpravo), z pásů se píše průzkum do `pruzkum.json` a `plochy.json`, `ton.py` změří jas asfaltu po čtyřech metrech do `ton.json` a `vyrob.py` z toho složí data. Bere jen jisté a pravděpodobné záznamy a jen to, co leží na vozovce hry. Když se pohne `D.ulice`, staničení přestane sedět a průzkum se musí pořídit znovu.
+- `ulOsa(k)` v `silnice.js` počítá bod `(s, u)` stejně jako `pasy.py` (osa po půl metru, normála vyhlazená přes 6 m). Kdo změní jedno, musí změnit druhé.
+- `UL_ZN` jsou záznamy oddělené středníkem, první písmeno je druh, čísla jsou v decimetrech: `c` čára nebo spára, `w` totéž ve světových souřadnicích, `z` přechod, `a` šipka, `h` šrafovaný ostrůvek, `m` a `n` poklop nebo vpust, `t` záplata nebo červená dlažba, `v` krajnice bez obrubníku, `g` jiný povrch (štěrk, polní cesta, dlažba, panely, rozbitý asfalt).
+- `silnice()` z nich staví jednu průhlednou síť bez textury a bez zápisu hloubky (`renderOrder` -1, barva a průhlednost ve vrcholech). Záplaty, štěrk a krajnice proto jen tónují povrch pod sebou a zrno zůstává vidět. Materiál musí zůstat Lambert kvůli světlu lamp. Přechod na hlavní ulici (`mobiliar.js`), boxy BUS (`stavby.js`), přejezd a most mají vlastní kresbu, `vyrob.py` je vynechává.
+- Krajnice: kde je podle průzkumu tráva nebo štěrk bez obrubníku, `bezObruby` v `silnice.js` vynechá obrubník z `D.obrub` (`ploty.js`) a kreslí se měkký pruh hlíny. Vpusti u obrubníků v ortofotu vidět nejsou, stojí odhadem po 40 m podél skutečných obrubníků.
+- Tón asfaltu: `maska()` zapíše úroveň z `UL_TON` do modrého kanálu masky uvnitř vozovky (vně v něm zůstává pás chodníku), shader v `matZeme` jím násobí barvu asfaltu v rozsahu 0,58 až 1,30. Zrno kameniva je kanál B šumu `sumT`. Na velmi nízké kvalitě zůstává jedno čtení šumu, na nízké čtyři jako dřív, páté čtení má jen střední a vysoká.
+
 ## Lampy a sloupy
 - `veVozovce` v `mobiliar.js` hlídá, aby lampa ani sloup s dráty nestály v žádné ulici, na návsi ani v křižovatce. Test: `node tests/run.mjs lampy`.
 

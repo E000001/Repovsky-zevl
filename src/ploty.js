@@ -563,7 +563,7 @@ function ploty() {
   const o1 = [],
     o2 = [];
   for (const [a, b, c, d, e, f] of D.obrub) {
-    if (Math.hypot((a + d) / 2 - 116, (c + f) / 2 - 14) < 24) continue;
+    if (Math.hypot((a + d) / 2 - 116, (c + f) / 2 - 14) < 24 || bezObruby((a + d) / 2, (c + f) / 2)) continue;
     const vN = plM[ix((a + d) / 2, (c + f) / 2) + 3] > 20,
       o = vN ? o2 : o1;
     const L = Math.hypot(d - a, f - c) || 1,
