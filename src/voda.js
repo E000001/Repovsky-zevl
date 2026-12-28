@@ -35,7 +35,7 @@ function reka() {
     u = [];
   for (const [w, l] of D.klen) {
     const t = trasa(l);
-    if (t.L < 4) continue;
+    if (t.L < 4 || w > 3) continue; // hlavní tok kreslí korytoVoda
     let a = null,
       q = 0;
     for (let s = 0; s <= t.L; s += 3) {
@@ -76,4 +76,5 @@ function reka() {
   );
   m.receiveShadow = true;
   scene.add(m);
+  korytoVoda();
 }

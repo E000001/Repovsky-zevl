@@ -78,6 +78,12 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Nový sloup přidej do `stozary` (značku do `sloupky`). `naLavce` drží navigaci mimo lávku.
 - `node tests/run.mjs prekazky` rastruje celou nakreslenou obec po 25 cm: nic ve vozovce, ve zdi, ve vzduchu ani v sobě, každou ulicí se projde i projede, z mapy se nedá vypadnout.
 
+## Koryto Klenice (`src/koryto.js`)
+- Buňky mříže terénu do 11,5 m od hlavního toku jsou rozdělené na 3 × 3 a mají výšky z DMR 5G (`KORYTO` v `src/koryto_data.js`, vyrábí `python tools/koryto/koryto.py <složka>`, soubor needituj). `teren()` tyhle buňky vynechá a `korytoTeren()` je nakreslí jemně stejným materiálem; na hraně s hrubým terénem je změna nula, takže nevzniká spára.
+- `vyskaT` vrací v korytě jemnou výšku, `T` zůstává hrubá mříž. `korHladina(x, z)` je hladina (i se vzdutím `jezV`), `korHloubka(x, z)` hloubka, na suchu záporná; `vRece` se u hlavního toku ptá na ni.
+- Hladinu kreslí `korytoVoda()` jen tam, kde je dno pod ní, takže břeh a šířka vycházejí z terénu. Průhlednost a barva jsou podle hloubky (atribut `hd`), dno a mokrý břeh barví terén podle atributu `kd` (`KOR` v `matZeme`). Přítoky (šířka 1,1 m) kreslí dál `reka()` jako pás.
+- Data jdou do `sim.js`, který se počítá do limitu v `tests/stahovani.cjs`; jemnější dělení než 3 se tam nevejde.
+
 ## Hup na mostě
 - `MOHUP` v `most.js` zvedá most i lávku o metr (ve skutečnosti je rovný). `skokKrok` v `jizda.js` auto odlepí jen na mostě, když vozovka klesá rychleji než volný pád; let je `hra.sk`, ve vzduchu se neřídí. Test: `node tests/run.mjs skok`.
 - Úkol „Skok přes Klenici“ je celý v `src/skok.js` (číslo 20, mimo řadu). Po dobu úkolu drží `uzavirka()` provoz mimo úsek silnice; R vrací na start (`ZAK[i].navrat`). Rekord `postup.rek.skok` v metrech platí i pro volný skok. Test: `node tests/run.mjs ukol_skok`.

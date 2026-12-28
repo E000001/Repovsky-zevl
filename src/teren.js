@@ -1,5 +1,5 @@
 // ---------- terén ----------
-function matZeme(tex, i, j, strecha) {
+function matZeme(tex, i, j, strecha, kor) {
   // dlaždice i,j ze 4x4; dokud není ostrá, bere čtvrtinu hrubé
   const m = new THREE.MeshStandardMaterial({
       map: tex[(i >> 1) + (j >> 1 ? 2 : 0)],
@@ -10,20 +10,24 @@ function matZeme(tex, i, j, strecha) {
     }),
     uo = { value: new THREE.Vector4((i % 2) / 2, (j % 2) / 2, 0.5, 0.5) };
   m.userData.uo = uo;
+  if (kor) m.defines = { KOR: 1 };
   (dlazd[i + ',' + j] ??= []).push(m);
   m.onBeforeCompile = q => {
     Object.assign(q.uniforms, { uo, ao: { value: texAO }, sum: { value: sumT }, roz: { value: new THREE.Vector2(D.W, D.H) } });
     q.vertexShader = q.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 wp;' +
+        '#include <common>\nvarying vec3 wp;\n#ifdef KOR\nattribute float kd;varying float vkd;\n#endif\n' +
           (strecha ? 'attribute vec2 rt;attribute vec4 rc;varying vec2 vrt;varying vec4 vrc;' : ''),
       )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;' + (strecha ? 'vrt=rt;vrc=rc;' : ''));
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nwp=position;\n#ifdef KOR\nvkd=kd;\n#endif\n' + (strecha ? 'vrt=rt;vrc=rc;' : ''),
+      );
     q.fragmentShader = q.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform vec4 uo;uniform sampler2D ao,sum;uniform vec2 roz;varying vec3 wp;' +
+        '#include <common>\nuniform vec4 uo;uniform sampler2D ao,sum;uniform vec2 roz;varying vec3 wp;\n#ifdef KOR\nvarying float vkd;\n#endif\n' +
           (strecha ? 'varying vec2 vrt;varying vec4 vrc;' : ''),
       )
       .replace(
@@ -54,10 +58,15 @@ if(vo>0.)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.142,.134,.123)*(.86+.30
 #if !defined(NIZKA)||NIZKA<2
       float ch=(1.-vo)*smoothstep(.35,.65,mk.b)*(1.-ze)*(1.-smoothstep(12.,60.,d));if(ch>0.){vec2 t=fract(wp.xz/.5);float sp=smoothstep(.0,.03,t.x)*smoothstep(.0,.03,t.y);float h=fract(sin(dot(floor(wp.xz/.5),vec2(12.7,78.2)))*4375.5);diffuseColor.rgb*=mix(1.,(.6+.4*sp)*(.86+.24*h),ch*.8);}
 #endif
-      diffuseColor.rgb*=mk.r;`),
+      diffuseColor.rgb*=mk.r;
+#ifdef KOR
+      // dno a mokrý břeh: bahno s oblázky místo leteckého snímku, těsně nad vodou tmavší zem
+      {float k1=texture2D(sum,wp.xz*.83).r,k2=texture2D(sum,wp.xz*3.7).g;vec3 dn=mix(vec3(.082,.07,.05),vec3(.17,.155,.125),smoothstep(.5,.72,k2))*(.75+.5*k1);
+       diffuseColor.rgb=mix(diffuseColor.rgb,dn,smoothstep(-.3,.03,vkd+(k1-.5)*.16)*.92);diffuseColor.rgb*=1.-.3*smoothstep(-.9,-.3,vkd)*(1.-smoothstep(-.3,.0,vkd));}
+#endif`),
       );
   };
-  m.customProgramCacheKey = () => 'zem' + !!strecha;
+  m.customProgramCacheKey = () => 'zem' + !!strecha + !!kor;
   return m;
 }
 function maska() {
@@ -202,13 +211,14 @@ function teren(tex) {
         for (let i = 0; i < nx; i++) {
           const p = j * (nx + 1) + i,
             q = p + nx + 1;
-          ix.push(p, q, p + 1, p + 1, q, q + 1);
+          if (!korB[(j + r * ny) * (D.gx - 1) + i + a * nx]) ix.push(p, q, p + 1, p + 1, q, q + 1);
         }
       const g = geo(pos, { uv, ix });
       g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3));
       const m = new THREE.Mesh(g, matZeme(tex, a, b));
       m.receiveShadow = true;
       scene.add(m);
+      korytoTeren(tex, a, b, N);
     }
   // boky modelu
   const o = [],

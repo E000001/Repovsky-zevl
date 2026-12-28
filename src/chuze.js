@@ -25,13 +25,14 @@ function chuzeInit() {
   nizM = cti();
   x.lineCap = 'round';
   for (const [w, l] of D.klen) {
+    if (w > 3) continue; // hlavní tok se ptá na skutečnou hloubku
     x.lineWidth = w + 0.4;
     for (let i = 3; i < l.length; i += 3) cara(l[i - 3], l[i - 1], l[i], l[i + 2]);
   }
   rekM = cti();
 }
 const bunka = (x, z) => Math.floor(z + D.H / 2) * D.W + Math.floor(x + D.W / 2),
-  vRece = (x, z) => (rekM || chuzeInit(), rekM)[bunka(x, z)] > 0 && !naMostu(x, z);
+  vRece = (x, z) => ((rekM || chuzeInit(), rekM)[bunka(x, z)] > 0 || korHloubka(x, z) > 0.05) && !naMostu(x, z);
 // plot, který se dá přelézt a přes který je vidět
 const nizky = (x, z) => (nizM || chuzeInit(), nizM)[bunka(x, z)] > 0;
 // lavičky, truhlíky a stromky návrhu, v Dnes nestojí; obdélník podle natočení
