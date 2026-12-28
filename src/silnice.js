@@ -74,7 +74,7 @@ function ulOsa(k) {
         L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
     });
-  return (ulOsy[k] = (s, u) => {
+  const P = (s, u) => {
     const f = Math.max(0, Math.min(n - 1, s * 2)),
       i = Math.max(0, Math.min(n - 2, f | 0)),
       t = f - i,
@@ -83,24 +83,44 @@ function ulOsa(k) {
       c = N[i],
       d = N[i + 1] || c;
     return [a[0] + (b[0] - a[0]) * t + (c[0] + (d[0] - c[0]) * t) * u, a[1] + (b[1] - a[1]) * t + (c[1] + (d[1] - c[1]) * t) * u];
-  });
+  };
+  P.L = (n - 1) / 2; // délka osy v metrech, zaokrouhlená dolů na půl metru
+  P.z = D.ulice[k].reduce((q, v, i, l) => (i % 2 || !i ? q : q + Math.hypot(v - l[i - 2], l[i + 1] - l[i - 1])), -P.L); // zbytek
+  return (ulOsy[k] = P);
 }
 // záznamy z ulice_data.js: písmeno druhu a čísla v decimetrech
 const ulZn = t =>
   UL_ZN.split(';')
     .filter(r => r[0] == t)
     .map(r => r.slice(1).split(',').map(Number));
-// kde je podle ortofota tráva nebo štěrk bez obrubníku, obrubník se nestaví (ploty.js) a silnice() tam kreslí krajnici
+// bod na zaobleném konci vozovky: sk staničení konce, d směr ven (-1 začátek, 1 konec), e strana, úhel f od kraje ke středu
+function ulOblouk(P, sk, d, e, w, f) {
+  const c = P(sk, 0),
+    q = P(sk, 1),
+    x = q[0] - c[0],
+    z = q[1] - c[1];
+  return [c[0] + w * (Math.cos(f) * e * x + Math.sin(f) * d * z), c[1] + w * (Math.cos(f) * e * z - Math.sin(f) * d * x)];
+}
+// slepé konce ulice s půlšířkou w, na které úsek s0 až s1 (v decimetrech) sahá: [staničení, směr ven]
+const ulKonce = (P, w, s0, s1) =>
+  [
+    [0, -1, s0],
+    [P.L, 1, s1],
+  ].filter(q => Math.abs(q[2] / 10 - q[0]) <= 0.5 && !veVozovce(...ulOblouk(P, q[0], q[1], 1, w + 0.9, Math.PI / 2)));
+// kde podle ortofota obrubník není (záznamy 'v'), nestaví se (ploty.js) a silnice() tam kreslí krajnici.
+// Stejně to počítá tools/ulice/vyrob.py (bunky), aby mezi krajnicemi nezbyl osamělý kus obrubníku.
 let ulBezO;
 function bezObruby(x, z) {
   if (!ulBezO) {
     ulBezO = new Set();
+    const pridej = (a, b) => ulBezO.add(Math.round(a * 2) * 8192 + Math.round(b * 2));
     for (const [k, s0, s1, e] of ulZn('v')) {
-      const P = ulOsa(k);
-      for (let s = s0 / 10; s <= s1 / 10; s += 0.25) {
-        const q = P(s, ulSir(k) * e);
-        ulBezO.add(Math.round(q[0] * 2) * 8192 + Math.round(q[1] * 2));
-      }
+      const P = ulOsa(k),
+        w = ulSir(k);
+      for (let s = s0 / 10; s <= s1 / 10; s += 0.25) pridej(...P(s, w * e));
+      // krajnice až do konce ulice: obrubník se nestaví ani kolem zaobleného konce vozovky
+      for (const [sk, d] of ulKonce(P, w, s0, s1))
+        for (let i = 0; i < 17; i++) pridej(...ulOblouk(P, sk, d, e, w, (i * Math.PI) / 32));
     }
   }
   for (let i = -1; i < 2; i++)
@@ -126,7 +146,28 @@ function silnice() {
         c.push(b[0], b[1], b[2], q[2] ?? b[3]);
       }
     },
-    ctv = (A, B, C, E, b, d) => (tro(A, B, C, b, d), tro(A, C, E, b, d)),
+    // trojúhelník přiložený k terénu: hrana, nad jejíž střed terén vystupuje o víc než centimetr, se tam rozdělí (nejvýš
+    // dvakrát). Rozhoduje jen hrana sama, takže ji soused dělí stejně a mezi plochami nevzniknou škvíry.
+    tri = (A, B, C, b, d, n = 2) => {
+      const S = (P, Q) => {
+          const x = (P[0] + Q[0]) / 2,
+            z = (P[1] + Q[1]) / 2;
+          return (
+            n &&
+            vyska(x, z) - (vyska(P[0], P[1]) + vyska(Q[0], Q[1])) / 2 > 0.012 && [x, z, ((P[2] ?? b[3]) + (Q[2] ?? b[3])) / 2]
+          );
+        },
+        dal = (...t) => t.forEach(q => tri(...q, b, d, n - 1));
+      let k = S(A, B),
+        l = S(B, C),
+        m = S(C, A);
+      if (!k && !l && !m) return tro(A, B, C, b, d);
+      if (k && l && m) return dal([A, k, m], [k, B, l], [m, l, C], [k, l, m]);
+      // pootočit tak, aby první hrana dělená byla a poslední ne
+      while (!k || m) [A, B, C, k, l, m] = [B, C, A, l, m, k];
+      l ? dal([k, B, l], [A, k, l], [A, l, C]) : dal([A, k, C], [k, B, C]);
+    },
+    ctv = (A, B, C, E, b, d) => (tri(A, B, C, b, d), tri(A, C, E, b, d)),
     BI = B4('#cfccc2'),
     SP = B4('#2e2c2a'),
     LI = B4('#4a4642'),
@@ -147,10 +188,25 @@ function silnice() {
         }
       }
     },
-    // pás podél osy: sloupce odstupů us s průhledností as, na koncích se na délce f ztrácí
-    plat = (P, s0, s1, us, as, b, f = 0, d = 0) => {
+    // spára: tenká tmavá čára by se na dálku rozpadala na čárky, proto je nejméně 14 cm široká, do krajů průhledná
+    // a uprostřed o to slabší, aby zblízka působila stejně
+    spara = (P, s0, u0, s1, u1, w, a, nej = 0.14, d = 0.003) => {
+      const W = Math.max(w, nej) / 2,
+        L = Math.hypot(s1 - s0, u1 - u0),
+        po = pr(s1 - s0) >= pr(u1 - u0),
+        n = Math.ceil(L / 2),
+        bd = (t, e, q) => [
+          ...(po ? P(s0 + (s1 - s0) * t, u0 + (u1 - u0) * t + e) : P(s0 + (s1 - s0) * t + e, u0 + (u1 - u0) * t)),
+          q,
+        ],
+        q = Math.min(1, (w * a) / W);
+      for (let i = 0; i < n; i++)
+        for (const e of [-W, W]) ctv(bd(i / n, e, 0), bd((i + 1) / n, e, 0), bd((i + 1) / n, 0, q), bd(i / n, 0, q), SP, d);
+    },
+    // pás podél osy: sloupce odstupů us s průhledností as, na začátku se ztrácí na délce f a na konci na délce g
+    plat = (P, s0, s1, us, as, b, f = 0, d = 0, g = f) => {
       const n = Math.ceil((s1 - s0) / 1.6),
-        K = s => (f ? Math.max(0, Math.min(1, (s - s0) / f, (s1 - s) / f)) : 1);
+        K = s => Math.max(0, Math.min(1, f ? (s - s0) / f : 1, g ? (s1 - s) / g : 1));
       for (let i = 0; i < n; i++) {
         const a = s0 + ((s1 - s0) * i) / n,
           e = s0 + ((s1 - s0) * (i + 1)) / n;
@@ -210,56 +266,77 @@ function silnice() {
       return Math.atan2(b[0] - a[0], b[1] - a[1]);
     };
   // jiný povrch než asfalt: štěrk, polní cesta, dlažba, betonové panely, rozbitý asfalt
-  for (const [k, s0, s1, t] of ulZn('g')) {
+  const G = ulZn('g');
+  for (const [k, s0, s1, t] of G) {
     const P = ulOsa(k),
       w = ulSir(k),
-      a = s0 / 10,
-      e = s1 / 10,
+      // kde na sebe dva povrchy navazují, přesáhne každý společnou hranu o metr, ať mezi nimi neprosvítá asfalt
+      a = s0 / 10 - G.some(q => q[0] == k && q[2] == s0),
+      e = s1 / 10 + G.some(q => q[0] == k && q[1] == s1),
       us = [-w - 0.3, -w + 0.4, 0, w - 0.4, w + 0.3],
-      pres = (b, q) => plat(P, a, e, us, [0, q, q, q, 0], B4(b), 2);
+      // povrch sahá na slepý konec ulice (za ním není vozovka jiné ulice): na konci se neztrácí a přikryje i zaoblení vozovky
+      slepy = ulKonce(P, w, s0, s1),
+      pres = (b, q) => {
+        const B = B4(b),
+          f = d => (slepy.some(v => v[1] == d) ? 0 : 2);
+        plat(P, f(-1) ? a : 0, f(1) ? e : P.L, us, [0, q, q, q, 0], B, f(-1), 0, f(1));
+        for (const [sk, d] of slepy)
+          for (let i = 0; i < 12; i++) {
+            const O = (r, j, y) => [
+              ...ulOblouk(P, sk, d, 1, r + (sk && P.z * Math.sin((j * Math.PI) / 12)), (j * Math.PI) / 12),
+              y,
+            ];
+            tri([...P(sk, 0), q], O(w - 0.4, i, q), O(w - 0.4, i + 1, q), B, 0);
+            ctv(O(w - 0.4, i, q), O(w + 0.3, i, 0), O(w + 0.3, i + 1, 0), O(w - 0.4, i + 1, q), B, 0);
+          }
+      };
     if (t == 0) pres('#8b8272', 0.66);
     if (t == 1) {
-      pres('#59603a', 0.8);
+      pres('#6b7046', 0.78);
       for (const u of [-0.75, 0.75])
         plat(P, a, e, [u - 0.45, u - 0.15, u + 0.15, u + 0.45], [0, 0.7, 0.7, 0], B4('#8a7f68'), 2, 0.002);
     }
     if (t == 2) pres('#a39b8c', 0.5);
     if (t == 3) {
       pres('#9c9990', 0.6);
-      for (let s = a + 1; s < e - 0.5; s += 2) cara(P, s, -w + 0.45, s, w - 0.45, 0.05, 0, 0, al(SP, 0.5), 0.003);
+      for (let s = a + 1; s < e - 0.5; s += 2) spara(P, s, -w + 0.45, s, w - 0.45, 0.05, 0.5, 0.3);
     }
-    for (let s = a + 1; s < e - 1; s += t == 4 ? 0.7 : 2.3) {
-      const q = P(s + r(), (r() - 0.5) * 2 * (w - 0.8));
-      skvrna(
-        q[0],
-        q[1],
-        0.5 + r() * (t == 4 ? 1.2 : 0.7),
-        r() < 0.5 ? [0.03, 0.03, 0.03, t == 4 ? 0.22 : 0.14] : al(B4('#b3ad9f'), t == 4 ? 0.2 : 0.12),
-        0.002,
-      );
-    }
+    if (t == 4) pres('#8f8b82', 0.3);
+    // skvrny jen na sypkém a rozbitém povrchu, dlažba a panely jsou stejnoměrné
+    if (t != 2 && t != 3)
+      for (let s = a + 1; s < e - 1; s += t == 4 ? 1 : 2.3) {
+        const q = P(s + r(), (r() - 0.5) * 2 * (w - 0.8));
+        skvrna(
+          q[0],
+          q[1],
+          0.5 + r() * 0.7,
+          r() < 0.5 ? [0.03, 0.03, 0.03, t == 4 ? 0.18 : 0.14] : al(B4('#b3ad9f'), t == 4 ? 0.22 : 0.12),
+          0.002,
+        );
+      }
   }
-  // krajnice bez obrubníku: hlína a štěrk mezi asfaltem a trávou
+  // krajnice bez obrubníku: 0 hlína u trávy, 1 štěrk; u druhu 2 chybí jen obrubník a pruh se nekreslí
   for (const [k, s0, s1, e, t] of ulZn('v')) {
+    if (t > 1) continue;
     const P = ulOsa(k),
       w = ulSir(k),
-      b = B4(t ? '#8f8675' : '#6d634f'),
+      b = B4(t ? '#8f8675' : '#756b56'),
       n = Math.ceil((s1 - s0) / 20),
       sir = s => (t ? 0.8 : 0.4) + (t ? 0.5 : 0.45) * (0.5 + 0.5 * Math.sin(s * 1.7 + k) * Math.sin(s * 0.53 + 2 * k));
     for (let i = 0; i < n; i++) {
       const a = (s0 + ((s1 - s0) * i) / n) / 10,
         g = (s0 + ((s1 - s0) * (i + 1)) / n) / 10,
-        K = s => Math.min(1, (s - s0 / 10) / 1.5, (s1 / 10 - s) / 1.5) * (t ? 0.8 : 0.62),
+        K = s => Math.min(1, (s - s0 / 10) / 1.5, (s1 / 10 - s) / 1.5) * (t ? 0.8 : 0.55),
         Q = (s, j) => [...P(s, e * (j ? (j > 1 ? w + sir(s) : w + 0.06) : w - 0.3)), j == 1 ? K(s) : 0];
       for (let j = 0; j < 2; j++) ctv(Q(a, j), Q(g, j), Q(g, j + 1), Q(a, j + 1), b, 0.001);
     }
   }
-  // záplaty a červená dlažba
+  // záplaty: 0 tmavá, 1 světlá, 2 červená dlažba, 3 jen o málo tmavší
   for (const [k, s0, s1, u0, u1, t] of ulZn('t')) {
     const P = ulOsa(k),
       n = Math.ceil((u1 - u0) / 20),
       us = [],
-      b = t == 2 ? B4('#8c4a3d', 0.72) : t ? al(B4('#b9b4a8'), 0.16) : [0.02, 0.02, 0.02, 0.24];
+      b = t == 2 ? B4('#96584c', 0.8) : t == 1 ? al(B4('#b9b4a8'), 0.16) : [0.02, 0.02, 0.02, t ? 0.09 : 0.24];
     for (let i = 0; i <= n; i++) us.push((u0 + ((u1 - u0) * i) / n) / 10);
     plat(
       P,
@@ -278,27 +355,21 @@ function silnice() {
         [s0, u0, s0, u1],
         [s1, u0, s1, u1],
       ])
-        cara(P, a / 10, e / 10, g / 10, i / 10, t ? 0.08 : 0.04, 0, 0, t ? al(B4('#b9b4a8'), 0.5) : al(SP, 0.45), 0.003);
+        t == 2
+          ? cara(P, a / 10, e / 10, g / 10, i / 10, 0.08, 0, 0, al(B4('#b9b4a8'), 0.5), 0.003)
+          : spara(P, a / 10, e / 10, g / 10, i / 10, 0.04, t ? 0.2 : 0.45);
   }
-  // čáry a spáry
+  // čáry a spáry: šířka v centimetrech, čárka a mezera v decimetrech, krytí v desetinách, barva 0 bílá a 1 spára
   for (const [k, s0, u0, s1, u1, w, on, off, a, t] of ulZn('c'))
-    cara(ulOsa(k), s0 / 10, u0 / 10, s1 / 10, u1 / 10, w / 100, on / 10, off / 10, al(t ? SP : BI, a / 10), t ? 0.003 : 0.004);
+    t
+      ? spara(ulOsa(k), s0 / 10, u0 / 10, s1 / 10, u1 / 10, w / 100, a / 10)
+      : cara(ulOsa(k), s0 / 10, u0 / 10, s1 / 10, u1 / 10, w / 100, on / 10, off / 10, al(BI, a / 10));
   for (const [x0, z0, x1, z1, w, on, off, a, t] of ulZn('w')) {
     const L = Math.hypot(x1 - x0, z1 - z0) / 10,
       tx = (x1 - x0) / 10 / L,
-      tz = (z1 - z0) / 10 / L;
-    cara(
-      (s, u) => [x0 / 10 + tx * s - tz * u, z0 / 10 + tz * s + tx * u],
-      0,
-      0,
-      L,
-      0,
-      w / 100,
-      on / 10,
-      off / 10,
-      al(t ? SP : BI, a / 10),
-      t ? 0.003 : 0.004,
-    );
+      tz = (z1 - z0) / 10 / L,
+      P = (s, u) => [x0 / 10 + tx * s - tz * u, z0 / 10 + tz * s + tx * u];
+    t ? spara(P, 0, 0, L, 0, w / 100, a / 10) : cara(P, 0, 0, L, 0, w / 100, on / 10, off / 10, al(BI, a / 10));
   }
   const BI9 = al(BI, 0.9);
   // přechody
@@ -307,17 +378,17 @@ function silnice() {
     for (let u = u0 / 10; u + 0.45 <= u1 / 10; u++)
       ctv(P(s0 / 10, u), P(s1 / 10, u), P(s1 / 10, u + 0.5), P(s0 / 10, u + 0.5), BI9, 0.004);
   }
-  // směrové šipky: 0 rovně, 1 vlevo, 2 rovně a vlevo, 3 rovně a vpravo; sm je směr jízdy podél staničení
+  // směrové šipky: 0 rovně, 1 vlevo, 2 rovně a vlevo, 3 rovně a vpravo, 4 rovně, vlevo i vpravo; sm je směr jízdy podél staničení
   for (const [k, s0, s1, uc, t, sm] of ulZn('a')) {
     const P = ulOsa(k),
       L = (s1 - s0) / 10,
       Q = (a, b) => P((sm > 0 ? s0 : s1) / 10 + sm * a, uc / 10 - sm * b),
       ob = (a, b, e, f) => ctv(Q(a, b), Q(e, b), Q(e, f), Q(a, f), BI9, 0.004),
-      e = t == 3 ? -1 : 1,
       a = t == 1 ? L - 1.5 : L * 0.28;
     ob(0, -0.09, t == 1 ? a + 0.9 : L - 1.6, 0.09);
     if (t != 1) tro(Q(L - 1.6, -0.36), Q(L, 0), Q(L - 1.6, 0.36), BI9, 0.004);
-    if (t) {
+    // odbočka: e je strana (1 vlevo), šipka se třemi směry má odbočky o pětinu kratší, aby se vešla do pruhu
+    for (const e of t == 4 ? [-0.8, 0.8] : t == 3 ? [-1] : t ? [1] : []) {
       ob(a + 0.5, 0, a + 0.9, e * 0.42);
       tro(Q(a, e * 0.42), Q(a + 1.4, e * 0.42), Q(a + 0.7, e * 1.05), BI9, 0.004);
     }
@@ -365,17 +436,18 @@ function silnice() {
     [133, 31, 127, 33.5, 119, 34.6],
   ]) {
     const P = krokem(L, 1);
+    // stejně měkké jako ostatní spáry: uprostřed tmavé, do krajů se ztrácejí
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i],
-        e = P[i + 1],
-        u = 0.035;
-      ctv(
-        [a[0] - a[2] * u, a[1] - a[3] * u],
-        [e[0] - e[2] * u, e[1] - e[3] * u],
-        [e[0] + e[2] * u, e[1] + e[3] * u],
-        [a[0] + a[2] * u, a[1] + a[3] * u],
-        al(SP, 0.8),
-      );
+        e = P[i + 1];
+      for (const u of [-0.07, 0.07])
+        ctv(
+          [a[0] + a[2] * u, a[1] + a[3] * u, 0],
+          [e[0] + e[2] * u, e[1] + e[3] * u, 0],
+          [e[0], e[1], 0.8],
+          [a[0], a[1], 0.8],
+          SP,
+        );
     }
   }
   const no = [];

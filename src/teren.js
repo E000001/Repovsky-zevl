@@ -45,7 +45,10 @@ function matZeme(tex, i, j, strecha) {
        float zb=smoothstep(.004,.04,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*1.2))*(1.-vo)*(1.-smoothstep(8.,55.,d));if(zb>0.){float s1=texture2D(sum,wp.xz*vec2(5.1,1.3)).g,s2=texture2D(sum,wp.xz*vec2(1.7,6.3)+.4).g;diffuseColor.rgb*=mix(1.,.45+.55*s1+.55*s2,zb*.8);}
 #endif
 }
-      if(vo>0.){float z2=texture2D(sum,wp.xz*.045).r;vec3 as=vec3(.142,.134,.123)*mix(1.,mix(.58,1.3,mk.b),smoothstep(.7,.95,mk.g));
+      if(vo>0.){float z2=texture2D(sum,wp.xz*.045).r;vec3 as=vec3(.161,.152,.134)*mix(1.,mix(.58,1.3,mk.b),smoothstep(.7,.95,mk.g));
+#ifdef NIZKA
+       as*=vec3(1.075,1.06,1.045);
+#endif
 #if !defined(NIZKA)||NIZKA<2
        float z3=texture2D(sum,wp.xz*.4+.3).r,tr=1.-smoothstep(.0,.02,abs(texture2D(sum,wp.xz*.06+.5).r-.5));
        as*=(.80+.30*z2+.12*z3)*mix(1.,.58+.84*texture2D(sum,wp.xz*1.03).b,1.-smoothstep(4.,30.,d))*(1.-.22*tr*(1.-smoothstep(12.,60.,d))*step(.5,z3));
@@ -107,6 +110,25 @@ function maska() {
   for (const [a, b] of KRIZP) x.lineTo((a + D.W / 2) * k, (b + D.H / 2) * k);
   x.fill();
   cary('#00f', i => (i == 1 ? 9 : i ? 8.6 : 9.4));
+  // kde podle ortofota obrubník ani chodník není (krajnice 'v' v ulice_data.js), pás chodníku vně vozovky se smaže
+  x.globalCompositeOperation = 'multiply';
+  x.strokeStyle = '#ff0';
+  x.lineCap = 'butt';
+  x.lineWidth = 2 * k;
+  for (const [i, s0, s1, e] of ulZn('v')) {
+    const P = ulOsa(i),
+      w = ulSir(i) + 1,
+      bod = q => x.lineTo((q[0] + D.W / 2) * k, (q[1] + D.H / 2) * k);
+    x.beginPath();
+    for (let s = s0 / 10; s <= s1 / 10; s += 0.5) bod(P(s, e * w));
+    x.stroke();
+    // na konci ulice i kolem zaoblené vozovky, stejně jako obrubník v bezObruby()
+    for (const [sk, d] of ulKonce(P, w - 1, s0, s1)) {
+      x.beginPath();
+      for (let j = 0; j < 13; j++) bod(ulOblouk(P, sk, d, e, w, (j * Math.PI) / 24));
+      x.stroke();
+    }
+  }
   // tón asfaltu z ortofota (ulice_data.js) do modrého kanálu uvnitř vozovky; vně vozovky v něm zůstává pás chodníku.
   // Násobení žlutou modrý kanál pod tahem vynuluje a přičtení modré do něj zapíše úroveň, ostatní kanály se nemění.
   const ton = (u, f) => {

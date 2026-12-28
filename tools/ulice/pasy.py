@@ -1,7 +1,7 @@
 """Narovnané pásy ulic z ortofota (a volitelně ze hry) pro porovnání.
 python3 -I pasy.py <data.json> <slozka dlazdic orto> <slozka dlazdic hry nebo -> <vystup> [seznam ulic 0,5,7 | vse]
 Pás: vodorovně staničení s [m] od prvního bodu ulice, svisle odstup u [m], nahoře záporný (vlevo ve směru staničení), dole kladný (vpravo).
-Bod ve hře: P(s) + n(s) * u, n = (-tz, tx) z tečny (tx, tz); stejné jako krokem() v src/silnice.js.
+Bod ve hře: P(s) + n(s) * u, n = (-tz, tx) z tečny (tx, tz); stejné jako ulOsa() v src/silnice.js.
 """
 import json, os, sys
 import numpy as np, cv2
@@ -13,8 +13,14 @@ Z = 18           # bodů na metr ve výstupu
 PUL = 9.0        # půlšířka pásu v metrech
 RADA = 80.0      # metrů na řádek
 D = json.load(open(DATA))
-F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', 15)
-FB = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', 18)
+def pismo(v):
+    try:
+        return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', v)
+    except OSError:  # jinde než na Linuxu s DejaVu stačí vestavěné písmo
+        return ImageFont.load_default()
+
+
+F, FB = pismo(15), pismo(18)
 _moz = {}
 def mozaika(slozka, pref):
     if slozka in _moz: return _moz[slozka]
