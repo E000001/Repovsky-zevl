@@ -6,7 +6,7 @@ const GAR_T = 'upravit auto v garáži',
   // [název, cena, popis, barva laku | barva a počet paprsků kol | parametry motoru]
   GAR = {
     b: [
-      ['Původní růžová', 0, 'S ní auto přijelo.', '#c30f71'],
+      ['Původní', 0, 'Růžová, s ní auto přijelo.', '#c30f71'],
       ['Červená', 250, 'Klasika.', '#c4161c'],
       ['Modrá', 250, 'Jako obloha nad Chlumem.', '#1f5fbf'],
       ['Zelená', 250, 'V lese tě nenajdou.', '#1e6b3c'],
