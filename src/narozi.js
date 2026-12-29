@@ -125,9 +125,7 @@ const NAROZD = {
   347: ['#ebe6d8', 'o', '-', 'w', '-', '-', 'h'],
   352: ['#b94a26', 'o', '-', 'd', '-', '-', 't'],
 };
-// domy na nárožích vyšší nebo nižší, než říkají data: okap a hřeben nad terénem
-const NAROZV = { 18: [3.9, 7.4], 44: [3.7, 8], 137: [6.3, 6.6], 147: [3.3, 8] },
-  LOUKA = [[-215, -196], [-150, -174], [-113, -154], [-66, -126], [-17, -97], [6, -82], [30, -150], [-60, -230], [-215, -270]], // prettier-ignore
+const LOUKA = [[-215, -196], [-150, -174], [-113, -154], [-66, -126], [-17, -97], [6, -82], [30, -150], [-60, -230], [-215, -270]], // prettier-ignore
   naUlici = (x, z, r) =>
     D.ulice.some(l => {
       for (let i = 2; i < l.length; i += 2) if (naUsecce(l[i - 2], l[i - 1], l[i], l[i + 1], x, z) < r) return true;
@@ -141,14 +139,6 @@ const NAROZV = { 18: [3.9, 7.4], 44: [3.7, 8], 137: [6.3, 6.6], 147: [3.3, 8] },
 // po ctyriData(): domy, přidané úseky a předělané navazující ploty
 function naroziData() {
   for (const n in NAROZD) D.fas[n] = [D.fas[n][0], ...NAROZD[n]];
-  for (const n in NAROZV) {
-    const d = D.domy[n];
-    const [, zem, ok, hr] = d;
-    d[2] = zem + NAROZV[n][0];
-    d[3] = zem + NAROZV[n][1];
-    // složená střecha má v datech vlastní výšky
-    d[6] = (d[6] || []).map((y, i) => (i % 3 == 1 ? d[2] + ((y - ok) / (hr - ok)) * (d[3] - d[2]) : y));
-  }
   // rovná pole a louka, na kterých v datech rostly keře jen kvůli šumu ve výškách; u domů zůstanou
   const uDomu = (x, z) => D.domy.some(d => k2(d[4][0], d[4][1], x, z) < 17);
   D.kere = D.kere.filter(

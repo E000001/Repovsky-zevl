@@ -17,6 +17,7 @@ Zvuk motorů `web/motor0.mp3` až `motor6.mp3` (0 až 3 tvoje auto, 4 kamion, 5 
 Smyky a rány `web/razy.mp3` skládá `tools/zvuky/razy.py` ze zvuků z OpenGameArt.org (oříznuto, srovnána hlasitost, smyčky prolnuté): pneumatiky „Car tire squeal skid loop“, audible-edge (Tom Haigh), vložil qubodup (https://opengameart.org/content/car-tire-squeal-skid-loop, CC BY 3.0) a „Car Tire Skid Squealing“, Mike Koenig (Soundbible), upravil qubodup (https://opengameart.org/content/car-tire-skid-squealing, CC BY 3.0); rány „Crash Collision“, qubodup (CC0), „75 CC0 breaking / falling / hit sfx“, rubberduck (CC0) a „Metal Impact Sounds“, BMacZero (CC0).
 
 Ozvěna v halách a na Radnici (`zvOdezva` v `src/zvuk.js`) je vlastní kód; nápad skládat odezvu místnosti z doznívajícího šumu je z reverbGen (https://github.com/adelespinasse/reverbGen, Apache 2.0).
+Tvary, výšky a barvy střech, přístavky, garáže, střešní okna a sluneční panely (`src/hmoty_data.js`, `src/pristavky_data.js`, `src/nastrese.js`): DMP, DMR 5G, ortofoto z června 2025 a ZABAGED (ČÚZK, CC BY 4.0), vyrábí je `tools/domy`.
 Stáří domů: RÚIAN, ČÚZK (`STARI` v `src/domy.js`).
 
 Poloha sochy Panny Marie je bod ze ZABAGED a průběh plotů na nárožích i parcela zvoničky jsou z katastru (ČÚZK, CC BY 4.0). Tvary a barvy v `src/pamatky.js`, `src/socha.js` a `src/narozi.js` jsou vytvořené podle pohledů z ulice na Mapy.com, ty sloužily jen jako předloha pro oči a ve hře ani v repozitáři nejsou.

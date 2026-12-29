@@ -37,7 +37,7 @@ require('./pomoc.cjs')(async (p, sn) => {
     const y = (a, b) => { const L = voda.filter(q => q[0] > a && q[0] < b).map(q => q[1]); return L.reduce((s, v) => s + v, 0) / L.length; };
     O.push('hladina nad hrází výš ' + (y(194.5, 200) - y(186, 191.5) > 0.3) + ' ' + (y(194.5, 200) - y(186, 191.5)).toFixed(2));
     const N = D.domy.length;
-    O.push('domů ' + (N == 374) + ' ' + N);
+    O.push('domů ' + (sim.PRIST0 == 374 && N > 700) + ' ' + sim.PRIST0 + ' a přístavků ' + (N - sim.PRIST0));
     O.push('kanceláře nejsou v hale ' + (D.domy[372][3] - D.domy[372][1] > 6 && D.domy[217][4].length == 10));
     O.push('stromy mimo domy na hřbitově ' + D.stromy.filter(q => sim.uDomu(q[0], q[1], 0.3) && q[1] < -455 && q[0] < -270).length);
     return O;
