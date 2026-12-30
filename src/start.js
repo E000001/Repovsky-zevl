@@ -44,6 +44,10 @@ async function start() {
   const [d, tex] = await stahniObec(await obec);
   await dech(0, 'Stavím terén a domy');
   D = d;
+  // keře jsou v souboru jedna řada celých čísel: x·2, z·2, výška·10, barva
+  const kere = D.kere;
+  D.kere = [];
+  for (let i = 0; i < kere.length; i += 4) D.kere.push([kere[i] / 2, kere[i + 1] / 2, kere[i + 2] / 10, kere[i + 3]]);
   navesData();
   const h = new Uint16Array(bajty(D.teren).buffer);
   T = Float32Array.from(h, v => v / 100);

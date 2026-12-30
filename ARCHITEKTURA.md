@@ -194,4 +194,4 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - Ohýbání (`src/ohyb.js`): lampy i značky jsou v `LAMPY`, značky (`zn`) až za lampami. Novou značku kresli přes `znTyc` a `dil(znO, …)`, uzavři ji `znHotova(x, z, od)` a dej ji do `sloupky`, jinak se neohne.
 - Vibrace telefonu (`src/vibrace.js`): vzor podle jména zvuku v `VIBRACE`, volá je `zv()` i se zvukem vypnutým. Vypínač je v pauze.
 - Motory vozidel: `motAuta(q)` řekne, který soubor vozidlo hraje. Vozidlo, které řídíš, má všech 12 smyček (`motHraj` + `motNastav`), cizí jen čtyři (`motCizi`), otáčky a řazení si počítá z rychlosti. Cizí motory se stahují až 10 s po zapnutí zvuku. Kamion a autobus po zastavení syknou (`vzduch`), při couvání pípají (`couva`). Kontrola: `node tests/run.mjs vozidla_zvuk` (`WAV=1` uloží ukázky).
-- `web/data.json` drž zaokrouhlený na tisíciny, start hry se má vejít do 7,2 MB.
+- `web/data.json` drž zaokrouhlený na tisíciny, start hry se má vejít do 7,2 MB. Keře v něm jsou jedna řada celých čísel (`x·2, z·2, výška·10, barva`), rozbalí je `start()`.
