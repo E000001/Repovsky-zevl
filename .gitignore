@@ -5,3 +5,4 @@ web/index.html
 tests/out
 server/.dev.vars
 server/.wrangler
+tools/koryto/data

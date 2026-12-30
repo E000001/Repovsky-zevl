@@ -249,7 +249,9 @@ function vyskaT(x, z) {
     u = a - i,
     v = b - j,
     g = D.gx,
-    p = T[j * g + i],
+    k = korB && korB[j * (g - 1) + i];
+  if (k) return korCti(korY, k - 1, u, v);
+  const p = T[j * g + i],
     q = T[j * g + i + 1],
     r = T[j * g + g + i],
     s = T[j * g + g + i + 1];

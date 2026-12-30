@@ -19,6 +19,8 @@ Smyky a rány `web/razy.mp3` skládá `tools/zvuky/razy.py` ze zvuků z OpenGame
 Ozvěna v halách a na Radnici (`zvOdezva` v `src/zvuk.js`) je vlastní kód; nápad skládat odezvu místnosti z doznívajícího šumu je z reverbGen (https://github.com/adelespinasse/reverbGen, Apache 2.0).
 Stáří domů: RÚIAN, ČÚZK (`STARI` v `src/domy.js`).
 
+Koryto Klenice (`src/koryto.js`, `src/koryto_data.js`): výšky břehů a hladina z DMR 5G, ČÚZK (CC BY 4.0), obrazová služba `ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g`, staženo 28. 12. 2026. Data převádí `tools/koryto/koryto.py`; dno pod hladinou je dopočítané, laser vodou neprojde. Herní osy leží v S-JTSK: x = E + 700380, z = −(N + 1013360).
+
 Poloha sochy Panny Marie je bod ze ZABAGED a průběh plotů na nárožích i parcela zvoničky jsou z katastru (ČÚZK, CC BY 4.0). Tvary a barvy v `src/pamatky.js`, `src/socha.js` a `src/narozi.js` jsou vytvořené podle pohledů z ulice na Mapy.com, ty sloužily jen jako předloha pro oči a ve hře ani v repozitáři nejsou.
 
 Editor postavy a vlastní hráč na počítači používají jemnější verze týchž postav (`web/d<typ>.json`, `d<typ>.webp`, `d<typ>n.webp`, dohromady 7,4 MB). Vznikly z týchž balíčků MakeHuman jako ostatní postavy příkazem `DETAIL=1 python modely/postavy.py …` a stahují se jen po jedné, až když jsou potřeba.
