@@ -245,6 +245,8 @@ function hmDum({ H, R, P, fr, dv, zem, b, MT, stit, rm, W, roof, wall, kva, tyc,
       return k - o > 0.3 ? [o, k] : null;
     },
     zed = (c, s) => (c.t == (s % 2 ? 'P' : 'S') || c.t == (s % 2 ? 'Z' : 'U') ? Math.min(c.l, c.q) : hmObrys(c, s)[2][1]);
+  const vPudorysu = (x, z) =>
+    obvod.reduce((v, [a, b, c, d]) => (b > z != d > z && x < a + ((c - a) * (z - b)) / (d - b) ? !v : v), false);
   // ---- zdi: po obvodu půdorysu vždy ta nejvyšší část, která na něj dosahuje
   if (!H.jenS) {
     let nej = 0;
@@ -300,11 +302,26 @@ function hmDum({ H, R, P, fr, dv, zem, b, MT, stit, rm, W, roof, wall, kva, tyc,
           L = Math.hypot(u[2] - u[0], u[3] - u[1]),
           v = zed(c, s),
           B = hmObrys(c, s),
-          vol = obvod.reduce((a, e) => a - (kryje(u, e) || [0, 0]).reduce((x, y) => y - x), L),
+          // úseky strany, před kterými nestojí obvodová zeď; jen tam a uvnitř půdorysu patří holá stěna, jinde by zakryla okna
+          vol = obvod
+            .map(e => kryje(u, e))
+            .filter(Boolean)
+            .reduce(
+              (V, [a, b]) =>
+                V.flatMap(([m, n]) =>
+                  [
+                    [m, Math.min(n, a)],
+                    [Math.max(m, b), n],
+                  ].filter(q => q[1] - q[0] > 0.4),
+                ),
+              [[0, L]],
+            ) // prettier-ignore
+            .filter(q => vPudorysu(...[0, 1].map(k => u[k] + ((u[k + 2] - u[k]) * (q[0] + q[1])) / 2 / L - SM[s][k] * 0.05))),
           sB = c.t == 'S' && !(s % 2) ? stit : [b, MT];
-        if (vol > 0.4) {
-          const od = W.p.length;
-          kva(v2(u[0], u[1]), v2(u[2], u[3]), 0, zem + Math.min(1.2, v - 0.5), zem + v, 2, 0);
+        for (const q of vol) {
+          const od = W.p.length,
+            [a, g] = q.map(m => v2(u[0] + ((u[2] - u[0]) * m) / L, u[1] + ((u[3] - u[1]) * m) / L));
+          kva(a, g, 0, zem + Math.min(1.2, v - 0.5), zem + v, 2, 0);
           ven(od, ...SM[s]);
         }
         if (Math.max(...B.map(q => q[1])) > v + 0.05) {
