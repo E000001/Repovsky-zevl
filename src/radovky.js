@@ -58,6 +58,15 @@ function radovkyData() {
     D.fas[n] = [0];
   }
   D.domy[321][3] = 7.7;
+  // čp. 176: průčelí je užší, vpravo vzadu stojí garáž; pod zastřešením bazénu nic neroste
+  {
+    const [x, z, r] = STAV[183],
+      b = (u, w) => [x + Math.cos(r) * u + Math.sin(r) * w, z - Math.sin(r) * u + Math.cos(r) * w];
+    D.domy[183][4] = [[0, 0], [0, -15.3], [9.6, -15.3], [9.6, -14], [12.4, -14], [12.4, -6], [9.6, -6], [9.6, 0]].flatMap(q => b(...q)); // prettier-ignore
+    const bazen = q => !uvPoly([b(-7.4, -15), b(6.4, -15), b(6.4, -23.4), b(-7.4, -23.4)].flat(), q[0], q[1]);
+    D.kere = D.kere.filter(bazen);
+    D.stromy = D.stromy.filter(bazen);
+  }
   // vjezd na rohu ve skutečnosti není
   D.brany = D.brany.filter(q => Math.hypot(q[0] - 150.7, q[1] + 265.9) > 1);
   const vRade = (x, z, a, b) => (([u, v]) => u > -88.5 && u < 15.5 && v > a && v < b)(radU(x, z));
@@ -452,7 +461,7 @@ function radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin }) {
 
   // ---------- čp. 176: světle zelený dům s arkýřem a balkonem ----------
   {
-    const q = dum_(183),
+    const q = kolem(dum_(183).M, 9.6, 15.3, 4.15, 7),
       { M, S, D: d, W, H, ok } = q,
       ZE = '#d5e2a4',
       HN = '#4d3527',
@@ -466,8 +475,8 @@ function radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin }) {
     const A = [
       [0.1, 0],
       [1.3, 1.35],
-      [4.2, 1.35],
-      [5.4, 0],
+      [3.6, 1.35],
+      [4.75, 0],
     ];
     for (let i = 1; i < 4; i++) {
       const [a, b] = A[i - 1],
@@ -482,14 +491,14 @@ function radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin }) {
       [
         [0.1, 2.95, 0],
         [1.3, 2.95, 1.35],
-        [4.2, 2.95, 1.35],
-        [5.4, 2.95, 0],
+        [3.6, 2.95, 1.35],
+        [4.75, 2.95, 0],
       ],
       '#a39a8c',
     );
     // střední pilíř do štítu, balkon v celé šířce
-    k(M, ZE, W / 2, 4.9, 0.4, 0.4, 4.6, 0.8);
-    k(M, '#a39a8c', W / 2 + 2.9, 2.88, 0.55, W / 2 - 0.4, 0.16, 1.2);
+    k(M, ZE, W / 2, 4.7, 0.4, 0.4, 4.1, 0.8);
+    k(M, '#a39a8c', W * 0.75, 2.88, 0.55, W / 2, 0.16, 1.2);
     for (const [a, b] of [
       [0.7, W / 2 - 0.2],
       [W / 2 + 0.2, W - 0.7],
@@ -498,13 +507,101 @@ function radovky({ o, poly, dum_, obdel, okno, okap, svod, valba, komin }) {
       k(M, DR, (a + b) / 2, 3.98, 1.2, b - a + 0.1, 0.08, 0.1);
       k(M, DR, (a + b) / 2, 3.1, 1.2, b - a + 0.1, 0.08, 0.06);
     }
-    okno(M, 3.6, 3.05, 1.7, 2.1, '#eceeea', 2, 0);
-    okno(M, W - 3.6, 3.05, 1.5, 2.1, '#5c3b28', 2, 0);
+    okno(M, 3.4, 3.05, 1.7, 2.1, '#eceeea', 2, 0);
+    okno(M, W - 3.4, 3.05, 1.5, 2.1, '#5c3b28', 2, 0);
     k(M, '#3e2a20', W - 2.4, 1.15, 0.03, 1, 2.3, 0.1);
     okno(M, W - 4.5, 0.95, 0.5, 1.3, '#eceeea', 1);
-    for (const s of [1, 3]) for (const x of [3, 7, 11.5]) okno(S[s], x, 0.95, 1.2, 1.35, '#eceeea');
+    for (const x of [3, 9.5]) okno(S[3], x, 0.95, 1.2, 1.35, '#eceeea');
+    okno(S[3], 6.2, 0.1, 1.5, 2.2, '#eceeea', 2, 0);
+    okno(S[3], 12.6, 0.95, 0.7, 1.35, '#eceeea', 1);
+    okno(S[1], 3, 0.95, 1.1, 1.35, '#eceeea');
     for (const x of [3.4, 8]) okno(S[2], x, 0.95, 1.4, 1.35, '#eceeea');
-    komin(M, W / 2 - 1.2, q.hr + 0.1, -H * 0.55, '#c9bfae');
+    komin(M, W / 2 - 0.9, q.hr + 0.1, -H * 0.62, '#c9bfae');
+    // garáž vpravo pod protaženou střechou, předsazená za průčelí
+    {
+      const s = (q.hr - ok) / (W / 2),
+        y = x => ok - (x - W) * s,
+        x1 = 12.4,
+        z0 = -6,
+        z1 = -14,
+        za = W + 0.75,
+        ve = x1 + 0.35;
+      poly(M, [[W, -0.6, z0], [x1, -0.6, z0], [x1, y(x1), z0], [W, ok, z0]], ZE); // prettier-ignore
+      poly(M, [[x1, -0.6, z0], [x1, -0.6, z1], [x1, y(x1), z1], [x1, y(x1), z0]], ZE); // prettier-ignore
+      poly(M, [[x1, -0.6, z1], [W, -0.6, z1], [W, ok, z1], [x1, y(x1), z1]], ZE); // prettier-ignore
+      poly(M, [[za, y(za), z0 + 0.5], [ve, y(ve), z0 + 0.5], [ve, y(ve), z1 - 0.4], [za, y(za), z1 - 0.4]], '#54453f', 'd'); // prettier-ignore
+      const a = Math.atan(s),
+        L = (ve - W) / Math.cos(a);
+      for (const z of [z0 + 0.5, z1 - 0.4]) k(nat(M, (W + ve) / 2, y((W + ve) / 2) - 0.1, z, -a), HN, 0, 0, 0, L, 0.22, 0.07);
+      k(M, HN, ve, y(ve) - 0.02, (z0 + z1) / 2, 0.12, 0.12, z0 - z1 + 0.9);
+      k(M, '#4a2f28', W + 1.4, 1.08, z0 + 0.03, 2.35, 2.16, 0.08);
+      for (let i = 1; i < 5; i++) k(M, '#3a241f', W + 1.4, i * 0.43, z0 + 0.075, 2.35, 0.02, 0.02);
+      k(M, '#e8e8e2', W + 1.4, 2.6, z0 + 0.05, 0.14, 0.26, 0.1);
+      svod(M, W, 4, HN);
+    }
+    // panely a střešní okno
+    for (const [x, z, a, b, u] of [
+      [2.5, -7.6, 3.3, 8, 1],
+      [6.9, -6.9, 1.7, 7.8, -1],
+    ]) {
+      // prettier-ignore
+      const s = (q.hr - ok) / (W / 2),
+        m = nat(M, x, q.hr - Math.abs(x - W / 2) * s + 0.14, z, u * Math.atan(s)),
+        n = Math.round(b / 1.1);
+      k(m, '#8e959b', 0, 0, 0, a, 0.07, b);
+      for (let i = 0; i < n; i++) k(m, '#1d2735', 0, 0.02, ((i + 0.5) / n - 0.5) * b, a - 0.06, 0.07, b / n - 0.05);
+    }
+    // prosklené zastřešení bazénu za domem: rovná část a půlkruh k západu
+    {
+      const cx = -3.1,
+        cz = -19.1,
+        R = 3.5,
+        x1 = 5.6,
+        v = 2.1,
+        h = 3,
+        P = [[x1, R]]; // prettier-ignore
+      for (let i = 0; i <= 6; i++) P.push([cx - R * Math.sin((i / 6) * Math.PI), R * Math.cos((i / 6) * Math.PI)]);
+      P.push([x1, -R]);
+      for (let i = 0; i < P.length; i++) {
+        const [a, b] = P[i],
+          [c, e] = P[(i + 1) % P.length],
+          L = Math.hypot(c - a, e - b),
+          n = Math.max(1, Math.round(L / 1.5)),
+          m = mat(M, a, 0, cz + b, Math.atan2(-(e - b), c - a));
+        for (const [y0, y1, c_] of [
+          [-0.3, 0.25, '#e8e8e4'],
+          [0.25, v, '#a9c0c6'],
+        ]) {
+          // prettier-ignore
+          const Q = [[0, y0, 0], [L, y0, 0], [L, y1, 0], [0, y1, 0]]; // prettier-ignore
+          poly(m, Q, c_);
+          poly(m, Q.slice().reverse(), c_);
+        }
+        for (const y of [0.25, 1.2, v]) k(m, '#f3f4f1', L / 2, y, 0, L, 0.09, 0.1);
+        for (let j = 0; j <= n; j++) k(m, '#f3f4f1', (L * j) / n, v / 2, 0, 0.09, v, 0.1);
+        if (i < P.length - 1) {
+          // střecha ke hřebeni, u půlkruhu do jednoho bodu
+          const T = [[a, v, cz + b], [c, v, cz + e], [Math.max(c, cx), h, cz], [Math.max(a, cx), h, cz]], // prettier-ignore
+            t = T[2][0] == T[3][0] ? T.slice(0, 3) : T;
+          poly(M, t, '#cfdcde');
+          poly(M, t.slice().reverse(), '#cfdcde');
+          for (let j = 0; j <= n; j++) {
+            const f = j / n,
+              A = new THREE.Vector3(a + (c - a) * f, v + 0.03, cz + b + (e - b) * f),
+              B = new THREE.Vector3(Math.max(cx, A.x), h + 0.03, cz),
+              q_ = new THREE.Matrix4().lookAt(B, A, new THREE.Vector3(0, 1, 0)).setPosition(A.clone().add(B).multiplyScalar(0.5));
+            k(M.clone().multiply(q_), '#f3f4f1', 0, 0, 0, 0.07, 0.06, A.distanceTo(B));
+          }
+        }
+        const w = (x, z) => new THREE.Vector3(x, 0, z).applyMatrix4(M),
+          A = w(a, cz + b),
+          B = w(c, cz + e);
+        plotPridej(A.x, A.z, B.x, B.z, 2.4);
+      }
+      k(M, '#f3f4f1', (cx + x1) / 2, h + 0.04, cz, x1 - cx, 0.1, 0.12);
+      poly(M, [[x1, v, cz + R], [x1, v, cz - R], [x1, h, cz]], '#a9c0c6'); // prettier-ignore
+      poly(M, [[x1, h, cz], [x1, v, cz - R], [x1, v, cz + R]], '#a9c0c6'); // prettier-ignore
+    }
   }
 
   // ---------- čp. 183: krémový dům s polovalbou, arkýřem a garážovým křídlem ----------

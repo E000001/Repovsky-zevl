@@ -106,6 +106,7 @@ function pamatky(o) {
   sever(o);
   doplnky(o);
   cp3(o);
+  cp226(o);
   letak(o);
   hrbitov();
 }
