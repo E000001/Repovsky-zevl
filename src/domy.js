@@ -252,8 +252,19 @@ function plat(tex) {
   oBarva = x.getImageData(0, 0, D.W, D.H).data;
 }
 // doba dokončení domu podle RÚIAN: a do 1919, b do 1949, c do 1979, d do 1999, e novější, 0 neuvedeno
-const STARI =
+let STARI =
   'eeeeeeeeeeeceeeece0ecdd0bdb0b0d0bccc0cc0eccb0deddecb000bbbe0b00edcedccb0eb0ceccecddcbbecebeccbeec0cdbccdcdbbcbbbbbdebbebdbebcbebee0bebbbddeecbbbebeceddedddddddddddddddddddddddddddee00eeee0e0dceddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee0eee0000000000000000000000000000000000000000000000000000000000000c0000000000000c000000000000000000000000eeee0e0eee0ee00e0ee0eee0000000'; // posledních sedm přidává vychod.js a doplnky.js, v RÚIAN věk nemají
+// přístavek má omítku jako popsaný dům, ke kterému patří
+function uDvora(P) {
+  let m = 20,
+    b = null;
+  for (const i in D.fas) {
+    const c = D.domy[i][4],
+      d = Math.min(...P.map(p => k2(p.x, p.y, (c[0] + c[4]) / 2, (c[1] + c[5]) / 2)));
+    if (D.fas[i].length > 1 && D.fas[i][2] == 'o' && d < m) [m, b] = [d, D.fas[i]];
+  }
+  return b;
+}
 function domy(tex) {
   plat(tex);
   // barvy fasád: kde je předloha, tam skutečná; jinde z barev, které se v obci opakují
@@ -280,7 +291,7 @@ function domy(tex) {
       return c.lerp(new THREE.Color(l * 1.04, l, l * 0.93), 0.08);
     },
     KRY = { c: '#8a412c', h: '#5f473b', t: '#3e4144', s: '#77777a', z: '#3f9c86' };
-  D.domy.forEach(([gab, zem, ok, hr, c, patra, ex], n) => {
+  D.domy.forEach(([gab, zem, ok, hr, c, patra], n) => {
     if (n == 31 || STAV[n]) {
       bx.beginPath();
       if (n == 31) POTP.forEach(q => bx.lineTo(q[0] + D.W / 2, q[1] + D.H / 2));
@@ -307,10 +318,10 @@ function domy(tex) {
       zn = fs.length > 1;
     if (!zn) {
       // vzhled od popsaného domu ze stejné doby
-      const vd = STARI[n] == '0' ? vz : vd_[STARI[n]],
-        v = vd[(n * 37 + 11) % vd.length];
+      const vd = STARI[n] > '0' ? vd_[STARI[n]] : vz,
+        v = (n >= PRIST0 && uDvora(P)) || vd[(n * 37 + 11) % vd.length];
       fs =
-        S < 48 && vy < 3.9
+        S < (n >= PRIST0 ? 22 : 48) && vy < 3.9
           ? [
               fr,
               ['#b9b1a2', '#cfc8ba', '#8d6f55', '#a5573d'][n % 4],
@@ -329,10 +340,7 @@ function domy(tex) {
       bezo = fs[4] == 'x',
       rovna = pr.includes('F');
     const stit = fs[3] != '-' ? [fb(fs[3].slice(0, 7)), { c: 1, d: 2, k: 4 }[fs[3][7]]] : [b, MT];
-    if (rovna || hm) {
-      gab = 0;
-      ex = [];
-    }
+    if (rovna || hm) gab = 0;
     let mx = 0,
       mz = 0;
     P.forEach(q => {
@@ -369,6 +377,11 @@ function domy(tex) {
         g = barva('#4b4a4a');
       rc.copy(g.lerp(barva('#8a4630'), t)).multiplyScalar(Math.max(0.75, Math.min(1.35, l / 105)));
     }
+    // naměřená barva střechy nebo její části, vrací tmavší odstín na hřebenáče
+    const krytina = k => {
+      if (k) rc.copy(barva(k));
+      return '#' + rc.clone().multiplyScalar(0.8).getHexString();
+    };
     const Tr = [];
     const roof = (...v) => {
       for (let i = 0; i < v.length; i += 3) {
@@ -427,7 +440,7 @@ function domy(tex) {
     });
     const pc = vel ? null : prucStena(n, P, fr),
       pb = vel ? null : prucStena(n + 'b', P, fr), // druhá popsaná stěna
-      dv = pc?.dvere ? pc.i : S > 60 ? (gab == 2 && fr % 2 == 1 ? (fr + 1) % L : fr) : mi;
+      dv = pc?.dvere ? pc.i : S > 60 || n >= PRIST0 ? (gab == 2 && fr % 2 == 1 ? (fr + 1) % L : fr) : mi;
     domI[n] = { P, fr, dv, zem, ok, S, T: Tr };
     const kvo = (A, Q, l, h0, h1, bu, bv) => {
       const m = h0 + 3.05;
@@ -435,7 +448,7 @@ function domy(tex) {
       kva(A, Q, l, h0, m, bu, bv);
       kva(A, Q, l, m, h1, 2, 0);
     };
-    const wall = (a, q, i, vz, x0 = 0) => {
+    const wall = (a, q, i, vz, x0 = 0, dvereS = true) => {
       // vz: výška zdi části domu z HMOTY, x0 její začátek podél stěny
       const l = a.distanceTo(q),
         vy = vz ?? ok_ - zem,
@@ -478,13 +491,13 @@ function domy(tex) {
           let bu,
             bv = 0;
           if (garaz) {
-            bu = i == dv && e == 0 ? 3 : 2;
+            bu = i == dv && dvereS && e == 0 ? 3 : 2;
             bv = bu == 3 ? 1 : 0;
           } else if (l < 2.2 || bezo) {
             bu = 2;
-          } else if (f == 0 && i == dv && e == (k > 1 ? 1 : 0)) {
+          } else if (f == 0 && i == dv && dvereS && e == (k > 1 ? 1 : 0)) {
             bu = 3;
-          } else if (f == 0 && i == dv && k > 3 && e == k - 1 && n % 3 == 0) {
+          } else if (f == 0 && i == dv && dvereS && k > 3 && e == k - 1 && n % 3 == 0) {
             bu = 3;
             bv = 1;
           } else if (h < (i == fr ? 0 : 3)) {
@@ -541,39 +554,21 @@ function domy(tex) {
       sw(W.u, (t + 1) * 2, (t + 2) * 2, 2);
       if (W.v) sw(W.v, (t + 1) * 3, (t + 2) * 3, 3);
     };
-    let tvary = null;
     if (hm) {
-      const rbt = '#' + rc.clone().multiplyScalar(0.8).getHexString();
-      tvary = hmDum({
-        H: hm,
-        R: hmRam(P, fr),
-        fr,
-        zem,
-        b,
-        MT,
-        stit,
-        rm,
-        W,
-        roof,
-        wall,
-        kva,
-        tyc,
-        komin,
-        preved,
-        rbt,
-        P: pb && P,
-      });
-      if (hm.jenS) tvary = null;
-      else od = W.p.length;
+      hmDum({ H: hm, R: hmRam(P, fr), P, fr, dv, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, krytina }); // prettier-ignore
+      if (!hm.jenS) {
+        domI[n].dvu = hm.dvu;
+        od = W.p.length;
+      }
     }
     if (pc) {
       const stit_ = gab && pc.i % 2 == (gab != 2 && P[0].distanceTo(P[1]) < P[1].distanceTo(P[2]) ? 0 : 1);
-      pruceli(n, pc, { zem, ok, hr, b, MT, rm, stit: stit_, tvary, hm, stitB: stit, W, ko });
-      domI[n].dvu = pc.dvere ? pc.du : pc.i == dv ? null : undefined;
+      pruceli(n, pc, { zem, ok, hr, b, MT, rm, stit: stit_, tvary: hm && !hm.jenS ? hmStena(hm, P, fr, pc) : null, hm, stitB: stit, W, ko }); // prettier-ignore
+      domI[n].dvu = pc.dvere ? pc.du : pc.i == dv ? null : domI[n].dvu;
     }
     if (pb) {
       const stit_ = gab && pb.i % 2 == (gab != 2 && P[0].distanceTo(P[1]) < P[1].distanceTo(P[2]) ? 0 : 1);
-      pruceli(n, pb, { zem, ok, hr, b, MT, rm, stit: stit_, tvary: hm && !hm.jenS ? hmBok(hm, P, fr, pb) : null, hm: null, stitB: stit, W, ko }); // prettier-ignore
+      pruceli(n, pb, { zem, ok, hr, b, MT, rm, stit: stit_, tvary: hm && !hm.jenS ? hmStena(hm, P, fr, pb) : null, hm: null, stitB: stit, W, ko }); // prettier-ignore
       if (pb.i == dv) domI[n].dvu = pb.dvere ? pb.du : null;
     }
     // balkon na uliční straně
@@ -749,24 +744,6 @@ function domy(tex) {
       }
     } else if (hm) {
       // střechu už postavil hmDum
-    } else if (ex.length) {
-      const v = [];
-      for (let i = 0; i < ex.length; i += 3) v.push([ex[i], ex[i + 1], ex[i + 2]]);
-      roof(...v);
-      // komín do největšího trojúhelníku u nejvyššího bodu, ať nestojí mimo střechu
-      if (S > 70) {
-        let m = null;
-        for (let i = 0; i < v.length; i += 3) {
-          const T = v.slice(i, i + 3),
-            h = T.reduce((a, b) => (b[1] > a[1] ? b : a)),
-            pl = Math.abs((T[1][0] - T[0][0]) * (T[2][2] - T[0][2]) - (T[2][0] - T[0][0]) * (T[1][2] - T[0][2])),
-            q = h[1] * 4 + Math.min(pl, 40) * 0.1;
-          if (!m || q > m[0]) m = [q, h, T];
-        }
-        const [, h, T] = m,
-          [x, y, z] = [0, 1, 2].map(j => h[j] * 0.7 + (T[0][j] + T[1][j] + T[2][j]) * 0.1);
-        komin(x, y + 0.6, z);
-      }
     } else {
       for (const f of THREE.ShapeUtils.triangulateShape(P, [])) roof(...f.map(i => [P[i].x, ok, P[i].y]));
       for (let i = 0; i < L; i++) {

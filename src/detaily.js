@@ -76,7 +76,7 @@ const PRUC = {
   174: 'o32,37,17,14b o28,10,14,11b l78,34,17,21',
   175: 'i17,37,9,15b O44,37,24,15b o78,37,14,14b g40,0,32,21w o80,9,14,12b',
   178: 'z44,0,32,31,#7a3b30,1 z80,0,36,29,#7a3b30,1 O16,36,20,14 O16,9,20,13 O45,33,17,22 d45,0,12,23d O79,35,32,15 b79,29,38,#a8352a g81,0,26,21b',
-  179: 'O24,1,20,21d O48,1,20,21d t39,52,16,17d T55,52,16,17d P66,26,70,26,#2b211d',
+  179: 'O24,1,20,21d O48,1,20,21d P66,26,70,26,#2b211d',
   180: 'z36,37,30,18,#dcd9d0 t38,38,24,16d o66,38,9,14d b67,36,30,#2f211b g18,0,28,20w d45,0,14,21b i68,9,7,11d S45,25,46,18,#7d7468',
   184: 'z50,-4,999,15,#c9b08a,4 d12,12,20,21 O40,16,22,14 O80,16,24,14 b62,11,96,#e9e6de',
   199: 'o50,42,14,13 o72,42,14,13 g20,0,27,20w d44,0,13,22w o81,10,13,12',
@@ -90,7 +90,7 @@ const PRUC = {
   212: 'a21,44,9,13d a37,44,9,13d d29,0,13,22b a12,9,9,14d a46,9,9,14d o74,8,16,14d o90,8,16,14d S29,26,34,16,#6b4a3c',
   214: 'g20,0,26,21b i41,10,8,11b d55,0,11,21b i76,10,9,11b S50,25,48,15,#6b4535',
   221: 'o13,9,15,14 o40,9,15,14 g77,0,48,23w',
-  222: 'o35,42,10,13 o63,42,10,13 O49,1,24,21 b49,36,44,#d8d6d0',
+  222: 'o14,42,10,13 o35,42,10,13 O49,1,24,21 b49,36,44,#d8d6d0',
   223: 'O18,11,20,12 k18,11,20 O48,11,20,12 k48,11,20 O78,11,20,12 k78,11,20',
   225: 'o37,43,13,13b o63,43,13,13b o24,8,11,13b o76,8,11,13b d50,0,11,22b S50,26,32,16,#5b4336 H#5a2f22',
   226: 'o40,46,7,10b o62,46,7,10b o24,9,14,12b d64,0,10,21w S68,25,34,16,#97452f',
@@ -118,8 +118,6 @@ const PRUC = {
   361: 'o28,44,18,15b O46,50,17,7b o24,9,13,13b d40,0,12,22b o52,16,11,8b o62,16,11,8b g88,0,26,21b P5,24,16,24,#9a4a22',
   362: 'z14,0,24,28,#8a4a34,1 o14,9,12,12d g66,0,44,23b',
 }; // prettier-ignore
-// zeď vyšší, než vyšla z výškového modelu (dvoupodlažní domy s plochou střechou)
-const VYSKY = { 28: [5, 10], 30: [3.4, 6.9], 34: 6.1, 46: 5.4, 161: 5.9, 162: 5.9, 169: 5.8 };
 // hřeben je ve skutečnosti otočený o čtvrt kruhu proti datům; hodnota je stěna do ulice
 const OTOCENE = { 19: 0, 28: 3, 30: 1, 226: 2 };
 // DROBNE: P<zdivo><dvířka> pilířek s měřiči (zdivo b bílé, c žluté, r cihla, s šedé; dvířka h hnědá, z zelená, s šedá, b bílá, c červená)
@@ -162,14 +160,8 @@ const PLOTYJ = {
 }; // prettier-ignore
 const domI = [], // z domy(): { P obrys, fr uliční strana, dv strana s dveřmi, dvu střed dveří od rohu P[dv], zem, ok, fh výška patra, S plocha, T trojúhelníky střechy }
   detI = []; // co kde stojí, pro test: [dům, značka, x, y, z, šířka, vyložení]
-// před domy(): opravy výšek a natočení a popisy domů, které v datech chybějí
+// před domy(): tvary střech, natočení a popisy domů, které v datech chybějí
 function detailyData() {
-  for (const n in VYSKY) {
-    const d = D.domy[n],
-      [ok, hr] = [VYSKY[n]].flat();
-    d[2] = d[1] + ok;
-    if (hr) d[3] = d[1] + hr;
-  }
   hmotyData();
   zelenDomu();
   for (const n in FASN) D.fas[n] = [D.fas[n][0], ...FASN[n]];
@@ -313,7 +305,7 @@ function pruceli(n, F, { zem, ok, hr, b, MT, rm, stit, stitB, W, ko, tvary, hm }
         x0 = S ? S.x0 * F.l : 0,
         v = S ? S.ok : ok - zem,
         H = S ? S.hr - S.ok : hr - ok,
-        pv = S ? S.p : 0,
+        pv = S ? S.pa : 0,
         q = d(x0 + l / 2, 0.42),
         cb = z.slice(1),
         sk = Math.atan2(H, l / 2);
@@ -544,7 +536,7 @@ function detaily(o, W) {
   let R = 4177;
   const r = () => (R = (R * 16807) % 2147483647) / 2147483647;
   domI.forEach((d, n) => {
-    if (!d || d.S < 46 || d.S > 650 || d.ok - d.zem < 2.3) return;
+    if (!d || n >= PRIST0 || d.S < 46 || d.S > 650 || d.ok - d.zem < 2.3) return;
     const { P, fr, dv, zem, ok, T } = d,
       L = P.length,
       sg = THREE.ShapeUtils.area(P) > 0 ? 1 : -1,
@@ -688,7 +680,7 @@ function detaily(o, W) {
           dil(o, 's', '#978d7a', 0.43, 2.4, 0, 0.1, 0.09, 0.09, M);
           for (const s of [-0.1, 0.1]) dil(o, 'k', '#a89f8c', 0.36, 2.07, s, 0.34, 0.09, 0.08, M);
         }
-      if (t == 'O') {
+      if (t == 'O' && !NASTRESE[n]) {
         // největší plocha střechy obrácená do ulice
         let m = null;
         for (const [A, B, G_] of T) {
@@ -719,4 +711,5 @@ function detaily(o, W) {
       }
     }
   });
+  naStrese(o);
 }

@@ -50,7 +50,6 @@ function navesData() {
       s = b[2] - 9;
     b[2] -= s;
     b[3] -= s;
-    b[6] = b[6].map((v, i) => (i % 3 == 1 ? v - s : v));
   }
   D.kere = D.kere.filter(
     q =>

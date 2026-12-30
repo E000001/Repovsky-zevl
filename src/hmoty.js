@@ -1,97 +1,97 @@
-// ---------- hmoty domů podle pohledů: části s vlastní výškou a střechou nad stejným půdorysem ----------
-// Část: druh, od-do v procentech šířky zleva při pohledu z ulice, výška okapu a hřebene v decimetrech, pak volby.
-//   S štít do ulice, P okap do ulice, V valba, U pult (výška vlevo, výška vpravo), F rovná (jen výška)
-//   volby: p polovalba (kolik procent štítu ubere)   r hřeben v procentech části   l q okap vlevo a vpravo   z hloubka od-do   e přesah v decimetrech
+// ---------- hmoty domů: části s vlastní výškou a střechou nad stejným půdorysem ----------
+// Tabulku HMOTYM (hmoty_data.js) vyrábí tools/domy z naměřeného povrchu a ortofota ČÚZK, tady jsou jen výjimky.
+// Část: druh, od-do v procentech šířky zleva při pohledu z ulice, výšky v decimetrech nad zemí, pak volby.
+//   (od-do smí chybět, pak je část přes celou šířku)
+//   S štít do ulice, P okap do ulice, V valba (okap, hřeben), U pult (výška vlevo, vpravo), Z pult (vpředu, vzadu), F rovná (jen výška)
+//   volby: z hloubka od-do   r hřeben v procentech části   l q okap vlevo a vpravo (u P vpředu a vzadu)   e přesah v decimetrech
+//     p polovalba na obou koncích, a jen vpředu nebo vlevo, b jen vzadu nebo vpravo (kolik procent štítu ubere; 100 je celá valba)
+//     c barva krytiny, platí i pro další části, které vlastní nemají
 // Vikýř: D na střeše do ulice, L R na boku vlevo a vpravo: střed v procentech, šířka, spodek, vršek;
 //   volba t kolik procent šířky zbude nahoře (0 trojúhelník), bez ní má svislé boky
+// o na začátku ořízne půdorys (od-do, z od-do), n z něj vyřízne zadní pravý roh (od které šířky a hloubky v procentech)
 // = na začátku: jen střecha, zdi zůstanou podle půdorysu. První část je hlavní, stojí na ní komín.
+// Části se smí překrývat, vidět je vždy ta vyšší; tak vznikají křídla a nároží.
 const HMOTY = {
-  9: 'S0-50,36,78 F49-100,32',
-  19: 'S0-100,33,83,p30',
-  20: 'S0-100,36,66 R30,44,42,62',
-  36: 'S0-100,35,60,p30',
-  40: 'P0-100,33,81,p40',
-  45: 'P0-100,39,86,p55 D50,42,46,68',
-  48: 'S0-100,45,97,r58,l34',
-  49: 'S0-79,38,80 U77-100,45,49',
-  59: 'P0-100,44,83 F34-62,60,z0-28',
-  64: 'S0-100,38,67,p30',
-  83: 'S0-100,37,64 R62,50,42,60',
-  96: 'S0-100,45,109 R30,60,54,80',
-  103: 'S0-100,84,118,p30',
-  123: 'S0-100,36,84,p35',
-  145: 'V0-100,42,72 F24-66,66,z0-60',
-  151: 'S0-100,43,100 L45,50,58,84',
-  153: 'S0-100,42,57',
-  173: 'P0-100,40,94 F44-74,74,z0-42',
-  179: 'P0-100,39,74,p45 S24-70,54,80,z0-50',
-  180: 'S0-100,34,78,r62,l26,q46',
-  184: 'V26-100,47,84 P0-30,47,74,p60 D64,48,54,72,t55',
-  199: 'S0-100,38,80,r64,l30,q46',
-  200: 'S0-46,40,74,p35 P44-100,33,62,p40',
-  203: 'S36-100,46,90,p35,r45 V0-38,34,56',
-  204: 'P0-66,33,89 P64-100,33,62',
-  206: 'V0-100,33,83',
-  207: 'P0-100,33,78,p40',
-  209: 'S24-100,38,90 P0-28,34,64 D13,17,38,52,t0',
-  210: 'S0-100,35,78,r36,l42,q28',
-  212: 'S0-58,44,82,p30 V56-100,34,56',
-  213: 'V0-100,35,74 D45,26,42,58,t0',
-  214: 'P0-100,33,76,p40 D27,56,37,64,t55 D78,28,42,60,t45',
-  221: 'V0-100,32,70 D74,24,38,52,t0',
-  222: 'S0-100,35,80,p35',
-  227: 'S34-100,40,84 U0-36,28,48',
-  228: 'V0-100,33,70 D45,62,42,60,t60',
-  232: 'S0-62,42,80 S56-100,33,51',
-  234: 'P0-100,34,68,p30 D42,28,42,58,t40',
-  235: 'S22-100,46,84,p35 P0-26,34,60',
-  236: 'S0-72,34,88 P44-100,34,62,p60',
-  240: 'V0-100,34,80',
-  275: 'U0-100,48,33',
   349: '=V0-40,32,62,z0-60 V15-100,32,64,z58-100',
-  351: 'U0-100,50,68',
-  355: 'V0-63,61,71,e9 F62-100,36,z60-90',
-  356: 'V0-38,38,72 V62-100,38,72 P38-62,34,54',
-  361: 'S0-76,46,92 U74-100,44,31',
-  362: 'V0-100,32,54',
 };
 const HM = {}; // rozebrané HMOTY, délky v metrech, šířky v podílech
 function hmotyData() {
-  for (const n in HMOTY) {
-    if (STAV[n]) continue;
-    const s = HMOTY[n],
-      o = (HM[n] = { jenS: s[0] == '=', C: [], K: [] });
-    for (const z of s.replace('=', '').split(' ')) {
-      const [a, ...v] = z.slice(1).split(','),
-        c = v.filter(q => !isNaN(q)).map(q => q / 10),
-        V = {};
-      for (const q of v)
-        if (isNaN(q))
-          V[q[0]] =
-            q[0] == 'z'
-              ? q
-                  .slice(1)
-                  .split('-')
-                  .map(e => e / 100)
-              : +q.slice(1);
-      if ('DLR'.includes(z[0]))
-        o.K.push({ t: z[0], s: a / 100, w: c[0], y0: c[1], y1: c[2], k: V.t === undefined ? -1 : V.t / 100 });
-      else {
-        const [x0, x1] = a.split('-').map(e => e / 100),
-          ok = c[0],
-          hr = c[1] ?? ok;
-        const U = z[0] == 'U';
-        o.C.push({
-          t: z[0], x0, x1, ok, hr, p: (V.p || 0) / 100, r: (V.r || 50) / 100, e: (V.e || 5) / 10,
-          l: V.l ? V.l / 10 : ok, q: U ? hr : V.q ? V.q / 10 : ok, z0: V.z?.[0] || 0, z1: V.z?.[1] || 1,
-        }); // prettier-ignore
-      }
-    }
-    const d = D.domy[n];
-    d[2] = d[1] + Math.min(o.C[0].l, o.C[0].q);
-    d[3] = d[1] + Math.max(...o.C.map(c => c.hr));
-  }
+  Object.assign(HMOTY, HMOTYM);
+  for (const n in HMOTY) if (!STAV[n]) hmRozeber(n, HMOTY[n]);
 }
+function hmRozeber(n, zapis) {
+  const o = (HM[n] = { jenS: zapis[0] == '=', C: [], K: [] }),
+    d = D.domy[n],
+    od_do = s => (s || '0-100').split('-').map(e => e / 100);
+  for (const z of zapis.replace('=', '').split(' ')) {
+    const [a, ...v] = z.slice(1).split(','),
+      c = v.filter(q => !isNaN(q)).map(q => q / 10),
+      V = {};
+    for (const q of v) if (isNaN(q)) V[q[0]] = q[0] == 'c' ? '#' + q.slice(1) : q[0] == 'z' ? od_do(q.slice(1)) : +q.slice(1);
+    if (z[0] == 'o' || z[0] == 'n') {
+      // ořez nebo výřez půdorysu v osách průčelí
+      const P = hmBody(d),
+        fr = D.fas[n]?.[0] || 0,
+        R = hmRam(P, fr),
+        b = (x, y) => [R.A.x + R.t[0] * x * R.l - R.N[0] * y * R.h, R.A.y + R.t[1] * x * R.l - R.N[1] * y * R.h];
+      if (z[0] == 'n') {
+        const X = a / 100,
+          Z = c[0] / 10;
+        d[4] = [[0, 0], [1, 0], [1, Z], [X, Z], [X, 1], [0, 1]].flatMap(q => b(...q)); // prettier-ignore
+        (D.fas[n] ??= [0])[0] = 0;
+      } else {
+        const X = od_do(a);
+        d[4] = P.flatMap(q => {
+          const x = ((q.x - R.A.x) * R.t[0] + (q.y - R.A.y) * R.t[1]) / R.l,
+            y = -((q.x - R.A.x) * R.N[0] + (q.y - R.A.y) * R.N[1]) / R.h;
+          return b(X[Math.round(x)], V.z[Math.round(y)]);
+        });
+      }
+    } else if ('DLR'.includes(z[0]))
+      o.K.push({ t: z[0], s: a / 100, w: c[0], y0: c[1], y1: c[2], k: V.t === undefined ? -1 : V.t / 100 });
+    else {
+      const [x0, x1] = od_do(a),
+        sik = 'UZ'.includes(z[0]),
+        ok = c[0],
+        hr = sik ? Math.max(...c) : (c[1] ?? ok),
+        p = (V.p || 0) / 100;
+      o.C.push({
+          t: z[0], x0, x1, ok, hr, pa: V.a ? V.a / 100 : p, pb: V.b ? V.b / 100 : p, r: (V.r || 50) / 100, e: (V.e || 5) / 10,
+          l: V.l ? V.l / 10 : ok, q: sik ? c[1] : V.q ? V.q / 10 : ok, z0: V.z?.[0] || 0, z1: V.z?.[1] || 1, k: V.c || o.C[0]?.k,
+        }); // prettier-ignore
+    }
+  }
+  d[2] = d[1] + Math.min(o.C[0].l, o.C[0].q);
+  d[3] = d[1] + Math.max(...o.C.map(c => c.hr));
+}
+// přístavky, garáže a kůlny, které v datech obce nejsou: další domy na konci D.domy; keře a stromy pod nimi zmizí
+let PRIST0 = 1e9; // index prvního přístavku
+function pristavkyData() {
+  PRIST0 = D.domy.length;
+  for (const r of PRISTAVKY.trim().split('\n')) {
+    const i = r.indexOf(' '),
+      [x, z, a, w, h] = r
+        .slice(0, i)
+        .split(',')
+        .map((q, i) => (i == 2 ? (q * Math.PI) / 180 : q / 10)),
+      N = [Math.sin(a), Math.cos(a)],
+      t = [N[1], -N[0]],
+      P = [[-w, h], [w, h], [w, -h], [-w, -h]].flatMap(([a, b]) => [x + (t[0] * a + N[0] * b) / 2, z + (t[1] * a + N[1] * b) / 2]), // prettier-ignore
+      n = D.domy.length,
+      venku = o => q => {
+        const X = q[0] - x,
+          Z = q[1] - z;
+        return Math.abs(X * t[0] + Z * t[1]) > w / 2 + o || Math.abs(X * N[0] + Z * N[1]) > h / 2 + o;
+      };
+    D.domy.push([0, Math.min(...[0, 2, 4, 6].map(i => vyska(P[i], P[i + 1]))), 0, 0, P, 1]);
+    hmRozeber(n, r.slice(i + 1));
+    HM[n].prist = true;
+    D.kere = D.kere.filter(venku(0.4));
+    D.stromy = D.stromy.filter(venku(0.6));
+  }
+  STARI += '0'.repeat(D.domy.length - PRIST0);
+}
+const hmBody = d => Array.from({ length: d[4].length / 2 }, (_, i) => new THREE.Vector2(d[4][2 * i], d[4][2 * i + 1]));
 // uliční strana jako rám: A levý roh, t doprava, N ven, l šířka, h hloubka; u složitějšího půdorysu opsaný obdélník
 function hmRam(P, i) {
   const a = P[i],
@@ -106,31 +106,61 @@ function hmRam(P, i) {
     z = Math.max(...Z);
   return { A: new THREE.Vector2(t[0] * x + N[0] * z, t[1] * x + N[1] * z), t, N, l: Math.max(...X) - x, h: z - Math.min(...Z) };
 }
-// obrys části v rovině stěny: [podél, výška] od země, vypuklý
-function hmObrys(c, l) {
-  const a = c.x0 * l,
-    b = c.x1 * l;
-  if (c.t != 'S') return [[a, 0], [b, 0], [b, c.q], [a, c.l]]; // prettier-ignore
-  return [[a, 0], [b, 0], [b, c.q], ...hmVrsek(a, b, c.l, c.q, c.hr, a + (b - a) * c.r, c.p), [a, c.l]]; // prettier-ignore
-}
-// obrysy téže hmoty při pohledu z boku (nebo zezadu), zleva doprava: části, které na tu stěnu dosahují
-function hmBok(H, P, fr, F) {
-  const { t, N, h, l } = hmRam(P, fr),
-    s = F.N[0] * t[0] + F.N[1] * t[1],
-    zad = Math.abs(s) < 0.5;
-  return H.C.filter(c => (zad ? c.z1 == 1 : s > 0 ? c.x1 == 1 : !c.x0)).map(c => {
-    if (zad) return hmObrys(c, l).map(([x, y]) => [l - x, y]);
-    // vpravo je průčelí na levém kraji stěny, vlevo na pravém
-    const [a, b] = s > 0 ? [c.z0 * h, c.z1 * h] : [h - c.z1 * h, h - c.z0 * h],
-      v = c.t == 'S' || c.t == 'U' ? (s > 0 ? c.q : c.l) : c.ok;
-    return [[a, 0], [b, 0], [b, v], ...(c.t == 'P' ? hmVrsek(a, b, v, v, c.hr, (a + b) / 2, c.p) : []), [a, v]]; // prettier-ignore
-  });
-}
 const hmVrsek = (a, b, l, q, H, r, p) => {
   if (!p) return [[r, H]];
   const y = H - p * (H - Math.max(l, q));
   return [[b - ((b - r) * (y - q)) / (H - q), y], [a + ((r - a) * (y - l)) / (H - l), y]]; // prettier-ignore
 };
+// strany části: 0 vpředu, 1 vpravo, 2 vzadu, 3 vlevo; meze v metrech přidá hmMetry
+const hmMetry = (c, l, h) => ({ ...c, X0: c.x0 * l, X1: c.x1 * l, Z0: c.z0 * h, Z1: c.z1 * h });
+// obrys stěny části [podél, výška]: vpředu a vzadu podél šířky, na bocích podél hloubky; vypuklý, od země
+function hmObrys(c, s) {
+  const bok = s % 2,
+    a = bok ? c.Z0 : c.X0,
+    b = bok ? c.Z1 : c.X1,
+    // výšky na obou koncích stěny
+    [v, w] = (bok ? 'PZ' : 'SU').includes(c.t) ? [c.l, c.q] : (bok ? 'SU' : 'PZ').includes(c.t) ? (s == 1 || s == 2 ? [c.q, c.q] : [c.l, c.l]) : [c.ok, c.ok], // prettier-ignore
+    B = [[a, 0], [b, 0], [b, w], [a, v]]; // prettier-ignore
+  if (c.t == (bok ? 'P' : 'S')) B.splice(3, 0, ...hmVrsek(a, b, v, w, c.hr, a + (b - a) * c.r, s == 1 || s == 2 ? c.pb : c.pa));
+  return B;
+}
+// výška střechy části nad místem x, z
+function hmNad(c, x, z) {
+  if (x < c.X0 || x > c.X1 || z < c.Z0 || z > c.Z1) return 0;
+  const u = (x - c.X0) / (c.X1 - c.X0),
+    v = (z - c.Z0) / (c.Z1 - c.Z0);
+  if (c.t == 'F') return c.ok;
+  if (c.t == 'V')
+    return (
+      c.ok +
+      (c.hr - c.ok) * Math.min(1, (2 * Math.min(x - c.X0, c.X1 - x, z - c.Z0, c.Z1 - z)) / Math.min(c.X1 - c.X0, c.Z1 - c.Z0))
+    );
+  const a = 'SU'.includes(c.t) ? u : v;
+  if ('UZ'.includes(c.t)) return c.l + (c.q - c.l) * a;
+  return a < c.r ? c.l + ((c.hr - c.l) * a) / c.r : c.q + ((c.hr - c.q) * (1 - a)) / (1 - c.r);
+}
+// obrysy částí, které dosahují na stěnu F (z prucStena), v jejích osách
+function hmStena(H, P, fr, F) {
+  const { A, t, N, l, h } = hmRam(P, fr),
+    X = (F.A.x - A.x) * t[0] + (F.A.y - A.y) * t[1],
+    Z = -((F.A.x - A.x) * N[0] + (F.A.y - A.y) * N[1]),
+    tx = F.t[0] * t[0] + F.t[1] * t[1],
+    tz = -(F.t[0] * N[0] + F.t[1] * N[1]),
+    bok = Math.abs(tz) > 0.7,
+    sm = bok ? Math.sign(tz) : Math.sign(tx),
+    // strana, na kterou se díváme: doprava při pohledu zvenku
+    s = bok ? (sm > 0 ? 1 : 3) : sm > 0 ? 0 : 2,
+    O = [];
+  for (const q of H.C) {
+    const c = hmMetry(q, l, h),
+      k = bok ? (s == 1 ? c.X1 - X : c.X0 - X) : s ? c.Z1 - Z : c.Z0 - Z;
+    if (Math.abs(k) > 0.4) continue;
+    const B = hmObrys(c, s).map(([a, y]) => [(a - (bok ? Z : X)) * sm, y]);
+    if (sm < 0) B.reverse();
+    if (Math.max(...B.map(q => q[0])) > 0.05 && Math.min(...B.map(q => q[0])) < F.l - 0.05) O.push(B);
+  }
+  return O.length ? O : null;
+}
 // výška obrysů v místě x
 const hmVyska = (O, x) => {
   let v = 0;
@@ -143,13 +173,23 @@ const hmVyska = (O, x) => {
   return v;
 };
 // postaví zdi, střechy a vikýře jednoho domu; pomocníci jsou z domy()
-function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, rbt, P }) {
+function hmDum({ H, R, P, fr, dv, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin, preved, krytina }) {
   const { l, h, A, t, N } = R,
-    // číslo boční stěny podle směru obrysu; bez druhé popsané stěny na něm nezáleží
-    zpet = P && (P[(fr + 1) % 4].x - P[fr].x) * t[0] + (P[(fr + 1) % 4].y - P[fr].y) * t[1] < 0,
+    C = H.C.map(c => hmMetry(c, l, h)),
     pt = (x, y, z) => [A.x + t[0] * x - N[0] * z, zem + y, A.y + t[1] * x - N[1] * z],
     v2 = (x, z) => new THREE.Vector2(A.x + t[0] * x - N[0] * z, A.y + t[1] * x - N[1] * z),
-    cara = (p, q, w, v, c) => tyc(new THREE.Vector2(p[0], p[2]), p[1], new THREE.Vector2(q[0], q[2]), q[1], w, v, c),
+    // prkno na výšku je jen svislý pruh, hranol má šestkrát víc trojúhelníků; přístavky okapy nemají
+    cara = (p, q, w, v, c) => {
+      if (v < 1.5 * w && !H.prist) return tyc(new THREE.Vector2(p[0], p[2]), p[1], new THREE.Vector2(q[0], q[2]), q[1], w, v, c); // prettier-ignore
+      if (c == OKAP) return;
+      const k = barva(c);
+      for (const [e, y] of [[p, -1], [q, -1], [q, 1], [p, -1], [q, 1], [p, 1]]) {
+        W.p.push(e[0], e[1] + (y * v) / 2, e[2]);
+        W.u.push(0.62, 0.9);
+        W.c.push(k.r, k.g, k.b);
+        W.v.push(0, 2, 0);
+      } // prettier-ignore
+    },
     ven = (od, x, z) => {
       // líc podle známého směru ven (v osách průčelí)
       const X = t[0] * x + N[0] * z,
@@ -176,99 +216,167 @@ function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin,
     },
     LEM = rm ? '#5a3a24' : '#6d5a48',
     OKAP = '#8b8f90',
-    // sedlo: Q(napříč, výška, podél hřebene)
-    sedlo = (Q, u0, u1, w0, w1, c, ur, e0, e1, f0, f1) => {
-      const hl = c.t == 'S' ? c.l : c.ok,
-        hq = c.t == 'S' ? c.q : c.ok,
-        sl = (c.hr - hl) / (ur - u0),
-        sq = (c.hr - hq) / (u1 - ur),
-        T = 0.1,
-        hc = c.hr - c.p * (c.hr - Math.max(hl, hq)),
-        cl = u0 + (hc - hl) / sl,
-        cq = u1 - (hc - hq) / sq,
-        d = c.p ? Math.min((c.hr - hc) * 0.85, (w1 - w0) * 0.45) : 0,
-        a = w0 - f0,
-        g = w1 + f1;
-      for (const [u, y, k] of [
-        [u0 - e0, hl - e0 * sl + T, cl],
-        [u1 + e1, hq - e1 * sq + T, cq],
-      ]) {
-        vejir(
-          c.p
-            ? [Q(u, y, a), Q(u, y, g), Q(k, hc + T, g), Q(ur, c.hr + T, w1 - d), Q(ur, c.hr + T, w0 + d), Q(k, hc + T, a)]
-            : [Q(u, y, a), Q(u, y, g), Q(ur, c.hr + T, g), Q(ur, c.hr + T, a)],
-        );
-        cara(Q(u, y - 0.07, a), Q(u, y - 0.07, g), 0.13, 0.11, OKAP);
-        const [ku, ky] = c.p ? [k, hc] : [ur, c.hr];
-        for (const w of [a, g]) cara(Q(u, y - 0.1, w), Q(ku, ky, w), 0.07, 0.2, LEM);
-      }
-      cara(Q(ur, c.hr + T + 0.03, c.p ? w0 + d : a), Q(ur, c.hr + T + 0.03, c.p ? w1 - d : g), 0.24, 0.12, rbt);
-      if (c.p)
-        for (const [w, e] of [
-          [a, w0 + d],
-          [g, w1 - d],
-        ]) {
-          roof(Q(cl, hc + T, w), Q(cq, hc + T, w), Q(ur, c.hr + T, e));
-          cara(Q(cl, hc + 0.02, w), Q(cq, hc + 0.02, w), 0.13, 0.11, OKAP);
-        }
+    SM = [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+    ], // ven u strany 0 až 3
+    // obvod půdorysu v osách průčelí: [x, z, X, Z, délka, číslo stěny]
+    obvod = P.map((p, i) => {
+      const q = P[(i + 1) % P.length],
+        f = p => [(p.x - A.x) * t[0] + (p.y - A.y) * t[1], -((p.x - A.x) * N[0] + (p.y - A.y) * N[1])];
+      return [...f(p), ...f(q), p.distanceTo(q), i];
+    }),
+    // strana části jako úsečka v osách průčelí
+    strana = (c, s) =>
+      s % 2 ? [s == 1 ? c.X1 : c.X0, c.Z0, s == 1 ? c.X1 : c.X0, c.Z1] : [c.X0, s ? c.Z1 : c.Z0, c.X1, s ? c.Z1 : c.Z0],
+    // kde (v metrech podél e) se kryje s úsečkou u, jinak null
+    kryje = (e, u) => {
+      const L = Math.hypot(e[2] - e[0], e[3] - e[1]),
+        ex = (e[2] - e[0]) / L,
+        ez = (e[3] - e[1]) / L,
+        f = (x, z) => [(x - e[0]) * ex + (z - e[1]) * ez, Math.abs((x - e[0]) * ez - (z - e[1]) * ex)],
+        [a, m] = f(u[0], u[1]),
+        [b, n] = f(u[2], u[3]);
+      if (m > 0.4 || n > 0.4) return null;
+      const o = Math.max(0, Math.min(a, b)),
+        k = Math.min(L, Math.max(a, b));
+      return k - o > 0.3 ? [o, k] : null;
     },
-    O = H.C.map(c => hmObrys(c, l));
-  H.C.forEach((c, i) => {
-    const x0 = c.x0 * l,
-      x1 = c.x1 * l,
-      z0 = c.z0 * h,
-      z1 = c.z1 * h,
-      jine = O.filter((_, j) => j != i),
-      // přesah jen tam, kde vedle není vyšší část
-      e0 = !c.x0 ? c.e : hmVyska(jine, x0) > c.l - 0.3 ? 0 : 0.35,
-      e1 = c.x1 == 1 ? c.e : hmVyska(jine, x1) > c.q - 0.3 ? 0 : 0.35,
-      f0 = c.e - 0.05,
-      f1 = c.z1 == 1 ? c.e - 0.05 : 0,
-      xr = x0 + (x1 - x0) * c.r,
-      zr = (z0 + z1) / 2,
-      dol = Math.min(c.l, c.q),
-      sB = c.t == 'S' ? stit : [b, MT];
-    if (!H.jenS) {
-      let od = W.p.length;
-      const zed = (a, q, k, v, x, z, vnejsi) => {
-        od = W.p.length;
-        if (vnejsi) wall(a, q, (fr + (zpet ? 4 - k : k)) % 4, v, x0);
-        else kva(a, q, 0, zem + Math.min(2, v - 0.5), zem + v, 2, 0);
-        ven(od, x, z);
-      };
-      zed(v2(x0, z0), v2(x1, z0), 0, dol, 0, 1, !c.z0);
-      zed(v2(x0, z1), v2(x1, z1), 2, dol, 0, -1, c.z1 == 1);
-      zed(v2(x0, z0), v2(x0, z1), 3, c.l, -1, 0, !c.x0);
-      zed(v2(x1, z0), v2(x1, z1), 1, c.q, 1, 0, c.x1 == 1);
-      // štíty nad okapem
-      if ('SU'.includes(c.t)) {
-        const B = [[x0, dol], [x1, dol], ...O[i].slice(2)]; // prettier-ignore
-        for (const [z, s] of [
-          [z0, 1],
-          [z1, -1],
-        ]) {
-          od = W.p.length;
-          deska(B, (x, y) => pt(x, y, z), ...sB);
-          ven(od, 0, s);
+    zed = (c, s) => (c.t == (s % 2 ? 'P' : 'S') || c.t == (s % 2 ? 'Z' : 'U') ? Math.min(c.l, c.q) : hmObrys(c, s)[2][1]);
+  // ---- zdi: po obvodu půdorysu vždy ta nejvyšší část, která na něj dosahuje
+  if (!H.jenS) {
+    let nej = 0;
+    for (const e of obvod) {
+      const U = [],
+        meze_ = [0, e[4]];
+      for (const c of C)
+        for (let s = 0; s < 4; s++) {
+          const k = kryje(e, strana(c, s));
+          if (!k) continue;
+          U.push([...k, zed(c, s)]);
+          meze_.push(...k);
+        }
+      meze_.sort((a, b) => a - b);
+      const useky = [];
+      for (let i = 1; i < meze_.length; i++) {
+        const [a, k] = [meze_[i - 1], meze_[i]];
+        if (k - a < 0.05) continue;
+        const m = (a + k) / 2,
+          x = e[0] + ((e[2] - e[0]) * m) / e[4],
+          z = e[1] + ((e[3] - e[1]) * m) / e[4];
+        let v = Math.max(0, ...U.filter(q => q[0] <= m && q[1] >= m).map(q => q[2]));
+        // šikmé kouty půdorysu, na které žádná část přesně nedosedá
+        if (!v) v = Math.max(...C.map(c => hmNad(c, meze(x, c.X0, c.X1), meze(z, c.Z0, c.Z1)) - 0.6 * Math.hypot(x - meze(x, c.X0, c.X1), z - meze(z, c.Z0, c.Z1)))); // prettier-ignore
+        const p = useky[useky.length - 1];
+        if (p && Math.abs(p[2] - v) < 0.12) p[1] = k;
+        else useky.push([a, k, v]);
+      }
+      const nejd = useky.reduce((a, q) => (q[1] - q[0] > a[1] - a[0] ? q : a), useky[0]);
+      for (const q of useky) {
+        const f = m => v2(e[0] + ((e[2] - e[0]) * m) / e[4], e[1] + ((e[3] - e[1]) * m) / e[4]),
+          od = W.p.length,
+          a = f(q[0]),
+          g = f(q[1]);
+        wall(a, g, e[5], q[2], q[0], q == nejd);
+        if (e[5] == dv && q == nejd && useky.length > 1) {
+          const L = q[1] - q[0],
+            k = Math.max(1, Math.round(L / 3.9));
+          nej = q[0] + ((k > 1 ? 1 : 0) + 0.5) * (L / k);
+        }
+        // ven je pryč od středu stěny proti smyslu obvodu
+        const sg = THREE.ShapeUtils.area(P) > 0 ? 1 : -1,
+          nx = (g.y - a.y) * sg,
+          nz = -(g.x - a.x) * sg;
+        ven(od, nx * t[0] + nz * t[1], nx * N[0] + nz * N[1]);
+      }
+    }
+    H.dvu = nej || undefined;
+    // stěny, kterými vyšší část vyčnívá nad sousední, a štíty
+    for (const c of C)
+      for (let s = 0; s < 4; s++) {
+        const u = strana(c, s),
+          L = Math.hypot(u[2] - u[0], u[3] - u[1]),
+          v = zed(c, s),
+          B = hmObrys(c, s),
+          vol = obvod.reduce((a, e) => a - (kryje(u, e) || [0, 0]).reduce((x, y) => y - x), L),
+          sB = c.t == 'S' && !(s % 2) ? stit : [b, MT];
+        if (vol > 0.4) {
+          const od = W.p.length;
+          kva(v2(u[0], u[1]), v2(u[2], u[3]), 0, zem + Math.min(1.2, v - 0.5), zem + v, 2, 0);
+          ven(od, ...SM[s]);
+        }
+        if (Math.max(...B.map(q => q[1])) > v + 0.05) {
+          const od = W.p.length,
+            [a, g] = [B[0][0], B[1][0]];
+          deska([[a, v], [g, v], ...B.slice(2)], s % 2 ? (z, y) => pt(u[0], y, z) : (x, y) => pt(x, y, u[1]), ...sB); // prettier-ignore
+          ven(od, ...SM[s]);
         }
       }
-      if (c.t == 'P')
-        for (const [x, s] of [
-          [x0, -1],
-          [x1, 1],
-        ]) {
-          od = W.p.length;
-          deska([[z0, c.ok], [z1, c.ok], ...hmVrsek(z0, z1, c.ok, c.ok, c.hr, zr, c.p)], (z, y) => pt(x, y, z), b, MT); // prettier-ignore
-          ven(od, s, 0);
-        }
+  }
+  // ---- střechy
+  // sedlo: Q(napříč, výška, podél hřebene); e přesahy u okapů, f u štítů
+  const sedlo = (Q, u0, u1, w0, w1, c, ur, e0, e1, f0, f1, rbt) => {
+    const { l: hl, q: hq, hr } = c,
+      sl = (hr - hl) / (ur - u0),
+      sq = (hr - hq) / (u1 - ur),
+      T = 0.1,
+      // konec hřebene: polovalba začíná ve výšce hc a hřeben zkrátí o d
+      konec = p => {
+        const hc = hr - p * (hr - Math.max(hl, hq));
+        return {
+          p,
+          hc,
+          d: p ? Math.min(p * (u1 - u0) * 0.45, (w1 - w0) * 0.45) : 0,
+          cl: u0 + (hc - hl) / sl,
+          cq: u1 - (hc - hq) / sq,
+        };
+      },
+      E0 = konec(c.pa),
+      E1 = konec(c.pb),
+      a = w0 - f0,
+      g = w1 + f1,
+      h0 = E0.p ? w0 + E0.d : a,
+      h1 = E1.p ? w1 - E1.d : g;
+    for (const [u, y, k] of [
+      [u0 - e0, hl - e0 * sl + T, 'cl'],
+      [u1 + e1, hq - e1 * sq + T, 'cq'],
+    ]) {
+      vejir([Q(u, y, a), Q(u, y, g), ...(E1.p ? [Q(E1[k], E1.hc + T, g)] : []), Q(ur, hr + T, h1), Q(ur, hr + T, h0), ...(E0.p ? [Q(E0[k], E0.hc + T, a)] : [])]); // prettier-ignore
+      cara(Q(u, y - 0.07, a), Q(u, y - 0.07, g), 0.13, 0.11, OKAP);
+      for (const [w, E] of [[a, E0], [g, E1]]) cara(Q(u, y - 0.1, w), Q(E.p ? E[k] : ur, E.hc, w), 0.07, 0.2, LEM); // prettier-ignore
     }
-    if (c.t == 'S') sedlo(pt, x0, x1, z0, z1, c, xr, e0, e1, f0, f1);
-    else if (c.t == 'P') sedlo((z, y, x) => pt(x, y, z), z0, z1, x0, x1, c, zr, c.e, f1 + 0.05, e0 && e0 - 0.05, e1 && e1 - 0.05);
+    cara(Q(ur, hr + T + 0.03, h0), Q(ur, hr + T + 0.03, h1), 0.24, 0.12, rbt);
+    for (const [w, e, E] of [[a, h0, E0], [g, h1, E1]]) {
+      if (!E.p) continue;
+      roof(Q(E.cl, E.hc + T, w), Q(E.cq, E.hc + T, w), Q(ur, hr + T, e));
+      cara(Q(E.cl, E.hc + 0.02, w), Q(E.cq, E.hc + 0.02, w), 0.13, 0.11, OKAP);
+    } // prettier-ignore
+  };
+  C.forEach((c, i) => {
+    const { X0: x0, X1: x1, Z0: z0, Z1: z1 } = c,
+      rbt = krytina(c.k),
+      // přesah jen tam, kde vedle není jiná, aspoň stejně vysoká střecha
+      e = [0, 1, 2, 3].map(s => {
+        const u = strana(c, s),
+          v = Math.max(...hmObrys(c, s).map(q => q[1])),
+          [ox, oz] = SM[s];
+        for (const k of [0.25, 0.5, 0.75]) {
+          const x = u[0] + (u[2] - u[0]) * k + ox * 0.2,
+            z = u[1] + (u[3] - u[1]) * k - oz * 0.2;
+          if (C.some((q, j) => j != i && hmNad(q, x, z) > v - 0.3)) return 0;
+        }
+        const krajni = s % 2 ? (s == 1 ? c.x1 == 1 : !c.x0) : s ? c.z1 == 1 : !c.z0;
+        return krajni ? c.e : 0.35;
+      });
+    if (c.t == 'S') sedlo(pt, x0, x1, z0, z1, c, x0 + (x1 - x0) * c.r, e[3], e[1], e[0], e[2], rbt);
+    else if (c.t == 'P') sedlo((z, y, x) => pt(x, y, z), z0, z1, x0, x1, c, z0 + (z1 - z0) * c.r, e[0], e[2], e[3], e[1], rbt);
     else if (c.t == 'V') {
-      const a = x0 - e0,
-        g = x1 + e1,
-        m = z0 - c.e,
-        k = z1 + c.e,
+      const a = x0 - e[3],
+        g = x1 + e[1],
+        m = z0 - e[0],
+        k = z1 + e[2],
         v = Math.min(g - a, k - m) / 2,
         y = c.ok + 0.02,
         H_ = c.hr + 0.1,
@@ -286,31 +394,33 @@ function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin,
       }
       for (let j = 0; j < 4; j++) {
         const [p, q] = [K[j], K[(j + 1) % 4]].map(q => [q[0], q[1] - 0.06, q[2]]);
-        cara(p, q, 0.13, 0.13, c.e > 0.7 ? '#6e6a66' : OKAP);
+        if (e[j]) cara(p, q, 0.13, 0.13, c.e > 0.7 ? '#6e6a66' : OKAP);
       }
+      // hřeben a nároží
+      cara(E, G, 0.22, 0.12, rbt);
+      for (const [p, q] of g - a > k - m ? [[K[0], E], [K[3], E], [K[1], G], [K[2], G]] : [[K[0], E], [K[1], E], [K[2], G], [K[3], G]]) cara(p, q, 0.18, 0.1, rbt); // prettier-ignore
       // podhled, ať není přesah zespodu průhledný
       vejir(K.map(q => [q[0], q[1] - 0.05, q[2]]));
     } else {
-      const Y = 0.08,
-        a = x0 - (e0 && 0.3),
-        g = x1 + (e1 && 0.3),
-        m = z0 - 0.3,
-        k = z1 + (f1 && 0.3),
-        s = (c.q - c.l) / (x1 - x0),
-        yv = x => c.l + (x - x0) * s + Y,
-        K = [pt(a, yv(a), m), pt(g, yv(g), m), pt(g, yv(g), k), pt(a, yv(a), k)];
+      const a = x0 - (e[3] && 0.3),
+        g = x1 + (e[1] && 0.3),
+        m = z0 - (e[0] && 0.3),
+        k = z1 + (e[2] && 0.3),
+        s = c.q - c.l,
+        yv = c.t == 'Z' ? (x, z) => c.l + ((z - z0) / (z1 - z0)) * s + 0.08 : (x, z) => c.l + ((x - x0) / (x1 - x0)) * s + 0.08,
+        K = [[a, m], [g, m], [g, k], [a, k]].map(([x, z]) => pt(x, yv(x, z), z)); // prettier-ignore
       vejir(K);
-      for (let j = 0; j < 4; j++) if (j != 2 || c.z1 == 1) cara(K[j], K[(j + 1) % 4], 0.12, 0.2, c.t == 'F' ? '#84807a' : LEM);
+      for (let j = 0; j < 4; j++) if (e[j]) cara(K[j], K[(j + 1) % 4], 0.12, 0.2, c.t == 'F' ? '#84807a' : LEM);
     }
   });
+  krytina(H.C[0].k);
   for (const k of H.K) {
     // vikýř: Q(podél, výška, do střechy), sk sklon střechy, m nejvíc kam až
-    const c = H.C.find(q => (k.t == 'D' ? 'PV'.includes(q.t) && q.x0 <= k.s && q.x1 >= k.s : q.t == 'S')) || H.C[0],
-      x0 = c.x0 * l,
-      x1 = c.x1 * l,
+    const c = C.find(q => (k.t == 'D' ? 'PV'.includes(q.t) && !q.z0 && q.x0 <= k.s && q.x1 >= k.s : q.t == 'S')) || C[0],
+      { X0: x0, X1: x1 } = c,
       xr = x0 + (x1 - x0) * c.r,
-      m = k.t == 'D' ? (c.t == 'V' ? Math.min(h, x1 - x0) : h) / 2 : k.t == 'L' ? xr - x0 : x1 - xr,
-      o = k.t == 'D' ? c.ok : k.t == 'L' ? c.l : c.q,
+      m = k.t == 'D' ? (c.t == 'V' ? Math.min(c.Z1, x1 - x0) / 2 : c.Z1 * c.r) : k.t == 'L' ? xr - x0 : x1 - xr,
+      o = k.t == 'D' ? c.l : k.t == 'L' ? c.l : c.q,
       sk = (c.hr - o) / m,
       Q = k.t == 'D' ? (a, y, d) => pt(k.s * l + a, y, d) : k.t == 'L' ? (a, y, d) => pt(x0 + d, y, k.s * h + a) : (a, y, d) => pt(x1 - d, y, k.s * h + a), // prettier-ignore
       S = k.t == 'D' ? [0, 1] : [k.t == 'L' ? -1 : 1, 0],
@@ -358,17 +468,21 @@ function hmDum({ H, R, fr, zem, b, MT, stit, rm, W, roof, wall, kva, tyc, komin,
     }
   }
   // okapové svody v rozích průčelí a komín na hlavní části
-  if (!H.jenS)
+  if (!H.jenS && !H.prist)
     for (const x of [0.12, l - 0.12]) {
-      const a = v2(x, -0.09),
-        y = Math.min(...H.C.filter(c => !c.z0 && c.x0 * l <= x && c.x1 * l >= x).map(c => (x < 1 ? c.l : c.q)));
-      if (isFinite(y)) tyc(a, zem, new THREE.Vector2(a.x + 0.001, a.y), zem + y - 0.1, 0.08, 0.08, OKAP);
+      const V = C.filter(c => !c.z0 && c.X0 <= x && c.X1 >= x).map(c =>
+        x < 1 ? hmObrys(c, 0)[hmObrys(c, 0).length - 1][1] : hmObrys(c, 0)[2][1],
+      );
+      if (!V.length || !obvod.some(e => kryje(e, [x - 0.4, 0, x + 0.4, 0]))) continue;
+      const a = v2(x, -0.09);
+      tyc(a, zem, new THREE.Vector2(a.x + 0.001, a.y), zem + Math.max(...V) - 0.1, 0.08, 0.08, OKAP);
     }
-  const c = H.C[0],
-    S = c.t == 'S',
-    k = v2((c.x0 + (c.x1 - c.x0) * (S ? Math.min(0.75, c.r + 0.1) : 0.38)) * l, (c.z0 + (c.z1 - c.z0) * (S ? 0.6 : 0.56)) * h);
-  komin(k.x, zem + c.hr + ('UF'.includes(c.t) ? 0.3 : 0.1), k.y);
-  return O;
+  if (l * h < 45 || (H.prist && C[0].hr < 5)) return;
+  const c = C[0],
+    X = c.X0 + (c.X1 - c.X0) * (c.t == 'S' ? Math.min(0.75, c.r + 0.1) : 0.38),
+    Z = c.Z0 + (c.Z1 - c.Z0) * (c.t == 'S' ? 0.6 : c.t == 'P' ? c.r + 0.06 : 0.56),
+    k = v2(X, Z);
+  komin(k.x, zem + Math.max(...C.map(q => hmNad(q, X, Z))) + 0.45, k.y);
 }
 // ---------- zeleň před domy podle pohledů ----------
 // místa v osách průčelí: metry zleva při pohledu z ulice, metry od průčelí do ulice; dům 0 jsou souřadnice obce

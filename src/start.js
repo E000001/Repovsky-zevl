@@ -70,6 +70,7 @@ async function start() {
   doplnkyData();
   letakData();
   hrbitovData();
+  pristavkyData();
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 700, 2600);
   cam = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);
@@ -325,6 +326,7 @@ async function start() {
     kram,
     RADV,
     STARI,
+    PRIST0,
     TERB,
     hospoda,
     rdVstup,
