@@ -105,6 +105,7 @@ function pamatky(o) {
   uKrizovatek(o);
   sever(o);
   doplnky(o);
+  cp3(o);
   letak(o);
   hrbitov();
 }
