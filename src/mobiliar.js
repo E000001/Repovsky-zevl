@@ -367,6 +367,7 @@ function mobiliar() {
     const q = mista_[Math.floor(i)];
     if (stoji_.every(b => k2(b[0], b[1], q[0], q[1]) > 13)) stoji_.push(q);
   }
+  stoji_.push([399.3, -232.4, 1.45]); // na vjezdu čp. 180
   stoji_.forEach(([x, z, a], i) => {
     const t = T[(i * 5 + 2) % 7],
       q = vuz(B[(i * 7 + 3) % 10], t);
