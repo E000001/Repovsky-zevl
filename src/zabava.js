@@ -240,7 +240,8 @@ function zabavaInit() {
       zab.add(m);
     };
     plo(DRIFT, 0.07, '#77777a');
-    plo(VJEZD, 0.06, '#77777a');
+    // vjezd jen vedle hlavní ulice: přes její vozovku by plocha zakryla asfalt i čáry
+    plo([[152.1, -549], [194, -549], [194, -533], [150.2, -533]], 0.06, '#77777a'); // prettier-ignore
     plo(
       [
         [-22, -10.8],
