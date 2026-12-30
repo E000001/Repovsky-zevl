@@ -152,8 +152,11 @@ function pesKrok(dt) {
     h.brod = brod;
     // nejdřív se natočí, pak vyrazí; v běhu zatáčí obloukem
     const o = uhel(u - h.pr),
-      ot = Math.min(Math.abs(o) * 12, h.pv > 4 ? 8 : 13) * dt;
-    h.pr += Math.sign(o) * Math.min(Math.abs(o), ot);
+      ot = Math.sign(o) * Math.min(Math.abs(o) * 12, h.pv > 4 ? 8 : 13);
+    // otočka se rozjede během pár setin, neškubne
+    h.ots = (h.ots || 0) * ot < 0 ? 0 : h.ots || 0;
+    h.ots += (ot - h.ots) * Math.min(1, dt * 22);
+    h.pr += Math.sign(o) * Math.min(Math.abs(o), Math.abs(h.ots) * dt);
     cil *= Math.abs(o) > 2 ? 0.15 : Math.max(0.35, Math.cos(o * 0.8));
     // pohled se sám stáčí za směrem chůze; rovně zpátky jde postava na kameru
     const a_ = uhel(u - h.cr),
@@ -168,7 +171,7 @@ function pesKrok(dt) {
   } else {
     h.zam = null;
     h.zpt = 0;
-    h.ws = 0;
+    h.ws = h.ots = 0;
   }
   if (h.vys <= 0 || cil > h.pv) h.pv += clamp(cil - h.pv, -(cil ? 15 : 18) * dt, (h.pv < 2 ? 12 : 8) * dt);
   // výskok; před lavičkou nebo plotem se rovnou přeleze

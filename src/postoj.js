@@ -2,7 +2,8 @@
 // Jedna póza je 24 čísel: [kyčel L,P, koleno L,P | kotník L,P, odtažení nohy L,P | rameno L,P, loket L,P |
 // odtažení paže L,P, vtočení paže L,P | otočení trupu, předklon, otočení hlavy, sklon hlavy | výška, posun do strany, sklon pánve, barva 5]
 const POZ = 24;
-let poT = 0; // čas pro dýchání a přenášení váhy
+let poT = 0, // čas pro dýchání a přenášení váhy
+  poG = -1; // jak moc už paže jdou krokem (0 až 1); nohy se rozejdou hned, paže plynule za nimi. −1 = stejně jako nohy
 const mez = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
   hla = x => ((x = mez(x)), x * x * (3 - 2 * x));
 // délka dvojkroku a podíl opory podle rozsahu chůze a běhu
@@ -36,6 +37,10 @@ const SKOK = [
     [0.55, 0.45, 0.35, 0.4, 0.2, 0.2, 0.5, 0.5],
     [-0.15, 0.1, 0.6, 0.7, 0.5, 0.5, 0.3, 0.3],
   ],
+  // pozdrav: paže jde stranou jen do výše ramene a předloktí míří vzhůru. [rameno, loket, odtažení, vtočení]
+  MAV = [0.3, 1.7, 1.12, -1.3],
+  // ruka s pitím u úst; dlaň zůstává kousek před tváří
+  USTA = [1.05, 1.98, 0.3, 0.27],
   tri = (K, s, j) => (s > 0 ? K[1][j] + (K[0][j] - K[1][j]) * hla(s) : K[1][j] + (K[2][j] - K[1][j]) * hla(-s));
 const _p = new Float32Array(POZ),
   _x = [0, 0],
@@ -133,9 +138,14 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     stoj = 2 * Math.PI * (U[0] - op / 2);
   // gesto: gt čas, gw náběh a doznění, tw tanec na místě
   const gt = ge ? Math.max(0, ge.t) : 0,
-    gw = ge && !ruce && !vzd ? hla(gt / 0.3) * hla((ge.T - gt) / 0.35) : 0,
+    gn = ge ? Math.min(0.45, ge.T * 0.4) : 1,
+    gw = ge && !ruce && !vzd ? hla(gt / gn) * hla((ge.T - gt) / gn) : 0,
     tw = gw && ge.k == 'tanec' ? gw * st : 0,
     ry = Math.PI * 1.9 * gt;
+  // paže
+  const gp = poG < 0 ? g : hla(poG),
+    sp = (1 - gp) * (1 - se),
+    tp = gw && ge.k == 'tanec' ? gw * sp : 0;
   // chodidla
   const D = op * Lk,
     xs = D * (0.47 - 0.09 * be),
@@ -258,7 +268,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
   let k0 = 0,
     P = PAZE[0],
     Q = P;
-  if (st > 0.01) {
+  if (sp > 0) {
     const t = poT / 13 + s * 0.37,
       j = Math.floor(t),
       vyb = q => (s < 0 ? [0, 1, 0, 2][q & 3] : [0, 1, 0, 2, 3, 0, 4, 0][(((q * 5 + Math.floor(s * 7.3)) % 8) + 8) % 8]);
@@ -271,19 +281,20 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     const c = i ? -c0 : c0,
       l = Math.cos(2 * Math.PI * U[i] - 0.5),
       z = j => P[j + i] + (Q[j + i] - P[j + i]) * k0;
-    o[8 + i] = st * (z(0) + di) + g * (-rz * c - 0.03 - 0.06 * be) + se * (0.27 + 0.06 * i);
+    o[8 + i] = sp * (z(0) + di) + gp * (-rz * c - 0.03 - 0.06 * be) + se * (0.27 + 0.06 * i);
     o[10 + i] =
-      st * z(2) + g * (0.02 + 0.05 * am + 0.17 * bh + 1.15 * bh * (0.45 + 0.55 * be) - (0.17 + 0.16 * be) * l) + se * 0.5;
-    o[12 + i] = st * (z(4) + di * 0.5) + g * (0.15 + 0.06 * be) + se * 0.06;
-    o[14 + i] = st * z(6) + g * (0.07 + 0.1 * bh) + se * 0.35;
+      sp * z(2) + gp * (0.02 + 0.05 * am + 0.17 * bh + 1.15 * bh * (0.45 + 0.55 * be) - (0.17 + 0.16 * be) * l) + se * 0.5;
+    o[12 + i] = sp * (z(4) + di * 0.5) + gp * (0.15 + 0.06 * be) + se * 0.06;
+    o[14 + i] = sp * z(6) + gp * (0.07 + 0.1 * bh) + se * 0.35;
   }
   if (ruce)
     for (let i = 0; i < 2; i++) ((o[8 + i] = 2.65 - 0.08 * i), (o[10 + i] = 0.35), (o[12 + i] = -0.02), (o[14 + i] = 0.2));
   if (mav) {
-    o[8] = 2.35;
-    o[10] = 0.75 + 0.2 * Math.sin(poT * 7 + s);
-    o[12] = -0.38 - 0.2 * Math.sin(poT * 7 + s + 0.6);
-    o[14] = -0.5;
+    const k = Math.sin(poT * 7 + s);
+    o[8] = MAV[0];
+    o[10] = MAV[1] + 0.34 * k;
+    o[12] = MAV[2] + 0.05 * k;
+    o[14] = MAV[3];
   }
   const sko = j => {
     const s = N?.sk ?? 0,
@@ -307,23 +318,22 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
   let hy2 = 0;
   if (gw) {
     const R = (i, w, ...q) => q.forEach((v, j) => (o[8 + 2 * j + i] += (v - o[8 + 2 * j + i]) * w)),
-      vl = (c, w) => Math.max(0, 1 - ((gt - c) / w) ** 2),
+      vl = (c, w) => Math.max(0, 1 - ((gt - c) / w) ** 2) ** 2, // hladký kopeček bez zlomu na krajích
       S = Math.sin;
-    if (ge.k == 'mav' || ge.k == 'cau') R(1, gw, 2.35, 0.7 + 0.1 * S(gt * 9), -0.35 - 0.28 * S(gt * 9), -0.5);
+    if (ge.k == 'mav' || ge.k == 'cau') {
+      // mává předloktím z lokte, rameno se jen lehce pohupuje
+      const q = S(gt * 8.5 - 1);
+      R(1, gw, MAV[0], MAV[1] + 0.38 * q, MAV[2] + 0.05 * q, MAV[3]);
+    }
     // přivolá rukou k sobě
+    const zv_ = 1.1 - 0.62 * Math.cos(gt * 6.3);
     if (ge.k == 'pojd' || ge.k == 'hra')
-      R(1, gw * (ge.k == 'hra' ? hla((1.05 - gt) / 0.25) : 1), 0.85, 1.15 - 0.75 * Math.cos(gt * 7.5), 0.2, 0.25);
+      R(1, gw * (ge.k == 'hra' ? hla((1.25 - gt) / 0.45) : 1), 0.92 - 0.16 * zv_, zv_, 0.2, 0.15);
     // přivolá a naznačí, že si loknou
     if (ge.k == 'pivo') {
-      const q = hla((gt - 1.1) / 0.35);
-      R(
-        1,
-        gw,
-        0.85 + 0.4 * q,
-        (1.15 - 0.75 * Math.cos(gt * 7.5)) * (1 - q) + (1.95 + 0.12 * vl(1.9, 0.5)) * q,
-        0.2 + 0.05 * q,
-        0.25 + 0.6 * q,
-      );
+      const q = hla((gt - 1) / 0.55),
+        a = [0.92 - 0.16 * zv_, zv_, 0.2, 0.15];
+      R(1, gw, ...a.map((v, j) => v + (USTA[j] - v) * q));
       hy2 = 0.28 * vl(1.95, 0.55) * gw;
     }
     // jí zmrzlinu: drží ji před sebou a občas si lízne
@@ -336,7 +346,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     if (ge.k == 'pivko') {
       const q = lok(s);
       if (!ge.sed) R(1, gw, 0.3, 1.42, 0.14, 0.45);
-      R(1, gw * q, 1.2, 1.95, 0.24, 0.85);
+      R(1, gw * q, ...USTA);
       hy2 = 0.2 * q * gw;
     }
     // nese v ruce před sebou
@@ -355,7 +365,7 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     // jí u pultu lžící: nabere, donese k puse
     if (ge.k == 'ji') {
       const q = hla(0.5 - 0.75 * Math.cos(gt * 3.4));
-      R(1, gw, 0.55 + 0.6 * q, 0.75 + 1.25 * q, 0.15, 0.3 + 0.55 * q);
+      R(1, gw, 0.55 + 0.5 * q, 0.75 + 1.23 * q, 0.15 + 0.15 * q, 0.3);
       hy2 = -0.32 * (1 - q) * gw;
     }
     // podává přes pult a bere si
@@ -371,19 +381,22 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
     }
     // u stolu si přihne z půllitru
     if (ge.k == 'pije') {
-      R(1, gw, 1.2, 1.95, 0.24, 0.85);
+      R(1, gw, ...USTA);
       hy2 = 0.2 * vl(1.4, 0.7) * gw;
     }
-    if (ge.k == 'tlesk') for (const i of [0, 1]) R(i, gw, 0.62, 1.2, 0.12, 0.72 + 0.2 * S(gt * 17));
-    if (tw) for (const i of [0, 1]) R(i, tw, 0.75 + 0.55 * S(ry + i * Math.PI), 1.45 + 0.35 * S(2 * ry + i), 0.3, 0.35);
+    // dlaně se potkají před hrudníkem, dál už nejdou
+    if (ge.k == 'tlesk') for (const i of [0, 1]) R(i, gw, 0.5, 1.33, 0.25, 0.57 - 0.17 * (1 + S(gt * 15)));
+    if (tp) for (const i of [0, 1]) R(i, tp, 0.62 + 0.42 * S(ry + i * Math.PI), 1.45 + 0.28 * S(2 * ry + i), 0.42, 0.05);
     // naznačí kop
     if (ge.k == 'hra') {
       const q = st * gw,
-        H = q * (0.95 * vl(1.5, 0.25) - 0.5 * vl(1.15, 0.25)),
-        K = q * (0.95 * vl(1.15, 0.3) + 0.15 * vl(1.5, 0.25));
+        H = q * (0.95 * vl(1.55, 0.42) - 0.55 * vl(1.12, 0.42)),
+        K = q * (0.95 * vl(1.15, 0.45) + 0.2 * vl(1.55, 0.4));
       o[1] += H;
       o[3] += K;
-      o[5] -= q * 0.35 * vl(1.5, 0.25);
+      o[5] -= q * 0.35 * vl(1.55, 0.42);
+      // ruka proti kopající noze
+      o[8] += H * 0.45;
     }
   }
   // trup jde proti pánvi, hlava zůstává klidná
@@ -404,23 +417,54 @@ function poza(o, kl, f, a, r, d, s, ge, N) {
   o[21] = vzd ? 0 : dz;
   o[22] = vzd ? 0 : sk;
 }
-// zápis pózy i-té postavy; při změně stavu (sedne si, zamává, skočí) se přejde plynule
+// Zápis pózy i-té postavy. Při každé změně (sedne si, skočí, začne, přeruší nebo vymění gesto) se nová póza hned hraje
+// a rozdíl proti té předchozí odezní jako tlumená pružina, takže žádný kloub neškubne ani se uprostřed pohybu nezastaví.
 function pozaDej(m, i, f, a, r, d, s, ge, N) {
   const A = m.poz.array,
     o = i * POZ,
-    q = (m.poS[i] ??= { t: -9, k: null, z: new Float32Array(POZ) }),
-    k = a < -0.5 ? 1 : a > 4.5 ? (a > 5.5 ? 2 : 3) : a > 2.5 ? 4 : a > 1.5 ? 5 : 0;
+    q = (m.poS[i] ??= {
+      c: 9,
+      t: poT,
+      k: null,
+      g: null,
+      gt: 0,
+      p: 0,
+      L: 14,
+      z: new Float32Array(POZ),
+      w: new Float32Array(POZ),
+      v: new Float32Array(POZ),
+    }),
+    k = a < -0.5 ? 1 : a > 4.5 ? (a > 5.5 ? 2 : 3) : a > 2.5 ? 4 : a > 1.5 ? 5 : 0,
+    g = ge ? ge.k + (ge.sed || '') : null,
+    gt = ge ? ge.t : 0,
+    dt = N ? N.dt : poT - q.t; // hráč jde po pevných krocích, ostatní podle času světa
+  q.t = poT;
+  // paže přejdou mezi postojem a chůzí asi za třetinu vteřiny
+  const cg = k == 0 || k == 4 ? hla(Math.max(0, k ? a - 3 : a) / 0.45) : 0;
+  q.p = dt < 0 || dt > 0.6 ? cg : q.p + mez(cg - q.p, -3.2 * dt, 3.2 * dt);
+  poG = q.p;
   poza(_p, m.kl, f, a, r, d, s, ge, N);
-  if (q.k !== k) {
-    if (q.k !== null) {
-      q.z.set(A.subarray(o, o + POZ));
-      q.t = poT;
-      q.T = k == 3 || q.k == 3 ? 0.12 : 0.3;
+  poG = -1;
+  if (dt < 0 || dt > 0.6)
+    q.c = 9; // dlouho nebyla vidět, není na co navazovat
+  else if ((q.k !== k || q.g !== g || gt < q.gt - 1e-6 || gt > q.gt + dt + 0.2) && q.k !== null) {
+    q.L = k == 3 || q.k == 3 ? 30 : 14;
+    q.c = 0;
+    for (let j = 0; j < 23; j++) {
+      q.z[j] = A[o + j] + q.v[j] * dt - _p[j];
+      // paže a trup dojedou setrvačností, nohy drží na zemi
+      q.w[j] = j > 7 && j < 20 ? mez(q.v[j], -5, 5) : 0;
     }
-    q.k = k;
+  } else q.c += dt;
+  q.k = k;
+  q.g = g;
+  q.gt = gt;
+  const x = q.L * q.c,
+    e = x < 9 ? Math.exp(-x) : 0;
+  for (let j = 0; j < 23; j++) {
+    const y = _p[j] + (e && (q.z[j] * (1 + x) + q.w[j] * q.c) * e);
+    if (dt > 1e-4) q.v[j] = (y - A[o + j]) / dt;
+    A[o + j] = y;
   }
-  const w = hla((poT - q.t) / (q.T || 0.3));
-  if (w < 1 && poT >= q.t) for (let j = 0; j < 23; j++) _p[j] = q.z[j] + (_p[j] - q.z[j]) * w;
-  for (let j = 0; j < 23; j++) A[o + j] = _p[j];
   m.poz.needsUpdate = true;
 }
