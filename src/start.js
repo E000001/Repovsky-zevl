@@ -346,6 +346,7 @@ async function start() {
     postup,
     povest,
     ZAK,
+    zavodApi,
     HR,
     KAMLIDI,
     pole,
