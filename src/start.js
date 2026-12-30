@@ -47,6 +47,7 @@ async function start() {
   navesData();
   const h = new Uint16Array(bajty(D.teren).buffer);
   T = Float32Array.from(h, v => v / 100);
+  korytoInit();
   parkData();
   radovkyData();
   jihPred();

@@ -175,7 +175,7 @@ function letak(o) {
   const r = () => (R = (R * 16807) % 2147483647) / 2147483647,
     { c, t, w, h } = JEZ,
     n = [-t[1], t[0]],
-    y0 = vyska(...c) + 0.12,
+    y0 = korHladina(...c) - jezV(...c),
     kam = (s, q, y, a, b, e, f) => {
       const g = new THREE.IcosahedronGeometry(1, 0).toNonIndexed(),
         M = new THREE.Matrix4()

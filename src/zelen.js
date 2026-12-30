@@ -406,7 +406,15 @@ function travaKrok() {
       const A = oBarva[q],
         B = oBarva[q + 1],
         C = oBarva[q + 2];
-      if (B < A + 3 || B < C + 7 || blok[q + 3] > 9 || bezTravy[q + 3] > 60 || (navrh && plM[q + 3] > 30)) continue;
+      if (
+        B < A + 3 ||
+        B < C + 7 ||
+        blok[q + 3] > 9 ||
+        bezTravy[q + 3] > 60 ||
+        (navrh && plM[q + 3] > 30) ||
+        korHloubka(x, z) > -0.04
+      )
+        continue;
       O3.position.set(x, vyska(x, z) - 0.03, z);
       O3.rotation.set(0, h * 6.28, 0);
       const s = 0.3 + g * 0.32;
