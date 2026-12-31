@@ -141,6 +141,8 @@ async function start() {
   requestAnimationFrame(snimek);
   performance.mark('hotovo');
   window.sim = {
+    kab,
+    KAB,
     pauzaDej,
     get cas_() {
       return casN;

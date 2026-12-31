@@ -193,7 +193,7 @@ function kosInit() {
 
 // ---------- gamepad (rozložení standard) ----------
 // Levá páčka volant nebo chůze, RT plyn, LT brzda, A ruční brzda (pěšky akce držením), Y nastoupit a vystoupit,
-// B zpátky na silnici, X rádio, LB klakson, RB běh, pravá páčka kamera, Start nabídka, v nabídce křížový ovladač a A.
+// B zpátky na silnici, X rádio, LB klakson, RB běh, pravá páčka kamera, její stisk v autě kabina, Start nabídka, v nabídce křížový ovladač a A.
 const pad = { x: 0, y: 0, g: 0, b: 0, je: 0, t: [], kl: {} };
 const mrtva = (v, m = 0.14) => (Math.abs(v) < m ? 0 : ((Math.abs(v) - m) / (1 - m)) * Math.sign(v));
 function padKrok(dt) {
@@ -269,6 +269,7 @@ function padKrok(dt) {
   if (H[3]) akce();
   if (H[1]) navrat();
   if (H[2] && hra?.au) radio();
+  if (H[11] && hra?.au) kabPrepni();
   if (H[4]) zv('tut');
   if (!hra) return;
   const cx = mrtva(G.axes[2] || 0),

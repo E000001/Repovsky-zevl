@@ -384,6 +384,7 @@ function hraKonec() {
   for (const q of ceka) q.visible = false;
   balik.visible = false;
   svetlomet(null);
+  kabVyp();
   hra = null;
   stoji = [];
   document.body.classList.remove('hra');
@@ -577,6 +578,8 @@ function hraOvladani() {
     letat(45);
   };
   $('hrad').onclick = () => radio();
+  $('hkab').onclick = () => kabPrepni();
+  kabPopis();
   $('walk').onclick = () => {
     $('ov').classList.remove('on');
     prochazka();
@@ -662,6 +665,7 @@ function hraOvladani() {
     if (k == 'KeyR') navrat();
     if (k == 'KeyB' && (hra.au || naRku())) radio();
     if (k == 'KeyH') zv('tut');
+    if (k == 'KeyK' && hra.au) kabPrepni();
     if (k == 'KeyN') $('hst').click();
   });
   document.addEventListener('visibilitychange', zvukPauza);

@@ -129,6 +129,7 @@ function vystup(tvrde) {
   h.pr = h.cr = h.r;
   if (h.sk) q.position.y = vyska(h.x, h.z) + 0.05;
   h.au = h.sk = null;
+  kabVyp();
   h.bok = h.v = h.smy = h.blik = 0;
   q.material.us?.value.set(0, 0);
   if (q.material.uk) q.material.uk.value.z = q.material.uk.value.w = 0;

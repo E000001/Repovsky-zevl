@@ -178,6 +178,7 @@ function snimek(ms) {
   stinKrok(c, r);
   if (!pes && !hra) znacKrok();
   lampyKrok();
+  kabZrcatko();
   ren.render(dum ? dum.sc : scene, cam);
   ipVyp();
 }

@@ -4,6 +4,8 @@ const D=path.dirname(fileURLToPath(import.meta.url)),N=+process.env.VLAKEN||4;fs
 // kde není flock (Windows, Mac), běží testy přímo a počet hlídá jen VLAKEN
 const WIN=process.platform=='win32',SLOT=!process.env.BEZ_SLOTU&&!WIN&&spawnSync('flock',['--version']).status===0;
 const T={
+ kabina:['pěšky nic','zvenku výchozí','klávesa zapne','volant po směru','ohlédnutí drží, jízda vrátí','zrcátko podle kvality','v pauze nepřepíná','vystoupení uklidí','každé vozidlo','po načtení zůstane','tlačítko vypne'].map(t=>new RegExp('^'+t+' true','m')),
+ kabina_mobil:['844x390','667x375','568x320','390x844','360x640','320x568'].flatMap(r=>['volně','úkol'].map(u=>new RegExp('^'+r+' '+u+' kryje nic$','m'))).concat(/^klepnutí true/m),
  noc_okna:[/rozvržení true/],
  noc_nabidky:[/číslice po krámu nekupuje true/,/gamepad v pauze true/,/ve vzduchu se nepije true/,/tvary slov true/,/konec basketu chvíli čeká true/,/radar bez peněz true/,/pivo pustí ruce hned true/,/dítě: nic o alkoholu true/,/rod podle postavy true/],
  let_kamera:[/^snímků \d+, v domě .* true$/m],

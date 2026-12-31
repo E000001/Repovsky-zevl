@@ -64,6 +64,12 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `src/hrbitov.js`: hřbitov ve vlastní soustavě `HRB` (počátek severozápadní roh). Náhrobky jsou bez jmen a mizí na dálku. Zkouška všech tří: `node tests/run.mjs doplnky`.
 - Volant: `s.zl` ve `fyzika.js` se dotáčí 0,3 s a s rychlostí má menší doraz; s ruční brzdou a ve smyku je plný a hned, na tom stojí drift.
 
+## Jízda z kabiny (`src/kabina.js`)
+- Přepíná K, tlačítko `#hkab` a stisk pravé páčky; volba se ukládá (`uloz('kabina')`), výchozí je pohled zvenku. `kabKamera` volá na začátku `kameraKrok` a vrátí true, když pohled nastavila; `kabVyp` ji uklidí při vystoupení a konci hry.
+- Karoserie má jen vnější stranu, zevnitř tedy není vidět a kapota i promáčkliny v záběru jsou skutečné. Vnitřek je síť z rozměrů v `KAB` (oko, čelní sklo, volant…), postaví se při prvním použití. Vozidlo bez záznamu v `KAB` jede s pohledem zvenku.
+- Vnitřek se naklání maticí shodnou s `kolo_` ve `vozidla.js`; kdo mění klopení nástavby tam, musí ho změnit i v `kabKamera`.
+- Zrcátko kreslí obec podruhé, na nízké kvalitě je proto vypnuté. Zkouška: `node tests/run.mjs kabina kabina_mobil`.
+
 ## Lampy a sloupy
 - `veVozovce` v `mobiliar.js` hlídá, aby lampa ani sloup s dráty nestály v žádné ulici, na návsi ani v křižovatce. Test: `node tests/run.mjs lampy`.
 
@@ -158,7 +164,7 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 ## Pravidla
 - Snímky Mapy.com Panorama (../data/most, ../data/naves, ../data/fasady; © Seznam.cz) jsou jen předloha pro oči. Do hry, do `web/` ani do gitu nesmí. Do hry jen vlastní výtvor nebo CC0 / ČÚZK CC BY 4.0, zdroj zapiš.
 - Klíč k api.mapy.com přidává proxy sama. Nikdy ho nehledej a nikam nepiš.
-- Postava je vždy vidět (žádný pohled z první osoby). Po alkoholu se neřídí, nelétá a neplní úkoly; alkohol a cigarety nikdy u dětí. Vodka, cigára a pivo jen za vydělané peníze.
+- Postava je vždy vidět (žádný pohled z první osoby). Jediná výjimka je volitelný pohled z kabiny v autě (`src/kabina.js`), i v něm jsou vidět ruce na volantu. Po alkoholu se neřídí, nelétá a neplní úkoly; alkohol a cigarety nikdy u dětí. Vodka, cigára a pivo jen za vydělané peníze.
 - Hospoda je restaurace Radnice („na Radnici“, „na Rko“), čepuje Plzeň. Krám Potraviny je na návsi naproti zastávce. Vrátný u Preymesseru vyběhne a nadává. Texty česky, krátce, bez pomlček.
 - Skutečné osoby z obce se do hry nedávají.
 - Snímek na nízké kvalitě nesmí zdražit: porovnej `mereni` před a po.
