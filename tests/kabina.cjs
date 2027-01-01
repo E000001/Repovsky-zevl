@@ -28,7 +28,7 @@ require('./pomoc.cjs')(async (p, sn, nacti) => {
   const v = await e(() => { const h = sim.hra; h.vx = h.vz = 0; h.co = -2.6; h.ct = 0; st(3); obr(); const s = smer(); h.co = -1.5; h.ct = 9; sim.kl.KeyW = 1; st(2.5); obr(); pust(); return [s, smer()]; });
   pis('ohlédnutí drží, jízda vrátí', v[0] < -2.3 && Math.abs(v[1]) < 0.4, v.map(q => q.toFixed(2)));
   await sn('kabina1');
-  const zr = await e(() => { stuj(); obr(3); const a = !!sim.kab.matZ.map; sim.kvNastav(1); obr(2); const b = !!sim.kab.matZ.map; sim.kl.KeyS = 1; st(1.5); obr(2); pust(); const c = !!sim.kab.matZ.map; sim.kvNastav(0); obr(2); const d = !!sim.kab.matZ.map; return [a, !b, c, !d]; });
+  const zr = await e(() => { stuj(); obr(3); const a = !!sim.kab.zo; sim.kvNastav(1); obr(2); const b = !!sim.kab.zo; sim.kl.KeyS = 1; st(1.5); obr(2); pust(); const c = !!sim.kab.zo; sim.kvNastav(0); obr(2); const d = !!sim.kab.zo; return [a, !b, c, !d]; });
   pis('zrcátko podle kvality', zr.every(Boolean), zr);
   const pau = await e(() => { K('Escape'); st(0.1); const q = sim.kab.zap; K('KeyK'); const a = sim.kab.zap === q; sim.pauzaDej(false); return a; });
   pis('v pauze nepřepíná', pau);

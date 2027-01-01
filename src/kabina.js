@@ -67,9 +67,6 @@ const KAB = {
       hl: -0.2,
     },
   },
-  KAB_T = '#4a4f54', // palubka
-  KAB_S = '#8b8d8c', // sloupky a strop
-  KAB_P = '#6d6a66', // dveře, sedadla
   KAB_O = 1.9; // o kolik se volant natočí v dorazu
 KAB.kombi = { ...KAB.hatch, zad: [-2.3, -2.05, 1], sl: [-0.28, -1.25] };
 KAB.suv = {
@@ -81,7 +78,7 @@ KAB.suv = {
   zad: [-2.1, -1.95, 1],
   vol: [0.5, 1.04, 0.178, 0.42],
 };
-const kab = { zap: uloz('kabina') ? 1 : 0, v: {}, g: null, on: 0, n: 0, t: 0, klic: '', zn: 0, zc: 0, svit: { value: 0 } },
+const kab = { zap: uloz('kabina') ? 1 : 0, v: {}, g: null, on: 0, n: 0, t: 0, klic: '', zn: 0, zc: 0, ot: 0 },
   kabM = new THREE.Matrix4(),
   kabP = new THREE.Vector3(),
   kabC = new THREE.Vector3(),
@@ -101,217 +98,246 @@ function kabPopis() {
   $('hkab').setAttribute('aria-pressed', !!kab.zap);
 }
 
-// ---- stavba vnitřku
-function kabStavba() {
-  const o = { p: [], c: [] },
-    I = new THREE.Matrix4(),
-    a_ = new THREE.Vector3(),
-    b_ = new THREE.Vector3(),
-    n_ = new THREE.Vector3(),
-    s_ = new THREE.Vector3();
-  return {
-    // kvádr
-    k: (b, x, y, z, sx, sy, sz) => dil(o, 'k', b, x, y, z, sx, sy, sz, I),
-    d: (g, b, x, y, z, sx, sy, sz, M = I) => dil(o, g, b, x, y, z, sx, sy, sz, M),
-    // hranol mezi dvěma body, w do šířky a h na výšku
-    t(b, a, c, w, h = w) {
-      a_.set(...a);
-      b_.set(...c).sub(a_);
-      const l = b_.length();
-      b_.normalize();
-      n_.set(0, 1, 0);
-      if (Math.abs(b_.y) > 0.95) n_.set(1, 0, 0);
-      s_.crossVectors(b_, n_).normalize();
-      n_.crossVectors(s_, b_);
-      const M = new THREE.Matrix4().makeBasis(b_, n_, s_).setPosition(a_);
-      dil(o, 'k', b, l / 2, 0, 0, l, h, w, M);
-    },
-    // čtyřúhelník; materiál je oboustranný
-    q: (b, A, B, C, E) => dil(o, geo([A, B, C, A, C, E].flat()), b, 0, 0, 0, 1, 1, 1, I),
-    hotovo(m) {
-      const g = new THREE.Mesh(geo(o.p, { col: o.c, no: o.no }), m);
-      g.frustumCulled = false;
-      return g;
-    },
-  };
+// ---- stavba vnitřku; tvary jsou v kabina_tvar.js, ruce v kabina_ruce.js
+const kabPlatno = (w, h) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  const x = c.getContext('2d');
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  return { c, x, t, m: new THREE.MeshBasicMaterial({ map: t, side: 2, toneMapped: false, fog: false }) };
+};
+const kabUhel = q => Math.PI * (0.78 + 1.44 * q);
+// stupnice se nakreslí jednou, pohybují se jen ručičky
+function kabStupnice(km) {
+  const P = kabPlatno(1024, 400),
+    x = P.x,
+    budik = (cx, max, krok, del, popis) => {
+      const cy = 200,
+        R = 168;
+      let g = x.createRadialGradient(cx, cy, 20, cx, cy, R + 18);
+      g.addColorStop(0, '#1d2328');
+      g.addColorStop(0.72, '#0d1013');
+      g.addColorStop(1, '#050607');
+      x.fillStyle = g;
+      x.beginPath();
+      x.arc(cx, cy, R + 14, 0, 7);
+      x.fill();
+      if (del) {
+        x.strokeStyle = '#c8242c';
+        x.lineWidth = 9;
+        x.beginPath();
+        x.arc(cx, cy, R - 8, kabUhel(del / max), kabUhel(1));
+        x.stroke();
+      }
+      const d = krok / (max / krok > 8 ? 2 : 5);
+      for (let q = 0; q <= max + 0.001; q += d) {
+        const a = kabUhel(q / max),
+          hl = Math.abs(q / krok - Math.round(q / krok)) < 0.01,
+          c = Math.cos(a),
+          n = Math.sin(a);
+        x.strokeStyle = del && q >= del ? '#ff7a70' : hl ? '#f4f7f8' : '#7f8b92';
+        x.lineWidth = hl ? 5 : 2.5;
+        x.beginPath();
+        x.moveTo(cx + c * (R - 2), cy + n * (R - 2));
+        x.lineTo(cx + c * (R - (hl ? 24 : 14)), cy + n * (R - (hl ? 24 : 14)));
+        x.stroke();
+        if (!hl) continue;
+        x.fillStyle = '#f4f7f8';
+        x.font = '600 31px Overpass,sans-serif';
+        x.fillText(Math.round(q), cx + c * (R - 50), cy + n * (R - 50) + 2);
+      }
+      x.fillStyle = '#8d9aa2';
+      x.font = '600 23px Overpass,sans-serif';
+      x.fillText(popis, cx, cy + 104);
+    };
+  x.fillStyle = '#08090a';
+  x.fillRect(0, 0, 1024, 400);
+  budik(206, 7, 1, 6, '×1000/min');
+  budik(818, km, km > 60 ? 20 : 10, 0, 'km/h');
+  P.t.needsUpdate = true;
+  return P;
 }
-// světlo rozptýlené po kabině: bez něj by strop svítil jen barvou země
-function kabLatka() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: 2 });
-  m.onBeforeCompile = q => {
-    q.uniforms.kabS = kab.svit;
-    q.fragmentShader = q.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float kabS;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*kabS;');
-  };
-  return m;
+// odraz pro zrcátka, když se obec podruhé nekreslí: rozmazaná obloha, stromy a silnice
+function kabOdraz() {
+  const P = kabPlatno(256, 72),
+    x = P.x,
+    g = x.createLinearGradient(0, 0, 0, 72);
+  for (const [q, b] of [
+    [0, '#8fb2d6'],
+    [0.38, '#d3dfe6'],
+    [0.46, '#7f9468'],
+    [0.56, '#6b7f55'],
+    [0.6, '#8b8a84'],
+    [1, '#6c6b68'],
+  ])
+    g.addColorStop(q, b);
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 72);
+  for (let i = 0; i < 46; i++) {
+    const X = (i * 97) % 256,
+      r = 7 + ((i * 13) % 9),
+      u = Math.abs(X - 128) / 128,
+      q = x.createRadialGradient(X, 36 - u * 8, 0, X, 36 - u * 8, r);
+    q.addColorStop(0, ['rgba(74,98,58,.8)', 'rgba(96,120,70,.7)', 'rgba(150,112,88,.6)'][i % 3]);
+    q.addColorStop(1, 'rgba(90,110,70,0)');
+    x.fillStyle = q;
+    x.fillRect(X - r, 0, 2 * r, 72);
+  }
+  P.t.needsUpdate = true;
+  return P.t;
 }
-function kabPostav(druh) {
+const kabHrube = () => kvL % 3 == 0 || mobil;
+function kabPostav(druh, auto) {
   const K = KAB[druh],
     [ox, oy, oz] = K.oko,
     [bx, by, tx, ty] = K.sk,
     [sd, sn] = K.ss,
-    [zd, zn, okno] = K.zad,
+    [, , okno] = K.zad,
     [vx, vy, R, sklon] = K.vol,
-    pod = oy - 1.0, // podlaha
-    S = kabStavba(),
-    // půl šířky ve výšce y: boky se nahoru sbíhají
-    sir = y => sd + (sn - sd) * meze((y - K.pas) / (ty - K.pas), 0, 1),
-    px = vx + 0.24, // hrana palubky u řidiče
-    py = by - 0.01,
     bu = K.bu || 0,
-    str = K.sl[0],
-    mat = (kab.mat ??= kabLatka());
-  // palubka: vršek ke sklu, oblá hrana, čelo dolů
-  S.q(KAB_T, [bx + 0.05, by, -sd], [bx + 0.05, by, sd], [px, py, sd], [px, py, -sd]);
-  S.q('#565b60', [px, py, -sd], [px, py, sd], [px - 0.05, py - 0.05, sd], [px - 0.05, py - 0.05, -sd]);
-  S.q('#3d4246', [px - 0.05, py - 0.05, -sd], [px - 0.05, py - 0.05, sd], [px - 0.02, py - 0.2, sd], [px - 0.02, py - 0.2, -sd]);
-  S.q('#33373b', [px - 0.02, py - 0.2, -sd], [px - 0.02, py - 0.2, sd], [px + 0.15, pod, sd], [px + 0.15, pod, -sd]);
-  S.k('#8d9499', px - 0.045, py - 0.1, 0, 0.012, 0.012, sd * 1.9);
-  // větráky a přihrádka
-  for (const z of [-sd + 0.13, sd - 0.13, oz ? 0.02 - 0.13 : -0.36, oz ? 0.02 + 0.13 : 0.36])
-    S.k('#0f1113', px - 0.048, py - 0.14, z, 0.03, 0.05, 0.14);
-  // přístroje za volantem a stříška nad nimi
-  S.k('#15181a', px + 0.045, py + 0.04 + bu / 2, oz, 0.05, 0.15 + bu, 0.36);
-  S.k('#3d4246', px + 0.01, py + 0.117 + bu, oz, 0.13, 0.014, 0.38);
-  // střední obrazovka
-  if (oz) S.k('#101214', px + 0.012, py + 0.05 + bu, 0.03, 0.02, 0.165, 0.27);
-  if (oz && bu) S.k('#15181a', px + 0.03, py + bu / 2, 0.03, 0.02, bu, 0.08);
-  // podlaha, středový tunel
-  S.q('#34373a', [bx, pod, -sd], [bx, pod, sd], [zd, pod, sd], [zd, pod, -sd]);
-  if (oz && sd < 1) {
-    S.k(KAB_T, (px + str) / 2, pod + 0.22, 0, px - str, 0.44, 0.2);
-    S.t('#15181a', [vx - 0.02, pod + 0.44, 0], [vx - 0.05, pod + 0.6, 0], 0.025);
-    S.d('s', '#0f1113', vx - 0.05, pod + 0.62, 0, 0.03, 0.035, 0.03);
-  }
-  // sloupek volantu
-  S.t('#15181a', [vx + 0.07, vy - 0.03, oz], [px + 0.05, vy - 0.12, oz], 0.09, 0.08);
-  for (const s of [-1, 1]) {
-    // dveře a bok pod okny
-    S.q(KAB_P, [bx, K.pas, s * sd], [zd, K.pas, s * sd], [zd, pod, s * sd], [bx, pod, s * sd]);
-    S.q(
-      '#575a5c',
-      [bx, K.pas, s * sd],
-      [zd, K.pas, s * sd],
-      [zd, K.pas - 0.03, s * (sd - 0.07)],
-      [bx, K.pas - 0.03, s * (sd - 0.07)],
-    );
-    S.k('#575a5c', (px + str) / 2, K.pas - 0.24, s * (sd - 0.05), (px - str) * 0.8, 0.05, 0.1);
-    S.k('#a7adb1', px - 0.22, K.pas - 0.13, s * (sd - 0.012), 0.13, 0.022, 0.02);
-    // přední sloupek, rám nad okny, sloupky mezi okny
-    S.t(KAB_S, [bx, by, s * sd], [tx, ty, s * sn], 0.06, 0.07);
-    S.t(KAB_S, [tx, ty, s * sn], [zn, ty, s * sn], 0.05, 0.06);
-    for (const x of K.sl) S.t(KAB_S, [x, K.pas, s * sd], [x, ty, s * sn], 0.05, 0.11);
-    S.t(KAB_S, [zd, K.pas, s * sd], [zn, ty, s * sn], 0.08, 0.14);
-    // madlo a sluneční clona
-    S.t('#666b70', [tx - 0.3, ty - 0.035, s * (sn - 0.05)], [tx - 0.5, ty - 0.035, s * (sn - 0.05)], 0.02);
-    S.k('#a5a49e', tx - 0.09, ty - 0.012, (s * sn) / 2, 0.15, 0.018, sn * 0.72);
-  }
-  // strop a rám čelního skla
-  S.q('#b9b8b2', [tx, K.st, -sn], [tx, K.st, sn], [zn, K.st, sn], [zn, K.st, -sn]);
-  S.t(KAB_S, [tx, ty + 0.01, -sn], [tx, ty + 0.01, sn], 0.06, 0.05);
-  // záď: pod oknem stěna, nahoře rám
-  S.q(KAB_P, [zd, pod, -sd], [zd, pod, sd], [zd, okno ? K.pas : ty, sd], [zd, okno ? K.pas : ty, -sd]);
-  S.t(KAB_S, [zn, ty, -sn], [zn, ty, sn], 0.08, 0.08);
-  // sedadla
-  const sedi = (x, z, w = 0.48) => {
-    S.k(KAB_P, x, pod + 0.3, z, 0.5, 0.16, w);
-    S.t(KAB_P, [x - 0.24, pod + 0.34, z], [x - 0.35, pod + 0.84, z], w, 0.12);
-    for (const u of [-0.05, 0.05]) S.t('#a7adb1', [x - 0.35, pod + 0.82, z + u], [x - 0.37, pod + 0.94, z + u], 0.012);
-    S.t('#7b7873', [x - 0.365, pod + 0.9, z], [x - 0.38, pod + 1.04, z], 0.25, 0.08);
-  };
-  if (oz && druh != 'bus') sedi(ox + 0.05, -oz);
-  if (druh == 'bus') {
-    for (let x = 3.0; x > zd + 0.9; x -= 0.95) for (const z of [-0.85, -0.4, 0.4, 0.85]) sedi(x, z, 0.4);
-    // přepážka za řidičem a tyče
-    S.k(KAB_P, str, pod + 0.4, -0.65, 0.04, 0.8, 1.0);
-    for (const x of [3.6, 0.5, -2.7]) for (const z of [-0.2, 0.2]) S.t('#d9b43a', [x, pod, z], [x, ty, z], 0.03);
-  } else if (okno && oz) for (const z of [-0.37, 0.37]) sedi(-0.95, z, 0.6);
-  const g = new THREE.Group(),
-    N = (g.nit = new THREE.Group());
+    hrube = kabHrube(),
+    J = hrube ? 1 : 2,
+    px = vx + 0.24,
+    T0 = by - 0.01 + bu,
+    mat = (kab.mat ??= kabLatka()),
+    g = new THREE.Group(),
+    N = (g.nit = new THREE.Group()),
+    dej = (m, kam = N) => {
+      m.frustumCulled = false;
+      kam.add(m);
+      return m;
+    },
+    // destička v rovině kolmé k x, obrázek čitelný od řidiče
+    deska = (w, h, m, kam, x = 0, y = 0, z = 0) => {
+      const q = dej(new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(-Math.PI / 2), m), kam);
+      q.position.set(x, y, z);
+      return q;
+    };
   g.matrixAutoUpdate = false;
-  N.add(S.hotovo(mat));
+  dej(kabVnitrek(druh, K, J).hotovo(mat));
   // volant: osa věnce je x, nakloněná k řidiči
-  const V = kabStavba(),
-    T = new THREE.TorusGeometry(R, 0.0145, 8, 36).rotateY(Math.PI / 2).toNonIndexed();
-  V.d(T, '#2a2d30', 0, 0, 0, 1, 1, 1);
-  // velká vozidla mají střed menší, ať nezakrývá přístroje
-  const hl = bu ? 0.6 : 1;
-  V.k('#34383c', 0.02, -0.005, 0, 0.045, R * 0.55 * hl, R * 0.72 * hl);
-  V.k('#8d9499', -0.004, 0, 0, 0.004, R * 0.14 * hl, R * 0.2 * hl);
-  for (const s of [-1, 1]) V.k('#3c4145', 0.012, 0, s * R * 0.64, 0.02, 0.034, R * 0.66);
-  V.k('#3c4145', 0.012, -R * 0.62, 0, 0.02, R * 0.68, 0.04);
   const os = new THREE.Group();
   os.position.set(vx, vy, oz);
   os.rotation.z = -sklon;
   g.volant = new THREE.Group();
-  g.volant.add(V.hotovo(mat));
+  g.volant.add(kabVolant(R, bu, J).hotovo(mat));
   os.add(g.volant);
   N.add(os);
   g.os = os;
   // ruce drží věnec, předloktí míří k loktům
   g.ruce = [-1, 1].map(s => {
-    const m = kabRuka(s, mat);
-    m.lok = new THREE.Vector3(ox + 0.1, Math.min(oy - 0.46, vy - 0.12), oz + s * 0.3);
-    N.add(m);
+    const m = dej(kabRuka(s, mat, hrube)),
+      lok = new THREE.Vector3(ox + 0.1, Math.min(oy - 0.46, vy - 0.12), oz + s * 0.29),
+      f = s > 0 ? 0.2 : Math.PI - 0.2,
+      l = lok.distanceTo(new THREE.Vector3(vx - 0.08, vy + 0.03, oz + Math.cos(f) * R + s * 0.03));
+    m.lok = lok;
+    m.rukav = dej(kabRukav(s, mat, Math.max(0.2, l), hrube));
     return m;
   });
-  // přístroje a obrazovka jsou jedna kreslená textura
-  const P = [],
-    U = [],
-    ob = (x, y, z, w, h, n, u0, v0, u1, v1) => {
-      const [A, B, C, E] = [
-        [x + n * h, y - h / 2, z - w / 2],
-        [x + n * h, y - h / 2, z + w / 2],
-        [x, y + h / 2, z + w / 2],
-        [x, y + h / 2, z - w / 2],
-      ];
-      P.push(...A, ...B, ...C, ...A, ...C, ...E);
-      U.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
-    };
-  ob(px + 0.018, py + 0.045 + bu, oz, 0.34, 0.13, 0, 0, 0.5, 1, 1);
-  if (oz) ob(px, py + 0.05 + bu, 0.03, 0.25, 0.145, 0, 0, 0, 0.5, 0.5);
-  kab.tex ??= (() => {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 392;
-    kab.x = c.getContext('2d');
-    const t = new THREE.CanvasTexture(c);
-    t.encoding = THREE.sRGBEncoding;
-    t.generateMipmaps = false;
-    t.minFilter = THREE.LinearFilter;
-    return t;
-  })();
-  kab.matP ??= new THREE.MeshBasicMaterial({ map: kab.tex, side: 2, toneMapped: false, fog: false });
-  const pr = new THREE.Mesh(geo(P, { uv: U }), kab.matP);
-  pr.frustumCulled = false;
+  // přístroje: stupnice, ručičky a mezi nimi malý displej
+  const pr = new THREE.Group(),
+    W = 0.345,
+    H = (W * 400) / 1024,
+    Pz = c => (c / 1024 - 0.5) * W;
+  pr.position.set(px + 0.05, T0 + 0.05, oz);
+  pr.rotation.z = -0.16;
   N.add(pr);
-  // zpětné zrcátko: rám a sklo; bez okna vzadu není co ukázat
+  const st = ((kab.st ??= {})[K.km] ??= kabStupnice(K.km));
+  deska(W, H, st.m, pr);
+  kab.dis ??= kabPlatno(256, 320);
+  deska(0.082, 0.1025, kab.dis.m, pr, -0.002);
+  kab.matR ??= new THREE.MeshBasicMaterial({ color: barva('#ff3d8f'), side: 2, toneMapped: false, fog: false });
+  const ruc = [
+      [0, -0.0017, -0.012],
+      [0, 0.0017, -0.012],
+      [0, 0.0006, 0.048],
+      [0, -0.0006, 0.048],
+    ],
+    gr = geo([ruc[0], ruc[1], ruc[2], ruc[0], ruc[2], ruc[3]].flat());
+  g.rucky = [206, 818].map(c => {
+    const q = dej(new THREE.Mesh(gr, kab.matR), pr);
+    q.position.set(-0.0055, 0, Pz(c));
+    return q;
+  });
+  const Kr = kabStavba(J);
+  for (const c of [206, 818]) {
+    Kr.r(KB.kov, -0.002, 0, Pz(c), 0.0615, 0.0021, KP.kov);
+    Kr.v(KB.cerna, [0, 0, Pz(c)], [-0.008, 0, Pz(c)], 0.0085, 0.007, KP.lesk);
+  }
+  dej(Kr.hotovo(mat), pr);
+  // obrazovka: mapa a rádio
+  if (oz) {
+    kab.obr ??= kabPlatno(576, 320);
+    const q = deska(
+      0.272,
+      0.151,
+      kab.obr.m,
+      N,
+      px + 0.0068,
+      by - 0.01 + bu * Math.exp(-(((0.03 - oz) / 0.46) ** 4)) + 0.073,
+      0.03,
+    );
+    q.rotation.z = -0.1;
+  }
+  // tónovaný pruh nahoře na čelním skle
+  {
+    const q = t => [bx + (tx - bx) * t, by + (ty - by) * t, sd + (sn - sd) * t],
+      [a, b] = [q(0.8), q(0.99)],
+      G = geo([a[0], a[1], -a[2], a[0], a[1], a[2], b[0], b[1], b[2], a[0], a[1], -a[2], b[0], b[1], b[2], b[0], b[1], -b[2]], {
+        col: [0, 0, 1, 0, 1, 1].flatMap(v => [0.02, 0.06, 0.1, v * 0.62]),
+        n: 4,
+      });
+    kab.matS ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: 2, fog: false });
+    dej(new THREE.Mesh(G, kab.matS));
+  }
+  // zrcátka
+  kab.odr ??= kabOdraz();
+  kab.matZ ??= new THREE.MeshBasicMaterial({ map: kab.odr, side: 2, fog: false });
   if (okno) {
     const zx = tx + (bx - tx) * 0.16,
-      zy = ty - 0.085,
-      z = oz ? -0.09 : 0.3,
-      M = kabStavba();
-    M.k('#15181a', 0.012, 0, 0, 0.02, 0.078, 0.25);
-    M.t('#15181a', [0.025, 0, 0], [0.035, 0.1, 0], 0.02);
-    const zr = new THREE.Group();
+      zy = ty - 0.09,
+      z = oz ? -0.07 : 0.3,
+      M = kabStavba(J),
+      zr = new THREE.Group();
     zr.position.set(zx, zy, z);
+    M.o(KB.cerna, 0.014, 0, 0, 0.032, 0.076, 0.25, 0.016, KP.plast);
+    M.f('#2a2d30', -0.001, 0, 0, 0.246, 0.072, 0.016, 0.003, KP.lesk);
+    M.h(
+      KB.cerna,
+      [
+        [0.028, 0.01, 0, 0.011],
+        [0.045, 0.045, 0, 0.01],
+        [0.045, 0.095, 0, 0.02, 0.012],
+      ],
+      KP.plast,
+      { nahoru: [1, 0, 0] },
+    );
     zr.add(M.hotovo(mat));
-    kab.matZ ??= new THREE.MeshBasicMaterial({ color: barva('#4b5a63'), side: 2, fog: false });
-    const w = 0.115,
-      h = 0.032;
-    zr.add(
+    const w = 0.118,
+      h = 0.0315;
+    dej(
       new THREE.Mesh(
-        geo([0, -h, -w, 0, -h, w, 0, h, w, 0, -h, -w, 0, h, w, 0, h, -w], { uv: [1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1] }),
+        geo([-0.0035, -h, -w, -0.0035, -h, w, -0.0035, h, w, -0.0035, -h, -w, -0.0035, h, w, -0.0035, h, -w], {
+          uv: [1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1],
+        }),
         kab.matZ,
       ),
+      zr,
     );
-    zr.children[1].frustumCulled = false;
     // natočené k řidiči
     zr.rotation.y = Math.atan2(z - oz, zx - ox) * -0.5;
     N.add(zr);
-    g.zrc = zr;
   }
+  kabVnejsi(auto, K, dej);
+  auto.lodH.g.boundingBox || auto.lodH.g.computeBoundingBox();
+  g.konec = auto.lodH.g.boundingBox.min.x - 0.05;
+  g.zrc = 1;
   N.traverse(q => (q.castShadow = q.receiveShadow = false));
   g.add(N);
   g.K = K;
@@ -319,26 +345,55 @@ function kabPostav(druh) {
   kvMat();
   return g;
 }
-// pěst s předloktím: x od věnce k lokti, y podél věnce nahoru, z ven
-function kabRuka(s, mat) {
-  const a = avatarMuj(),
-    S = kabStavba(),
-    valec = (r0, r1) => new THREE.CylinderGeometry(r0, r1, 1, 12).rotateZ(Math.PI / 2).toNonIndexed();
-  S.d('s', a.p, 0.03, 0, 0.004, 0.046, 0.041, 0.027);
-  for (let i = 0; i < 4; i++) {
-    const y = 0.031 - i * 0.0205;
-    S.d('s', a.p, -0.01, y, 0.008, 0.017, 0.0115, 0.02);
-    S.d('s', a.p, -0.022, y, -0.012, 0.013, 0.0105, 0.02);
+// skla vnějších zrcátek: trojúhelníky karoserie, které tam míří dozadu, dostanou odraz
+function kabVnejsi(auto, K, dej) {
+  const G = auto.lodH.g,
+    P = G.attributes.position,
+    M = G.attributes.normal,
+    L = G.attributes.dl,
+    I = G.index.array,
+    sd = K.ss[0];
+  for (const s of [-1, 1]) {
+    const ok = i =>
+        L.getX(i) < 1.5 && P.getZ(i) * s > sd + 0.02 && P.getX(i) > K.oko[0] + 0.1 && P.getY(i) > K.pas - 0.2 && M.getX(i) < -0.8,
+      p = [],
+      B = [1e9, -1e9, 1e9, -1e9],
+      // souvislé plochy; sklo je ta největší, zbytek je držák
+      C = [];
+    for (let i = 0; i < I.length; i += 3) {
+      const t = [I[i], I[i + 1], I[i + 2]];
+      if (!t.every(ok)) continue;
+      const [a, b, c] = t.map(j => [P.getY(j), P.getZ(j)]),
+        n = { t, v: new Set(t.map(j => `${P.getY(j).toFixed(3)} ${P.getZ(j).toFixed(3)}`)) };
+      n.S = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+      for (let k = C.length - 1; k >= 0; k--)
+        if ([...n.v].some(v => C[k].v.has(v))) {
+          const [o] = C.splice(k, 1);
+          n.t.push(...o.t);
+          o.v.forEach(v => n.v.add(v));
+          n.S += o.S;
+        }
+      C.push(n);
+    }
+    C.sort((a, b) => b.S - a.S);
+    for (const j of C[0]?.t || []) {
+      const y = P.getY(j),
+        z = P.getZ(j);
+      p.push(P.getX(j) - 0.004, y, z);
+      B[0] = Math.min(B[0], y);
+      B[1] = Math.max(B[1], y);
+      B[2] = Math.min(B[2], z);
+      B[3] = Math.max(B[3], z);
+    }
+    if (!p.length) continue;
+    const u = [];
+    for (let i = 0; i < p.length; i += 3)
+      u.push(
+        (s < 0 ? 0.62 : 0) + 0.38 * (1 - (p[i + 2] - B[2]) / (B[3] - B[2])),
+        0.05 + 0.9 * ((p[i + 1] - B[0]) / (B[1] - B[0])),
+      );
+    dej(new THREE.Mesh(geo(p, { uv: u }), kab.matZ));
   }
-  // palec leží na věnci
-  S.d('s', a.p, 0.012, 0.043, -0.01, 0.022, 0.024, 0.014);
-  S.d('s', a.p, -0.004, 0.06, -0.006, 0.012, 0.022, 0.0115);
-  S.d(valec(0.027, 0.034), a.p, 0.1, 0, 0.002, 0.09, 1, 1);
-  S.d(valec(0.041, 0.055), a.s, 0.3, 0, 0.002, 0.34, 1, 1);
-  S.d(valec(0.043, 0.043), a.s, 0.137, 0, 0.002, 0.022, 1, 1);
-  const m = S.hotovo(mat);
-  m.strana = s;
-  return m;
 }
 function kabUklid() {
   for (const k in kab.v) {
@@ -351,106 +406,111 @@ function kabUklid() {
 }
 avatarZmena.push(kabUklid);
 
-// ---- ukazatele
-function kabPristroje(dt, h, K) {
+// ---- ukazatele: ručičky každý snímek, displeje jen při změně
+function kabPristroje(dt, h, g) {
+  const K = g.K,
+    v = Math.abs(h.v || 0) * 3.6,
+    ot = vrak(h.au) ? 0 : meze(h.ot || 0, 0, 1);
+  g.rucky[0].rotation.x = kabUhel(ot);
+  g.rucky[1].rotation.x = kabUhel(Math.min(1.03, v / K.km));
+  const noc = noc_ > 0.15;
+  kab.st[K.km].m.color.setScalar(noc ? 0.8 : 1);
   if ((kab.t -= dt) > 0) return;
-  kab.t = 0.066;
-  const v = Math.abs(h.v || 0) * 3.6,
-    stoji_ = vrak(h.au),
-    ot = stoji_ ? 0 : meze(h.ot || 0, 0, 1),
-    rz = h.v < -0.5 ? 'R' : v < 1 ? 'N' : String(Math.max(1, h.rz || 1)),
+  kab.t = 0.07;
+  const rz = h.v < -0.5 ? 'R' : v < 1 ? 'N' : String(Math.max(1, h.rz || 1)),
     bl = h.blik && h.bf % 0.7 < 0.35 ? h.blik : 0,
     por = (h.au.skoda || 0) > SKODA * 0.66,
     ru = kl.Space ? 1 : 0,
-    noc = noc_ > 0.15,
-    r = $('hrad').textContent,
-    klic = [Math.round(v), Math.round(ot * 60), rz, bl, por, ru, noc, r, K.km].join();
-  if (klic === kab.klic) return;
-  kab.klic = klic;
-  const x = kab.x,
-    budik = (cx, cy, R, k, max, krok, del, popis) => {
-      const u = q => Math.PI * (0.78 + 1.44 * q);
-      x.lineWidth = 4;
-      x.strokeStyle = '#6d7a83';
-      x.beginPath();
-      x.arc(cx, cy, R, u(0), u(1));
-      x.stroke();
-      x.fillStyle = '#e8eef0';
-      x.font = '600 17px Overpass,sans-serif';
-      for (let q = 0; q <= max + 0.01; q += krok) {
-        const a = u(q / max),
-          c = Math.cos(a),
-          n = Math.sin(a);
-        x.strokeStyle = del && q >= del ? '#ff4b3e' : '#e8eef0';
-        x.lineWidth = 3;
+    klic = [Math.round(v), rz, bl, por, ru, noc].join();
+  if (klic !== kab.klic) {
+    kab.klic = klic;
+    const { x, t } = kab.dis,
+      sipka = (X, s, on) => {
+        x.fillStyle = on ? '#3fe06d' : '#1b2224';
         x.beginPath();
-        x.moveTo(cx + c * R, cy + n * R);
-        x.lineTo(cx + c * (R - 11), cy + n * (R - 11));
-        x.stroke();
-        x.fillText(q, cx + c * (R - 25), cy + n * (R - 25) + 1);
-      }
-      x.fillStyle = '#93a1a9';
-      x.font = '600 13px Overpass,sans-serif';
-      x.fillText(popis, cx, cy + R * 0.62);
-      const a = u(meze(k, 0, 1.03));
-      x.strokeStyle = '#ff2f9a';
-      x.lineWidth = 6;
-      x.lineCap = 'round';
-      x.beginPath();
-      x.moveTo(cx - Math.cos(a) * 12, cy - Math.sin(a) * 12);
-      x.lineTo(cx + Math.cos(a) * (R - 14), cy + Math.sin(a) * (R - 14));
-      x.stroke();
-      x.fillStyle = '#20262a';
-      x.beginPath();
-      x.arc(cx, cy, 10, 0, 7);
-      x.fill();
-    },
-    sipka = (X, s, on) => {
-      x.fillStyle = on ? '#3fe06d' : '#26302f';
-      x.beginPath();
-      x.moveTo(X + s * 16, 28);
-      x.lineTo(X, 14);
-      x.lineTo(X, 42);
-      x.fill();
-    };
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillStyle = '#0b0e10';
-  x.fillRect(0, 0, 512, 196);
-  budik(104, 104, 84, ot, 7, 1, 6, '×1000');
-  budik(408, 104, 84, v / K.km, K.km, K.km > 60 ? 20 : 10, 0, 'km/h');
+        x.moveTo(X + s * 30, 42);
+        x.lineTo(X, 16);
+        x.lineTo(X, 32);
+        x.lineTo(X - s * 20, 32);
+        x.lineTo(X - s * 20, 52);
+        x.lineTo(X, 52);
+        x.lineTo(X, 68);
+        x.fill();
+      },
+      pis = (T, X, Y, f, b) => {
+        x.fillStyle = b;
+        x.font = f + ' Overpass,sans-serif';
+        x.fillText(T, X, Y);
+      };
+    x.fillStyle = '#08090a';
+    x.fillRect(0, 0, 256, 320);
+    sipka(56, -1, bl > 0);
+    sipka(200, 1, bl < 0);
+    pis(Math.round(v), 128, 138, '800 104px', '#ffffff');
+    pis('km/h', 128, 198, '600 26px', '#8d9aa2');
+    x.fillStyle = '#1a2024';
+    x.fillRect(88, 218, 80, 50);
+    pis(rz, 128, 245, '800 42px', '#ff8fc6');
+    pis('BRZDA', 62, 298, '800 25px', ru ? '#ff4b3e' : '#1f2628');
+    pis('MOTOR', 194, 298, '800 25px', por ? '#ffb02e' : '#1f2628');
+    t.needsUpdate = true;
+  }
+  if (!K.oko[2] || (svetT < kab.ot && svetT > kab.ot - 2)) return;
+  // mapa je tatáž jako v rohu obrazovky
+  kab.ot = svetT + (kvL == 3 ? 1 : kvL ? 0.15 : 0.4);
+  const { x, t } = kab.obr,
+    r = $('hrad').textContent,
+    vyp = /vypnuto/.test(r),
+    m = $('map'),
+    c = Math.floor(hodina()),
+    mi = Math.floor((hodina() % 1) * 60);
+  x.fillStyle = '#0d1418';
+  x.fillRect(0, 0, 576, 320);
+  x.drawImage(m, 0, m.height * 0.03, m.width, m.height * 0.94, 0, 0, 340, 320);
+  const q = x.createLinearGradient(340, 0, 576, 320);
+  q.addColorStop(0, '#17242b');
+  q.addColorStop(1, '#33132a');
+  x.fillStyle = q;
+  x.fillRect(340, 0, 236, 320);
   x.fillStyle = '#fff';
+  x.beginPath();
+  x.moveTo(170, 176);
+  x.lineTo(184, 210);
+  x.lineTo(170, 202);
+  x.lineTo(156, 210);
+  x.fill();
   x.font = '800 52px Overpass,sans-serif';
-  x.fillText(Math.round(v), 256, 92);
-  x.fillStyle = '#ff8fc6';
-  x.font = '800 30px Overpass,sans-serif';
-  x.fillText(rz, 256, 138);
-  sipka(222, -1, bl > 0);
-  sipka(290, 1, bl < 0);
-  x.font = '800 15px Overpass,sans-serif';
-  x.fillStyle = ru ? '#ff4b3e' : '#26302f';
-  x.fillText('BRZDA', 224, 176);
-  x.fillStyle = por ? '#ffb02e' : '#26302f';
-  x.fillText('MOTOR', 290, 176);
-  // obrazovka: rádio
-  const g = x.createLinearGradient(0, 196, 256, 392);
-  g.addColorStop(0, '#14303d');
-  g.addColorStop(1, '#3a1230');
-  x.fillStyle = g;
-  x.fillRect(0, 196, 256, 196);
-  x.fillStyle = '#9fb2bb';
-  x.font = '600 17px Overpass,sans-serif';
-  x.fillText('Rádio', 128, 232);
+  x.fillText(c + ':' + String(mi).padStart(2, '0'), 458, 56);
+  x.fillStyle = '#8fa2ab';
+  x.font = '600 24px Overpass,sans-serif';
+  x.fillText('Rádio', 458, 128);
   x.fillStyle = '#fff';
-  x.font = '800 25px Overpass,sans-serif';
-  x.fillText(r.replace(/^♪ |^Rádio /, ''), 128, 284, 232);
-  x.fillStyle = '#ff2f9a';
-  for (let i = 0; i < 9; i++) x.fillRect(57 + i * 16, 356 - (/vypnuto/.test(r) ? 3 : 8 + ((i * 7) % 5) * 6), 10, 40);
-  x.fillStyle = 'rgba(11,14,16,.55)';
-  x.fillRect(0, 352, 256, 40);
-  kab.tex.needsUpdate = true;
-  kab.matP.color.setScalar(noc ? 0.75 : 1);
+  x.font = '800 30px Overpass,sans-serif';
+  x.fillText(r.replace(/^♪ |^Rádio /, ''), 458, 166, 212);
+  for (let i = 0; i < 9; i++) {
+    const v = vyp ? 4 : 12 + 46 * Math.abs(Math.sin(svetT * 3.1 + i * 1.7) * Math.cos(svetT * 1.3 + i));
+    x.fillStyle = vyp ? '#4a5960' : '#ff4fa3';
+    x.fillRect(376 + i * 19, 284 - v, 11, v);
+  }
+  kab.obr.m.color.setScalar(noc ? 0.7 : 1);
+  t.needsUpdate = true;
 }
+
+// slunce, rozměry pro stín a barva vozu do společného materiálu
+function kabSvetlo(g, q) {
+  const K = g.K,
+    U = kabU_,
+    n = Math.min(1, noc_);
+  U.kabI.value.copy(g.matrix).invert();
+  U.kabSl.value.copy(smer).transformDirection(U.kabI.value);
+  U.kabS.value = 0.02 + 0.13 * (1 - n);
+  U.kabN.value = n;
+  U.kabA.value.copy(q.material.color).lerp(kabB, 0.12);
+  U.kabR.value.set(K.zad[1], K.sk[2], K.sk[3], K.ss[1]);
+  U.kabD.value.set(K.zad[0], K.sk[0], K.pas, K.ss[0]);
+  U.kabE.value.set(K.sk[1], K.zad[2] ? K.pas : 99, K.oko[1] - 1);
+}
+const kabB = new THREE.Color(1, 1, 1);
 
 // ---- pohled řidiče; vrátí true, když kameru nastavil
 function kabVyp() {
@@ -468,7 +528,11 @@ function kabKamera(dt) {
     q = h?.au,
     K = q && !dum && kab.zap && KAB[q.druh_];
   if (!K) return (kabVyp(), false);
-  const g = (kab.v[q.druh_] ??= kabPostav(q.druh_)),
+  if (kab.hr !== kabHrube()) {
+    kabUklid();
+    kab.hr = kabHrube();
+  }
+  const g = (kab.v[q.druh_] ??= kabPostav(q.druh_, q)),
     e = k => 1 - Math.exp(-dt * k),
     vp = Math.hypot(h.vx, h.vz);
   if (kab.g !== g) {
@@ -504,19 +568,24 @@ function kabKamera(dt) {
   for (const m of g.ruce) {
     const s = m.strana,
       f = s > 0 ? 0.2 + ruk : Math.PI - 0.2 + ruk,
-      y = Math.sin(f) * R,
-      z = Math.cos(f) * R;
+      c = Math.cos(f),
+      u = Math.sin(f);
     // věnec je nakloněný: nahoře dál od řidiče
-    m.position.set(vx + y * sn, vy + y * cs, K.oko[2] + z);
-    kabP.copy(m.lok).sub(m.position).normalize();
-    // tečna věnce, kolmo k předloktí
-    kabU.set(Math.cos(f) * sn, Math.cos(f) * cs, -Math.sin(f)).multiplyScalar(s);
+    m.position.set(vx + u * R * sn, vy + u * R * cs, K.oko[2] + c * R);
+    // dlaň drží věnec napevno: osa volantu k řidiči a tečna věnce
+    kabP.set(-cs, sn, 0);
+    kabU.set(c * sn, c * cs, -u).multiplyScalar(s);
+    m.quaternion.setFromRotationMatrix(kabM.makeBasis(kabP, kabU, kabC.crossVectors(kabP, kabU)));
+    // rukáv od zápěstí k lokti
+    const r = m.rukav;
+    r.position.copy(m.zap).applyQuaternion(m.quaternion).add(m.position);
+    kabP.copy(m.lok).sub(r.position).normalize();
+    r.position.addScaledVector(kabP, 0.034);
     kabU.addScaledVector(kabP, -kabU.dot(kabP)).normalize();
-    kabC.crossVectors(kabP, kabU);
-    m.quaternion.setFromRotationMatrix(kabM.makeBasis(kabP, kabU, kabC));
+    r.quaternion.setFromRotationMatrix(kabM.makeBasis(kabP, kabU, kabC.crossVectors(kabP, kabU)));
   }
-  kabPristroje(dt, h, K);
-  kab.svit.value = 0.02 + 0.22 * (1 - Math.min(1, noc_));
+  kabPristroje(dt, h, g);
+  kabSvetlo(g, q);
   // rozhlížení: za jízdy vpřed se pohled sám vrátí, při couvání zůstane, kam se řidič otočil
   h.cr = h.r;
   h.cu = h.cuc = 0;
@@ -554,26 +623,27 @@ function kabKamera(dt) {
   }
   return true;
 }
-// Zrcátko kreslí obec podruhé, proto jen každý třetí snímek: na vysoké kvalitě pořád, na střední při couvání, na nízké je sklo prázdné.
+// Zrcátko kreslí obec podruhé, proto jen každý třetí snímek: na vysoké kvalitě pořád, na střední při couvání, na nízké je ve skle jen rozmazaný obrázek.
 function kabZrcatko() {
   const g = kab.g;
   if (!g?.zrc) return;
   if (hra.v < -0.3) kab.zc = svetT + 1.5;
   const on = kvL == 2 || (kvL == 1 && kab.zc > svetT);
-  if (!!kab.matZ.map !== on) {
+  if (on !== kab.zo) {
     kab.rt ??= new THREE.WebGLRenderTarget(384, 108, { encoding: THREE.sRGBEncoding });
     kab.cz ??= new THREE.PerspectiveCamera(15, 384 / 108, 0.3, 700);
-    kab.matZ.map = on ? kab.rt.texture : null;
-    kab.matZ.needsUpdate = true;
+    kab.matZ.map = on ? kab.rt.texture : kab.odr;
+    kab.zo = on;
     kab.zn = 0;
   }
-  kab.matZ.color.set(on ? '#dfe6ea' : '#8fa3ae').multiplyScalar(on ? 1 : 1 - 0.85 * Math.min(1, noc_));
+  kab.matZ.color.setScalar(on ? 0.86 : 0.5 * (1 - 0.88 * Math.min(1, noc_)));
   if (!on || kab.zn++ % 3) return;
   const c = kab.cz,
     st = ren.shadowMap.autoUpdate,
     nu = ren.shadowMap.needsUpdate,
     K = g.K;
-  c.position.set(K.zad[0], K.st - 0.12, 0).applyMatrix4(g.matrix);
+  // nákladní vozidla mají za kabinou skříň, tam se kouká až za ní
+  c.position.set(K.zad[2] ? K.zad[0] : g.konec, K.st - 0.12, 0).applyMatrix4(g.matrix);
   c.up.set(0, 1, 0).transformDirection(g.matrix);
   kabC.set(-1, -0.05, 0).transformDirection(g.matrix);
   c.lookAt(kabC.add(c.position));

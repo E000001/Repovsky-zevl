@@ -64,11 +64,14 @@ three.js r147 (UMD z CDN), bez enginu. Uživatel hraje na počítači se slabou 
 - `src/hrbitov.js`: hřbitov ve vlastní soustavě `HRB` (počátek severozápadní roh). Náhrobky jsou bez jmen a mizí na dálku. Zkouška všech tří: `node tests/run.mjs doplnky`.
 - Volant: `s.zl` ve `fyzika.js` se dotáčí 0,3 s a s rychlostí má menší doraz; s ruční brzdou a ve smyku je plný a hned, na tom stojí drift.
 
-## Jízda z kabiny (`src/kabina.js`)
+## Jízda z kabiny (`src/kabina.js`, `src/kabina_tvar.js`, `src/kabina_ruce.js`)
 - Přepíná K, tlačítko `#hkab` a stisk pravé páčky; volba se ukládá (`uloz('kabina')`), výchozí je pohled zvenku. `kabKamera` volá na začátku `kameraKrok` a vrátí true, když pohled nastavila; `kabVyp` ji uklidí při vystoupení a konci hry.
 - Karoserie má jen vnější stranu, zevnitř tedy není vidět a kapota i promáčkliny v záběru jsou skutečné. Vnitřek je síť z rozměrů v `KAB` (oko, čelní sklo, volant…), postaví se při prvním použití. Vozidlo bez záznamu v `KAB` jede s pohledem zvenku.
 - Vnitřek se naklání maticí shodnou s `kolo_` ve `vozidla.js`; kdo mění klopení nástavby tam, musí ho změnit i v `kabKamera`.
-- Zrcátko kreslí obec podruhé, na nízké kvalitě je proto vypnuté. Zkouška: `node tests/run.mjs kabina kabina_mobil`.
+- Tvary skládá `kabStavba(J)` v `kabina_tvar.js`: oblý kvádr, trubka podél bodů, plocha z řad bodů, rámeček. Pevný vnitřek je jedna síť, volant druhá. Nízká kvalita a telefon (`kabHrube`) mají hrubší dělení a při změně kvality se vnitřek postaví znovu.
+- Všechno má jeden materiál `kabLatka`. Atribut `lk` nese drsnost a druh povrchu (`KP`: plast, kůže, kov, látka, pleť, svítící linka…), zrno je jen v shaderu a na nízké kvalitě odpadá. Slunce dovnitř padá okny spočítanými z rozměrů `KAB`, ne stínovou mapou.
+- Ruce (`kabina_ruce.js`) jsou hladká plocha kolem kostry prstů, počítá se jednou pro obě strany. Dlaň drží věnec napevno, rukáv míří od zápěstí k lokti. Barva pleti a oblečení je z postavy hráče.
+- Zrcátka kreslí obec podruhé: na vysoké kvalitě pořád, na střední při couvání, jinak a na nízké je ve skle rozmazaný obrázek. Skla vnějších zrcátek hledá `kabVnejsi` v síti vozidla. Zkouška: `node tests/run.mjs kabina kabina_mobil`.
 
 ## Lampy a sloupy
 - `veVozovce` v `mobiliar.js` hlídá, aby lampa ani sloup s dráty nestály v žádné ulici, na návsi ani v křižovatce. Test: `node tests/run.mjs lampy`.
